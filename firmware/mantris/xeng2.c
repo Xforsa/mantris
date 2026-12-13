@@ -317,7 +317,7 @@ void xeng2_control(int t, xstate *x, int eng, const float *xp, float hz, int gat
       for (; j < XN; j++) XVIS[t][j][2] = -1;
     }
     /* spawning: each emitter at its own density; a grain lives in the lane under the emitter */
-    int len = GLEN[t]; if (len < 4000 || !gate) break;
+    int len = GLEN[t]; if (len < 4000) break;          /* on through the release too: the amp envelope closes it */
     int lane = len / 4;
     static const float PX[NVPITCH][4] = { { 0, 0, 0, 0 }, { 0, 12, -12, 0 }, { 0, 7, 12, 19 }, { 0, 4, 7, 12 }, { 0, 0.12f, -0.12f, 12 } };
     int pm = choice(xp[XV_PITCH], NVPITCH);

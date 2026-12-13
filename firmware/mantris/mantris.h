@@ -31,6 +31,7 @@ typedef struct { uint32_t a, b, c; } step_t;
    c: parameter lock: slot + 1 (0 = none) | value 0..65535 <<16 */
 #define S_VEL(s)    ((int)((s).a & 0x7F))
 #define S_LEN(s)    ((int)((s).a >> 8 & 0xFF))
+#define S_TIE       255          /* the longest length: held until the row's next note */
 #define S_OFF(s)    ((int)(int8_t)((s).a >> 16 & 0xFF))
 #define S_REP(s)    ((int)((s).a >> 24 & 0x0F) + 1)
 #define S_RAMP(s)   ((int)((int32_t)((s).a) >> 28))

@@ -149,7 +149,11 @@ static void clip_start(int t, int c, double t0)
 {
   if (cur_clip[t] >= 0) {               /* notes of the old clip still waiting: only their note-offs stay */
     int k = 0;
-    for (int i = 0; i < PQN[t]; i++) if (!PQ[t][i].on) PQ[t][k++] = PQ[t][i];
+    for (int i = 0; i < PQN[t]; i++) if (!PQ[t][i].on) {
+      pend q = PQ[t][i];                  /* the old clip ends here: its notes too, a tied one just after, to carry on */
+      if (q.t > t0) q.t = q.legato == 2 ? t0 + 0.5 : t0 - 0.5;
+      PQ[t][k++] = q;
+    }
     PQN[t] = k;
   }
   cur_clip[t] = c; clip_t0[t] = t0; VZ.clip_start[t] = (float)t0;
@@ -231,6 +235,12 @@ static void row_step(int t, int r, const clip_t *cl, double g, int any_solo)
   int sw = R_SWING(rw) ? R_SWING(rw) : (int)(SONG.swing * 100.0f);
   double when = g + ((pos & 1) ? (double)sw * 0.01 * tps * 0.5 : 0.0) + (double)S_OFF(s) * tps / 64.0;
   double steps = S_LEN(s) ? (double)S_LEN(s) / 16.0 : 1.0;
+  int tie = S_LEN(s) == S_TIE;
+  if (tie) {                              /* TIE: held until the row's next note, or round the whole row */
+    int L = R_LEN(rw) > 0 ? R_LEN(rw) : 1, k = 1;
+    while (k < L && !S_VEL(cl->st[r][(pos + k) % L])) k++;
+    steps = (double)k;
+  }
   double dur = steps * tps;
   int dev = S_DEV(s);
   int reps = S_REP(s), ramp = S_RAMP(s);
@@ -246,9 +256,13 @@ static void row_step(int t, int r, const clip_t *cl, double g, int any_solo)
     v += (float)(ramp * k) * 16.0f / (float)(reps > 1 ? reps - 1 : 1) * (ramp ? 1.0f : 0.0f) / 2.0f;
     v = clampf(v, 1.0f, 127.0f) / 127.0f;
     double on = when + (double)k * (tps / (double)reps);
-    double gl = reps > 1 ? tps / (double)reps * 0.55 : dur * 0.94;
-    push(t, on, 1, note, r, v, lock, legato && reps == 1);
-    push(t, on + gl, 0, note, r, 0, 0, 0);
+    double gl = reps > 1 ? tps / (double)reps * 0.55 : tie ? dur + tps * 0.02 : dur * 0.94;
+    /* a tied note ends just after this one starts: the same note here carries it on, no new attack */
+    int carried = 0;
+    if (reps == 1) for (int i = 0; i < PQN[t]; i++) { pend *q = &PQ[t][i];
+      if (!q->on && q->legato == 2 && q->note == (uint8_t)clampi(note, 0, 127) && q->row == (uint8_t)r && q->t > on - 1.0 && q->t < on + tps * 0.04) { PQ[t][i] = PQ[t][--PQN[t]]; carried = 1; break; } }
+    if (!carried) push(t, on, 1, note, r, v, lock, legato && reps == 1);
+    push(t, on + gl, 0, note, r, 0, 0, tie && reps == 1 ? 2 : 0);   /* 2: a tied note's end, the next can carry it */
   }
   VZ.row_hits[t][r]++;
 }
@@ -406,7 +420,11 @@ void seq_block(int n)
     for (int t = 0; t < NT; t++) if (next_clip[t] != -2) {
       /* the old clip may already have steps scheduled at or after the bar: drop those note-ons */
       int k = 0;
-      for (int i = 0; i < PQN[t]; i++) if (!(PQ[t][i].on && PQ[t][i].t >= nb - 0.001)) PQ[t][k++] = PQ[t][i];
+      for (int i = 0; i < PQN[t]; i++) if (!(PQ[t][i].on && PQ[t][i].t >= nb - 0.001)) {
+        pend q = PQ[t][i];              /* its notes end at the bar too; a tied one just after, so the new clip can carry it */
+        if (!q.on && q.t > nb) q.t = q.legato == 2 ? nb + 0.5 : nb - 0.5;
+        PQ[t][k++] = q;
+      }
       PQN[t] = k;
       int c = next_clip[t]; next_clip[t] = -2;
       int keep = cur_clip[t] >= 0;

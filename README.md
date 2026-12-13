@@ -101,7 +101,7 @@ Eleven pictures react to the music: WARP, SKIN, SMOKE, SWARM, SILK, JULIA, MIRRO
 
 ## Demos
 
-Eight demo projects in eight styles: ELECTRIC MONK, ACID CATHEDRAL, GLASS GAMELAN (7/8, pelog), ROTOR SERMON (6/8), PIXEL HEIST (172), VECTOR TIDE (5/4), TAPE ROOM, NEON SPIDER. On MIX, SHIFT + F6 loads the next one.
+Eight demo projects in eight styles: ELECTRIC MONK, NIGHT DRIVE, SERPENT, ROTOR SERMON (6/8), IRON LOTUS, VECTOR TIDE (5/4), GOLDEN HOUR, NEON SPIDER. On MIX, SHIFT + F6 loads the next one.
 
 ## Controls
 

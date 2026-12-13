@@ -528,12 +528,17 @@ static void row_set(int t, int c, int r, int note, int rate, const char *s)
     step_t *st = &cl->st[r][i];
     st->a = st->b = st->c = 0;
     if (ch == '.') continue;
-    if (ch == '-') { if (last >= 0) { step_t *p = &cl->st[r][last]; int len = S_LEN(*p) ? S_LEN(*p) : 16; p->a = s_pack_a(S_VEL(*p), len + 16, S_OFF(*p), S_REP(*p), S_RAMP(*p)); } continue; }
+    if (ch == '-') { if (last >= 0) { step_t *p = &cl->st[r][last]; int len = S_LEN(*p) ? S_LEN(*p) : 16;
+        if (len + 16 < S_TIE - 15) p->a = s_pack_a(S_VEL(*p), len + 16, S_OFF(*p), S_REP(*p), S_RAMP(*p));
+        else { p->a = s_pack_a(S_VEL(*p), S_TIE, S_OFF(*p), S_REP(*p), S_RAMP(*p)); st->a = s_pack_a(S_VEL(*p), 0, 0, 1, 0); st->b = p->b; last = i; } }
+      continue; }   /* past fifteen steps a long note goes on tied: the same note again, merged into one */
     int vel = ch == 'X' ? 124 : ch == 'o' ? 64 : 100, rep = (ch >= '2' && ch <= '8') ? ch - '0' : 1, ch100 = ch == '?' ? 50 : 100;
     st->a = s_pack_a(vel, 0, 0, rep, rep > 1 ? -3 : 0);
     st->b = s_pack_b(0, ch100, C_ALWAYS, 0);
     last = i;
   }
+  /* held to the end of the row: tied over into whatever comes next, when the row starts on its first step */
+  if (n > 0 && s[n - 1] == '-' && last >= 0 && S_VEL(cl->st[r][0])) { step_t *p = &cl->st[r][last]; p->a = s_pack_a(S_VEL(*p), S_TIE, S_OFF(*p), S_REP(*p), S_RAMP(*p)); }
   cl->used = 1;
   if ((uint32_t)n > cl->length) cl->length = (uint32_t)n;
 }
@@ -562,7 +567,10 @@ static void mel_clip(int t, int c, int base, int scale, int key, int rate, const
     char ch = s[i];
     if (ch == '^') { acc = 1; continue; }
     if (ch == '.') { i2++; continue; }
-    if (ch == '-') { if (last_r >= 0) { step_t *p = &cl->st[last_r][last_i]; int len = S_LEN(*p) ? S_LEN(*p) : 16; p->a = s_pack_a(S_VEL(*p), len + 16, 0, 1, 0); } i2++; continue; }
+    if (ch == '-') { if (last_r >= 0) { step_t *p = &cl->st[last_r][last_i]; int len = S_LEN(*p) ? S_LEN(*p) : 16;
+        if (len + 16 < S_TIE - 15) p->a = s_pack_a(S_VEL(*p), len + 16, 0, 1, 0);
+        else { p->a = s_pack_a(S_VEL(*p), S_TIE, 0, 1, 0); cl->st[last_r][i2].a = s_pack_a(S_VEL(*p), 0, 0, 1, 0); cl->st[last_r][i2].b = p->b; last_i = i2; } }
+      i2++; continue; }
     int d = (ch >= '0' && ch <= '9') ? ch - '0' : 10 + ch - 'a';
     int r = -1;
     for (int k = 0; k < rows; k++) if (deg_of_row[k] == d) r = k;
@@ -573,6 +581,8 @@ static void mel_clip(int t, int c, int base, int scale, int key, int rate, const
     last_r = r; last_i = i2; acc = 0; i2++;
   }
   for (int r = rows; r < NROW; r++) cl->row[r].a = r_pack_a(steps, rate, DIR_FWD, 0);
+  /* a note held to the end of the clip ties over into whatever comes next, when its row starts on the first step */
+  if (n > 0 && s[n - 1] == '-' && last_r >= 0 && S_VEL(cl->st[last_r][0])) { step_t *p = &cl->st[last_r][last_i]; p->a = s_pack_a(S_VEL(*p), S_TIE, 0, 1, 0); }
   cl->used = 1; cl->length = (uint32_t)steps;
 }
 

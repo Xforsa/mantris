@@ -401,7 +401,7 @@ static void ctl_text(const ctl *c, char *buf)
     int v = 0; const char *str = 0;
     if (c->kind == K_STEP) switch (c->slot) {
       case 0: v = S_VEL(*s); if (!v) str = "-"; break;
-      case 1: { int l = S_LEN(*s); if (!l) { str = "1"; break; } vg_ftoa((float)l / 16.0f, 2, buf); return; }
+      case 1: { int l = S_LEN(*s); if (!l) { str = "1"; break; } if (l == S_TIE) { str = "TIE"; break; } vg_ftoa((float)l / 16.0f, 2, buf); return; }
       case 2: v = S_PITCH(*s); break;
       case 3: v = S_CHANCE(*s); scat(vg_itoa(v, buf), "%"); return;
       case 4: v = S_OFF(*s); break;
