@@ -1,0 +1,42 @@
+/* MANTRIS - the control flow's state and the parameter list. MIT License. */
+#ifndef MANTRIS_UI_H
+#define MANTRIS_UI_H
+#include "mantris.h"
+
+enum {
+  P_BPM, P_SWING, P_KEY, P_SCALE,
+  P_DLY_TIME, P_DLY_FB, P_REV_SIZE, P_REV_DAMP, P_GATE_DEPTH, P_WIDE, P_PUSH, P_DRIVE, P_FREEZE_SIZE, P_TWIST_SIZE, P_LEVEL,
+  P_TR0,
+  P_MIX0 = P_TR0 + TR_COUNT,
+  P_SELECT = P_MIX0 + NT * 4,
+  P_MAC0,
+  P_COUNT = P_MAC0 + NT * 4
+};
+extern const vibe_param PARAMS[P_COUNT];
+
+enum { PG_SOUND, PG_ENV, PG_MOD, PG_MIX, PG_FX, PG_SEQ, PG_COUNT };
+typedef struct {
+  int page, bank[PG_COUNT], track, row, cursor, step_page, shift, help, clips, view;
+  int demo, octave, frame, toast_until, builds, slot, dirty, last_touch, sel_clip, mslot, ins;
+  int held_step, held_edit, pads_held[16], latched[16], rec, fold, tool, tool_live, resampling;
+  int layout, half, mind, mind_sel, lab, lab_u, lab_bank;   /* LAB: open, which LAB table, which bank */                 /* pads: 0 steps / notes, 1 rows + steps, 2 slices; the eight-step window in ROWS */
+  float tool_p[32][4];   /* (NTOOL <= 32) */
+  char toast[48];
+} ui_state;
+extern ui_state UI;
+extern int UI_CURVE_SLOT, UI_CURVE_TRACK; extern const char *UI_CURVE_NAME;   /* the last sound knob turned: the stage draws its curve over the steps */
+
+void ui_init(void);
+void ui_event(const vibe_event *e);
+void ui_toast(const char *s);
+void param_apply(int i, float v);
+void param_set(int i, float v);
+void params_from_song(void);
+void audio_init(float sr);
+void viz_draw(uint16_t *fb, int w, int h, int mode);
+void viz_frame(void);
+void stage_init(void);
+void ui_play(int t, int note, int vel, int on);
+void ui_trick(int k, int down);
+void ui_track(int t);
+#endif

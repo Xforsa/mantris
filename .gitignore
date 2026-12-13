@@ -1,0 +1,5 @@
+build/
+demos/
+tests/out/
+.DS_Store
+__pycache__/

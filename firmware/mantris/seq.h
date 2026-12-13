@@ -1,0 +1,27 @@
+/* MANTRIS - the sequencer's hand-over to the tracks (audio flow only). MIT License. */
+#ifndef MANTRIS_SEQ_H
+#define MANTRIS_SEQ_H
+#include "mantris.h"
+
+typedef struct { int frame; float vel; uint32_t lock; uint8_t on, note, row, legato; } bev;
+#define NBEV 128
+extern bev BEV[NT][NBEV];     /* this block's notes per track, in time order */
+extern int BEVN[NT];
+extern int AUT_S[NT][2];      /* this block's automation: slot or -1, and value */
+extern float AUT_V[NT][2];
+/* a lane whose slot is AUT_TRICKS plays the tricks: byte 1 none, 2..17 trick 0..15, 18 BUILD (rising) */
+#define AUT_TRICKS 0x100
+extern volatile uint32_t SEQ_TRICK, SEQ_BUILDN;
+
+typedef struct {
+  float bpm, step_sec;        /* a sixteenth in seconds */
+  double tps;                 /* ticks per sample */
+  double tick0;               /* the block's first tick */
+  int playing, started;
+} seq_info;
+extern seq_info SEQ;
+
+void seq_block(int n);
+void seq_all_off(void);
+double seq_tick_now(void);
+#endif

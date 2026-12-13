@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MANTRIS, a groovebox for VIBE FM</title>
+<link rel="icon" type="image/png" href="media/icon-32.png">
+<link rel="apple-touch-icon" href="media/icon-180.png">
+<meta name="description" content="MANTRIS turns the VIBE FM into a groovebox like no other: rain that keeps time, planets that ring, a bowed string, a chaos bass, crickets on the beat, a chord brain that moves the whole song, and a stage that dances with it.">
+<meta property="og:image" content="media/logo.png">
+<link rel="stylesheet" href="style.css?v=@VERSION@">
+<script src="site.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="index.html"><img src="media/icon-32.png" alt="">MANTRIS</a>
+  <nav><a href="https://play.thefirmwarehub.com/?fw=mantris">Play</a><a href="manual/en.html">Manual</a><a href="#cheat">Cheat sheet</a><a href="https://github.com/Xforsa/mantris/releases/latest">Download</a><a href="https://github.com/Xforsa/mantris">GitHub</a><a href="ru.html">По-русски</a></nav>
+</header>
+<div class="hero">
+  <img class="logo-big" src="media/logo.png" alt="MANTRIS: a gray tabby cat with a mantis" width="960" height="540">
+  <p class="lead">Rain on a tin roof that keeps time. Planets that ring as they cross the beam. A cello bowed by
+  physics, crickets that chirp on the beat, a bass riding a strange attractor. MANTRIS is a groovebox for the VIBE FM
+  with twenty-six engines, thirty effects, a chord brain that moves the whole song, and a cat that judges your builds. It starts playing
+  the moment it loads. Touch anything and it is yours.</p>
+  <p class="btns">
+    <a class="btn play" href="https://play.thefirmwarehub.com/?fw=mantris">&#9654; Play it in the browser</a>
+    <a class="btn" href="https://github.com/Xforsa/mantris/releases/latest/download/mantris.wasm">mantris.wasm <small>@VERSION@</small></a>
+    <a class="btn" href="https://github.com/Xforsa/mantris/releases/latest/download/mantris.zip">mantris.zip for the plugin</a>
+    <a class="btn" href="manual/en.html">Manual</a>
+    <a class="btn" href="#cheat">Cheat sheet</a>
+  </p>
+  <p class="ver">Version @VERSION@ · <a href="https://github.com/Xforsa/mantris/releases">all releases</a> · MIT</p>
+</div>
+<main>
+<p class="note"><b>Try it now:</b> <a href="https://play.thefirmwarehub.com/?fw=mantris">one click</a> opens it in
+your browser, nothing to install. In a DAW it runs in the free VIBE FM plugin (VST3, AU, CLAP): drop
+<code>mantris.zip</code> onto its window. The stage opens in the Playground under View &gt; Stage.</p>
+
+<h2><span class="n">01</span>Listen</h2>
+<p>Eight songs in eight styles, from a gamelan in seven to a chip heist at 172. Every note comes straight out of
+MANTRIS: no samples, no mastering, nothing added afterwards. Each one is a demo project on the device that you can
+open, play and take apart.</p>
+<div class="player" id="player" tabindex="0">
+  <div class="now">
+    <div class="ctl"><button class="prev" aria-label="Previous">&#9198;</button><button class="pp" aria-label="Play">&#9654;</button><button class="next" aria-label="Next">&#9197;</button></div>
+    <div class="info"><b></b><i></i></div>
+  </div>
+  <p class="desc"></p>
+  <div class="wave"><canvas></canvas></div>
+  <div class="time"><span class="t0">0:00</span><span class="t1">0:00</span></div>
+  <ol>
+    <li data-id="electric-monk" data-meta="145 BPM · E phrygian dominant · 4/4" data-desc="A monk's chant cut into the groove, a rolling bass that never lets go, sitar runs over tablas. The drop stutters and the break hangs in the air on a tape stop."><span class="k">1</span><span class="t">ELECTRIC MONK</span><span class="m">145 BPM · E phrygian dominant · 4/4</span><span class="d"></span></li>
+    <li data-id="acid-cathedral" data-meta="140 BPM · A harmonic minor · 4/4" data-desc="Two acid lines argue under a vaulted roof while an organ flocks to every chord. Bells toll, a soprano soars, and the choir is made of grains of the song itself."><span class="k">2</span><span class="t">ACID CATHEDRAL</span><span class="m">140 BPM · A harmonic minor · 4/4</span><span class="d"></span></li>
+    <li data-id="glass-gamelan" data-meta="118 BPM · D phrygian · 7/8 · pelog tuning" data-desc="Bronze in seven. Two metallophones lock together note against note, gongs ring and shimmer, a bamboo flute floats over a bass gong. Tuned to pelog, so it sounds like nothing else here."><span class="k">3</span><span class="t">GLASS GAMELAN</span><span class="m">118 BPM · D phrygian · 7/8 · pelog tuning</span><span class="d"></span></li>
+    <li data-id="rotor-sermon" data-meta="100 BPM · C minor · 6/8" data-desc="Sunday morning in a basement. An organ spinning on its rotor, a warm electric piano, a choir and horns that answer, and a lead organ screaming through an overdriven amp."><span class="k">4</span><span class="t">ROTOR SERMON</span><span class="m">100 BPM · C minor · 6/8</span><span class="d"></span></li>
+    <li data-id="pixel-heist" data-meta="172 BPM · A minor · 4/4" data-desc="A chopped break at full sprint, chip arpeggios tumbling over a chip bass, lasers in the echoes and a string machine for the getaway."><span class="k">5</span><span class="t">PIXEL HEIST</span><span class="m">172 BPM · A minor · 4/4</span><span class="d"></span></li>
+    <li data-id="vector-tide" data-meta="92 BPM · E lydian · 5/4" data-desc="Slow water in five. The bass and the lead glide between four spectra, clouds of grains drift across, felt keys and strings swell and fall back. Headphones on."><span class="k">6</span><span class="t">VECTOR TIDE</span><span class="m">92 BPM · E lydian · 5/4</span><span class="d"></span></li>
+    <li data-id="tape-room" data-meta="76 BPM · G minor · heavy swing" data-desc="Deep sub, keys on the off beat, a bubbling organ and a melodica. The keys climb away in echoes through worn tape, chopped voices fly off into the delay, and a siren wails over it all."><span class="k">7</span><span class="t">TAPE ROOM</span><span class="m">76 BPM · G minor · heavy swing</span><span class="d"></span></li>
+    <li data-id="neon-spider" data-meta="144 BPM · F minor · 4/4" data-desc="An FM thump for a bass, a saw blade bowed like a cello, a swarm of locusts and a lonely flute. Folded metal leads over a kit made entirely of noise."><span class="k">8</span><span class="t">NEON SPIDER</span><span class="m">144 BPM · F minor · 4/4</span><span class="d"></span></li>
+  </ol>
+</div>
+</div>
+
+<h2><span class="n">02</span>The stage</h2>
+<p>Plug in a second screen and MANTRIS puts on a show. A laptop, a projector or a touch screen: 960 x 540 of
+pictures that hear the kick, the bass and the build, and lanes you play with your fingers.</p>
+<div class="shots two">
+  <figure><img src="shots/stage-canvas.png" alt="CANVAS" loading="lazy"><figcaption>CANVAS: every track paints its own lane. Touch one and it plays.</figcaption></figure>
+  <figure><img src="shots/stage-vision.png" alt="VISION" loading="lazy"><figcaption>VISION: clips, macros and tricks around a picture that breathes with the kick.</figcaption></figure>
+  <figure><img src="shots/stage-draw.png" alt="DRAW" loading="lazy"><figcaption>DRAW: sketch a wavetable, an LFO or a curve and hear it on the next beat.</figcaption></figure>
+  <figure><img src="shots/stage-picture.png" alt="PICTURE" loading="lazy"><figcaption>PICTURE: a light show for the wall behind you. Shapes, mirrors and pictures that the music directs, cutting on every drop.</figcaption></figure>
+</div>
+
+<h2><span class="n">03</span>The display</h2>
+<p>You never tweak blind. Every page draws what its knobs are doing right now, and the cat in the corner nods to
+the kick, puffs up in a build and falls asleep when you stop.</p>
+<div class="shots">
+  <figure><img src="shots/sound-swarm.png" alt="SWARM" loading="lazy"><figcaption>SWARM: partials fly out of the emitter and settle on your chord</figcaption></figure>
+  <figure><img src="shots/sound-orbit.png" alt="ORBIT" loading="lazy"><figcaption>ORBIT: each planet rings when it crosses the beam</figcaption></figure>
+  <figure><img src="shots/sound-rain.png" alt="RAIN" loading="lazy"><figcaption>RAIN: drops, ripples and the wind that pushes them</figcaption></figure>
+  <figure><img src="shots/sound-chaos.png" alt="CHAOS" loading="lazy"><figcaption>CHAOS: the attractor the oscillator is riding</figcaption></figure>
+  <figure><img src="shots/mind.png" alt="MIND" loading="lazy"><figcaption>MIND: the song's chords, and who follows them</figcaption></figure>
+  <figure><img src="shots/sound-wave.png" alt="WAVE" loading="lazy"><figcaption>WAVE: a wavetable, its frames and the warp</figcaption></figure>
+  <figure><img src="shots/seq-tools.png" alt="TOOLS" loading="lazy"><figcaption>Tools that rewrite a row while it plays</figcaption></figure>
+  <figure><img src="shots/fx-trick.png" alt="FX" loading="lazy"><figcaption>Sixteen tricks under your fingers</figcaption></figure>
+</div>
+<p class="cap">Click a screen to see it big, arrows flip through. Every page is in the <a href="manual/en.html">manual</a>.</p>
+
+<h2><span class="n">04</span>Inside</h2>
+<ul class="feats">
+  <li><b>Twenty-six engines</b>The classics are here: wavetables you can draw, seven saws, four-operator FM, a voice, a
+    plucked string, a pad, grains of your own song, electric pianos, an organ on a rotor, a string and brass section,
+    an 8-bit chip. Then it gets strange. METAL, gamelan, gongs and bowls from twelve resonators. CHOP, a sampler that
+    slices a break, your own resample or the audio input. CANVAS, four emitters you place over a sound. COMPASS, a point
+    travelling between four spectra. SWARM, a cloud of partials that flocks to your
+    chord. ORBIT, planets that ring in polyrhythm. RAIN on water, leaves, tin, glass or wood. INSECT, a field of
+    crickets, cicadas, bees and frogs, all in time. BOW and BLOW, a string and a pipe played by physics. CHAOS, a voice
+    riding a strange attractor. BYTE, one-line formulas played as notes. OBJECTS, glass and stone bouncing on the
+    beat.</li>
+  <li><b>MIND, the chord brain</b>Pick a mood or roll the dice: up to eight chords walk under the song, and every
+    track follows in its own way. The melody moves along the scale, the pads bend to the chord, the bass locks to the
+    root. Hold a pad to jump to a chord live.</li>
+  <li><b>Wavetables you build</b>LAB makes a table out of two: stack them, morph them, blend their spectra, ring or
+    FM one with the other, let one speak through the other, splice, fold, crush, tilt, shift the harmonics, and sweep
+    any of it across the frames. Every oscillator has two warps in a row: sync into bend, mirror into FM.</li>
+  <li><b>276 sounds, 16 kits</b>Eight or more presets for every engine. Every kit can melt into a second one: a fixed
+    share, harder hits closer, or a new blend on every hit.</li>
+  <li><b>Shape it deep</b>Eleven filters, two envelopes, two LFOs with shapes you draw, an eight-slot mod matrix into
+    any value of any engine, four macros per sound.</li>
+  <li><b>A sequencer with room</b>Eight rows per clip, up to 128 steps, each row with its own length, rate, direction
+    (pendulum and walk too) and swing. Seven meters, from 3/4 to 7/8 and 9/8. Chance, conditions, fills, ratchets, micro timing, four locks per step, curves drawn over the steps.</li>
+  <li><b>Tools that write with you</b>Twenty-six of them. Euclid, seeds, shapes, chords, a rolling bass that sits
+    between the kicks and acid lines with slides to start a row; arpeggiate, chop, strum, echo, octave jumps, ornaments,
+    time warp and fills that roll, rise, stutter or drop out to bend it. KOTEKAN writes a second part that locks into
+    the first. Try one, hear it, keep it or undo.</li>
+  <li><b>Made to be played</b>Sixteen tricks on the pads: freeze, dive, stutter, twist, talk, gates, filters, reverse,
+    tape stop. Hold one while recording and it lands in the clip, on the beat, every time. BUILD to wind the room up,
+    DROP to let it go. Scenes that chain by themselves and stop what they do not hold.</li>
+  <li><b>Effects with a voice</b>Thirty inserts, three per track. RESONATE rings the track through six strings
+    tuned to your key, MOTION is a filter that sweeps with the tempo, COSMOS is a hall that never seems to end, SPIRAL
+    sends echoes climbing forever, CATCH loops the moment you just heard. Tape, a starved codec, a grain delay, a
+    talking vowel filter, an amp with its cabinet, a blur, and a pump that ducks to any track.</li>
+  <li><b>Plays with the rest of the studio</b>Notes out over MIDI on a channel per track, a clock and start / stop to
+    lead the other boxes, CV and gate from any track, a pedal for play, build, stutter or fill, every track on its own
+    pair of outputs, and the whole set recorded to a WAV file on the card.</li>
+  <li><b>Tuned your way</b>Equal, just, Pythagorean, meantone, quarter tones, slendro, pelog, stretched, plus an
+    offset in cents.</li>
+  <li><b>Never lost</b>It saves while you play. HOME on any page shows what every control does there.</li>
+</ul>
+
+<h2 id="cheat"><span class="n">05</span>Cheat sheet</h2>
+<p><kbd>HOME</kbd> on the device shows the same for the page you are on. <kbd>K1</kbd>-<kbd>K6</kbd> open SOUND ENV
+MOD MIX FX SEQ; <kbd>F1</kbd>-<kbd>F6</kbd> switch the page's banks; <kbd>ENC 1</kbd>-<kbd>ENC 4</kbd> turn the four
+values at the bottom.</p>
+<div class="cheat">
+<section><h3>Everywhere</h3><table>
+<tr><td>Keys</td><td>play the selected track</td></tr>
+<tr><td>ENC A / ENC B</td><td>track / row (drums: the drum sound)</td></tr>
+<tr><td>PLAY / STOP</td><td>play; while playing, from scene 1 / stop</td></tr>
+<tr><td>SHIFT + PLAY</td><td>fill</td></tr>
+<tr><td>REC</td><td>record keys and knobs into the playing clip</td></tr>
+<tr><td>SHIFT + REC</td><td>BUILD (again: longer)</td></tr>
+<tr><td>SHIFT + STOP</td><td>DROP at the next bar</td></tr>
+<tr><td>MENU</td><td>clips and scenes; again: MIND</td></tr>
+<tr><td>SHIFT + MENU</td><td>pads: STEPS, ROWS or SLICES</td></tr>
+<tr><td>OCT- / OCT+</td><td>keyboard octave (SHIFT + OCT-: fold to scale)</td></tr>
+<tr><td>HOME</td><td>this page's controls</td></tr>
+<tr><td>DATA pressed</td><td>ENTER (the panels of the Playground and the plugin)</td></tr>
+</table></section>
+
+<section><h3>SOUND</h3><table>
+<tr><td>DATA</td><td>next sound (drums: next kit)</td></tr>
+<tr><td>F1-F6</td><td>the engine's banks</td></tr>
+<tr><td>Pads</td><td>play in the scale (drums: pads 1-8 pick and play a sound)</td></tr>
+<tr><td>SHIFT + F1 / F2</td><td>engine back / forward</td></tr>
+<tr><td>SHIFT + F6</td><td>resample 4 bars of the mix into grains</td></tr>
+<tr><td>ENTER</td><td>save the song (SHIFT: load it)</td></tr>
+<tr><td>Drums F1 / F2 / F3</td><td>SOUND, SHAPE, MORPH (kit B, morph, hard hit &gt; B, wander)</td></tr>
+<tr><td>WAVE: F1 / F2 again</td><td>a second warp on osc A / B</td></tr>
+<tr><td>WAVE: SHIFT + F3</td><td>LAB: a table made of two</td></tr>
+</table></section>
+
+<section><h3>ENV and MOD</h3><table>
+<tr><td>ENV F1 / F2 / F3</td><td>amp env, env 2, response</td></tr>
+<tr><td>MOD F1 / F2</td><td>LFO 1 / LFO 2: shape, rate, sync</td></tr>
+<tr><td>MOD F3</td><td>matrix: source, target, amount; DATA or ENC B the slot</td></tr>
+<tr><td>MOD F4</td><td>macros TONE, DIRT, MOTION, SPACE</td></tr>
+</table></section>
+
+<section><h3>LAB (WAVE, SHIFT + F3)</h3><table>
+<tr><td>F1 LAYER</td><td>source A, source B, mode, amount</td></tr>
+<tr><td>F2 SPECTRUM</td><td>tilt, odd / even, smooth, shift</td></tr>
+<tr><td>F3 SHAPE</td><td>fold, crush, phase, sweep</td></tr>
+<tr><td>F4 / F5</td><td>put it on osc A / B</td></tr>
+<tr><td>F6</td><td>back to its first recipe</td></tr>
+<tr><td>DATA</td><td>LAB 1-4</td></tr>
+<tr><td>RETURN</td><td>back</td></tr>
+</table></section>
+
+<section><h3>MIX</h3><table>
+<tr><td>F1 / F2</td><td>levels 1-4 / 5-8</td></tr>
+<tr><td>F3</td><td>track: level, pan, delay, space</td></tr>
+<tr><td>F4</td><td>tuning, cents, key, scale</td></tr>
+<tr><td>F5 / F6</td><td>master / tempo, swing, meter, key</td></tr>
+<tr><td>Pads 1-8 / 9-16</td><td>mute / solo</td></tr>
+<tr><td>ENTER</td><td>save (SHIFT: load)</td></tr>
+<tr><td>F6 again</td><td>OUTSIDE: MIDI out, CV / gate, pedal, track outputs</td></tr>
+<tr><td>SHIFT + F5</td><td>record the master to a WAV file (again: stop)</td></tr>
+<tr><td>SHIFT + F6</td><td>next demo project</td></tr>
+</table></section>
+
+<section><h3>FX</h3><table>
+<tr><td>F1-F3</td><td>the track's three inserts; DATA the effect (30)</td></tr>
+<tr><td>F4 / F5 / F6</td><td>tricks / delay and reverb / master</td></tr>
+<tr><td>Pads</td><td>hold a trick (SHIFT: latch): FREEZE, FRZ ALL, DIVE, STUTTER, ALT, UP, TALK, DOWN, GATE 1-4, LOW P, HIGH P, REVERSE, TAPE</td></tr>
+<tr><td>REC + pads</td><td>playing: the trick is written into the clip</td></tr>
+</table></section>
+
+<section><h3>SEQ</h3><table>
+<tr><td>Pads</td><td>tap: step on or off; hold + ENC: edit the step</td></tr>
+<tr><td>Hold + K1-K4, knob</td><td>lock that value on the step (4 per step)</td></tr>
+<tr><td>Hold + RETURN</td><td>clear the step's locks</td></tr>
+<tr><td>F1-F5</td><td>STEP, TIMING, LOGIC, ROW, ROW 2</td></tr>
+<tr><td>F6 TOOLS</td><td>DATA picks, ENTER tries, ENTER again keeps</td></tr>
+<tr><td>DATA / ENTER</td><td>cursor / step on or off (SHIFT: clear the row)</td></tr>
+<tr><td>LEFT / RIGHT</td><td>page of 16 steps (ROWS: the window of 8)</td></tr>
+<tr><td>RETURN</td><td>undo (SHIFT: clear automation)</td></tr>
+<tr><td>SHIFT + F1-F6</td><td>copy page, paste, double, duplicate row, solo row, clear clip</td></tr>
+</table></section>
+
+<section><h3>Clips (MENU)</h3><table>
+<tr><td>Pads 1-8</td><td>launch scenes 1-8</td></tr>
+<tr><td>Pads 9-16</td><td>mute tracks 1-8</td></tr>
+<tr><td>F1-F6 / DATA</td><td>pick a clip</td></tr>
+<tr><td>ENTER</td><td>launch it on the track (SHIFT: its scene)</td></tr>
+<tr><td>ENC 1-3</td><td>its scene: THEN which scene, AFTER how many bars, EMPTY TRACKS play on or stop</td></tr>
+<tr><td>MENU / RETURN</td><td>back</td></tr>
+</table></section>
+
+<section><h3>MIND (MENU twice)</h3><table>
+<tr><td>F1</td><td>MIND on or off</td></tr>
+<tr><td>ENC 1-4</td><td>chord, its degree, colour, how long each</td></tr>
+<tr><td>ENC B</td><td>how many chords (1-8)</td></tr>
+<tr><td>DATA</td><td>a style: drone, lament, lift, hope, shadow, float, circle, tension</td></tr>
+<tr><td>ENTER</td><td>roll new chords that make sense</td></tr>
+<tr><td>Pads 1-8</td><td>hold: that chord now</td></tr>
+<tr><td>Pads 9-16</td><td>track 1-8 follows: off, move, chord, bass</td></tr>
+<tr><td>F2 / F3</td><td>this track's follow / all tracks</td></tr>
+</table></section>
+
+<section><h3>Stage</h3><table>
+<tr><td>Title bar</td><td>CANVAS, VISION, DRAW, PICTURE</td></tr>
+<tr><td>Wheel</td><td>the picture (SHIFT: the colours)</td></tr>
+<tr><td>PICTURE</td><td>wheel: the shape by hand; click: the look; click again: back to AUTO</td></tr>
+<tr><td>CANVAS</td><td>touch a lane: play; across: pitch, down: softer</td></tr>
+<tr><td>VISION</td><td>click a clip, drag a macro, hold a trick</td></tr>
+<tr><td>DRAW</td><td>draw the wavetable, LFO 1 and 2, the curve over the steps</td></tr>
+</table></section>
+</div>
+
+<h2><span class="n">06</span>Built with</h2>
+<p>MANTRIS is free software under the MIT license, written for the
+<a href="https://github.com/Vibe-FM-SDK/vibe-fm-sdk">VIBE FM SDK</a>. Every sound is synthesized: there are no samples
+inside. <a href="https://github.com/Xforsa/mantris">The source is on GitHub</a>.</p>
+</main>
+<footer>MANTRIS @VERSION@ by Grigorii Bezborodov · MIT · <a href="https://github.com/Xforsa/mantris">source on GitHub</a></footer>
+</body>
+</html>

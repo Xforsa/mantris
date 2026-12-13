@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MANTRIS: manual</title>
+<link rel="icon" type="image/png" href="../media/icon-32.png">
+<link rel="apple-touch-icon" href="../media/icon-180.png">
+<link rel="stylesheet" href="../style.css?v=@VERSION@">
+<script src="../site.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="../index.html"><img src="../media/icon-32.png" alt="">MANTRIS</a>
+  <nav><a href="../index.html">Home</a><a href="../index.html#cheat">Cheat sheet</a><a href="https://play.thefirmwarehub.com/?fw=mantris">Play</a><a href="https://github.com/Xforsa/mantris/releases/latest">Download</a><a href="https://github.com/Xforsa/mantris">GitHub</a><a href="ru.html">По-русски</a></nav>
+</header>
+<main>
+<h1>MANUAL <span style="color:var(--lime)">@VERSION@</span></h1>
+<p class="lead">MANTRIS is a groovebox for the VIBE FM: eight tracks, twenty-six sound engines, a chord brain, clips and scenes, a step
+sequencer with locks and conditions, sixteen tricks on the pads and a second screen with pictures that move with the
+music. This manual goes page by page. The <a href="../index.html#cheat">cheat sheet</a> has every control on one page,
+and on the device <kbd>HOME</kbd> shows the controls of the page you are on.</p>
+
+<ol class="toc">
+  <li><a href="#run">Getting it running</a></li>
+  <li><a href="#screen">The display</a></li>
+  <li><a href="#tracks">Tracks and engines</a></li>
+  <li><a href="#sound">SOUND</a></li>
+  <li><a href="#drums">Drums, kits and morph</a></li>
+  <li><a href="#env">ENV</a></li>
+  <li><a href="#mod">MOD: LFOs, matrix, macros</a></li>
+  <li><a href="#mix">MIX, tuning, saving</a></li>
+  <li><a href="#fx">FX: inserts and tricks</a></li>
+  <li><a href="#build">BUILD and DROP</a></li>
+  <li><a href="#seq">SEQ: steps and rows</a></li>
+  <li><a href="#locks">Locks and curves</a></li>
+  <li><a href="#tools">Tools</a></li>
+  <li><a href="#layouts">Pad layouts</a></li>
+  <li><a href="#clips">Clips and scenes</a></li>
+  <li><a href="#mind">MIND: the chord brain</a></li>
+  <li><a href="#stage">The stage</a></li>
+  <li><a href="#demos">Demo projects</a></li>
+</ol>
+
+<h2 id="run"><span class="n">01</span>Getting it running</h2>
+<ul>
+  <li><b>In the browser:</b> open <a href="https://play.thefirmwarehub.com/?fw=mantris">the Playground</a>. Or open the
+    <a href="https://play.thefirmwarehub.com/">Playground</a>, choose <b>Load your own .wasm…</b> and pick
+    <code>mantris.wasm</code> from the <a href="https://github.com/Xforsa/mantris/releases/latest">latest release</a>.
+    Sound starts after the first click.</li>
+  <li><b>In a DAW:</b> open the VIBE FM plugin (VST3, AU, CLAP) and drop <code>mantris.zip</code> onto its window.</li>
+  <li><b>The stage:</b> in the Playground, View &gt; Stage opens the second screen (960 x 540).</li>
+  <li><b>No ENTER key?</b> On the Playground's and the plugin's panel a click on the <b>DATA</b> knob, without turning it,
+    is ENTER.</li>
+</ul>
+<p>It plays a demo from the first second. Touch anything and the demo hands over: the display says
+<b>YOUR TURN</b>, the song keeps playing and everything is yours. Your work is saved by itself while you play.</p>
+
+<h2 id="screen"><span class="n">02</span>The display</h2>
+<div class="split">
+  <img class="screen" src="../shots/start.png" alt="The display after start" width="480" height="320" loading="lazy">
+  <div>
+    <ul>
+      <li><b>Top line:</b> the cat (it reacts to the music), the selected track and its engine, the tempo, the key and
+        scale, a beat counter and play.</li>
+      <li><b>Tabs:</b> SOUND ENV MOD MIX FX SEQ are the keys <kbd>K1</kbd>-<kbd>K6</kbd>. <kbd>LEFT</kbd> and
+        <kbd>RIGHT</kbd> step through them (on SEQ they turn the step pages).</li>
+      <li><b>The middle:</b> what the page is about: a picture of the sound, the inserts, the steps.</li>
+      <li><b>Bottom row:</b> the four values under encoders <kbd>ENC 1</kbd>-<kbd>ENC 4</kbd>. <kbd>F1</kbd>-<kbd>F6</kbd>
+        switch the bank of four; the bank's name is shown at the top right.</li>
+      <li><b>Behind everything:</b> one of eleven pictures, dimmed, moving with the music. Pages slide in, values glide to where you turn them and the knob you touch lights up.</li>
+    </ul>
+  </div>
+</div>
+<p><kbd>ENC A</kbd> picks the track everywhere. <kbd>ENC B</kbd> picks the row (on drums: the drum sound).
+<kbd>SHIFT</kbd> gives most keys a second job; the cheat sheet lists them all.</p>
+
+<h2 id="tracks"><span class="n">03</span>Tracks and engines</h2>
+<p>Eight tracks, each with its own colour. Any engine goes on any track: on SOUND, <kbd>SHIFT</kbd> +
+<kbd>F1</kbd> / <kbd>F2</kbd> changes the engine of the selected track.</p>
+<div class="tw"><table>
+<tr><th>Engine</th><th>What it is</th></tr>
+<tr><td>DRUM</td><td>eight synthesized sounds per kit (kick, snare, rim, hat, clap, tom, perc, cymbal, fx), three models each</td></tr>
+<tr><td>BASS</td><td>two wavetable oscillators, sub, drive, accent and glide, mono by default</td></tr>
+<tr><td>WAVE</td><td>24 wavetables plus one you draw, ten warp modes (sync, bend, PWM, mirror, FM, ring, quantize, flip), unison up to 7</td></tr>
+<tr><td>SAW7</td><td>seven detuned saws and a second oscillator for intervals</td></tr>
+<tr><td>FM4</td><td>four operators, eleven algorithms, feedback</td></tr>
+<tr><td>VOICE</td><td>a formant voice: two vowels and a morph between them, breath, vibrato, TALK</td></tr>
+<tr><td>PLUCK</td><td>string and modal models: string, nylon, bar, bell, wood, glass, steel</td></tr>
+<tr><td>PAD</td><td>pulse-width and ensemble pad</td></tr>
+<tr><td>GRAIN</td><td>a granular cloud over choir, bells, wind or four bars of your own song</td></tr>
+<tr><td>OBJECTS</td><td>things dropped onto a surface: glass, metal, wood, skin, stone, bell, chime, plastic, bouncing in time</td></tr>
+<tr><td>SWARM</td><td>a cloud of up to 24 partials thrown out of an emitter and pulled toward a target (harmonics, odd, octaves, fifths, chord, cluster, bell), with chaos and spread</td></tr>
+<tr><td>ORBIT</td><td>up to five planets on polyrhythmic orbits over one to eight beats; each rings a pitched FM ping when it crosses the beam</td></tr>
+<tr><td>RAIN</td><td>drops on water, leaves, a tin roof, glass or wood, free or on 1/8, 1/16, 1/32, with wind and a downpour bed</td></tr>
+<tr><td>INSECT</td><td>a crowd of crickets, cicadas, katydids, bees, mosquitoes or frogs, chirping free or in time</td></tr>
+<tr><td>BOW</td><td>a bowed string: pressure, speed and position of the bow, and a string, wood, glass or metal body</td></tr>
+<tr><td>BLOW</td><td>a blown pipe: flute, pan pipe, ocarina or high whistle, with breath, air, chiff and embouchure</td></tr>
+<tr><td>CHAOS</td><td>an oscillator riding a Lorenz, Rossler or Thomas attractor, from tuned to wild, with fold and stereo</td></tr>
+<tr><td>BYTE</td><td>eight one-line formulas (stairs, chirps, machine, arcade, sierpinski, bells, train, static) played as notes, with bits and octave</td></tr>
+<tr><td>KEYS</td><td>electric pianos: TINE, REED, STICKY, FELT, GRAND, with hardness, bell, bark, tremolo and stretched tuning</td></tr>
+<tr><td>ORGAN</td><td>drawbar registers (JAZZ, BALLAD, GOSPEL, ROCK, FULL, FLUTE, REED, SQUEAL) on wheels, a combo or pipes, key click, percussion on the 2nd or 3rd, a rotor that stops, runs slow or fast</td></tr>
+<tr><td>STRINGS</td><td>an ensemble section: STRINGS, CELLO, CHOIR, BRASS or EVERYTHING, with swell, bloom, bite and ensemble</td></tr>
+<tr><td>CHIP</td><td>an 8-bit voice: pulse, saw, 4-bit triangle, noise, sync, ring, with the classic fast arpeggios (1/16 to 60 Hz), a drum drop and crunch</td></tr>
+<tr><td>METAL</td><td>struck metal from twelve resonators: GAMELAN, GONG, KALIMBA, BELL, BOWL, STEEL PAN; BEATING detunes them in pairs so they shimmer, BEND makes a gong sag</td></tr>
+<tr><td>CHOP</td><td>a sampler that cuts a source into 4, 8 or 16 slices: a voice, a break, stabs, four bars you resampled, or the audio input. Keys pick slices or play one pitched, with speed, reverse and stutter</td></tr>
+<tr><td>CANVAS</td><td>four emitters spray grains over a source laid out as lanes (AIR, RHYTHM, RECORDED, INPUT); they sit still, drift, orbit, bounce or wander, and the SOUND page is where you place them</td></tr>
+<tr><td>COMPASS</td><td>four spectra in the corners of a square (saw, square, organ, bell, voices, glass, brass, metal ...), and a point that travels between them on a path: circle, eight, diamond, sweep or wander. BLEND mixes, rings, bends the phase or distorts it</td></tr>
+</table></div>
+<p>Every synth engine shares a filter with eleven types (LP 12, LP 24, BP, HP 12, HP 24, notch, ladder, two combs,
+formant, off), two envelopes, two LFOs, an eight-slot mod matrix and four macros.</p>
+
+<h2 id="sound"><span class="n">04</span>SOUND</h2>
+<div class="split">
+  <img class="screen" src="../shots/sound-wave.png" alt="SOUND page of a WAVE track" width="480" height="320" loading="lazy">
+  <div>
+    <p><kbd>DATA</kbd> steps through the sounds of the engine: 276 sounds are built in, eight or more for every engine. <kbd>F1</kbd>-<kbd>F6</kbd>
+    open the engine's banks (for WAVE: OSC A, OSC B, UNISON, MIX, FILTER, VOICE), the encoders turn the four values.</p>
+    <p>The middle draws what the knobs under your fingers do: the wavetable and its frames, the unison copies, the
+    filter's curve, the vowels, the string, the grains.</p>
+  </div>
+</div>
+<div class="shots">
+  <figure><img src="../shots/sound-filter.png" alt="FILTER bank" loading="lazy"><figcaption>FILTER: the curve follows cutoff and resonance</figcaption></figure>
+  <figure><img src="../shots/sound-grain.png" alt="GRAIN" loading="lazy"><figcaption>GRAIN: the source, the window and the grains in flight</figcaption></figure>
+  <figure><img src="../shots/sound-pluck.png" alt="PLUCK" loading="lazy"><figcaption>PLUCK: the string and where it is struck</figcaption></figure>
+</div>
+<ul>
+  <li><b>Play:</b> the keys play the selected track; the pads play it in the song's scale. <kbd>OCT-</kbd> /
+    <kbd>OCT+</kbd> move the keyboard by octaves.</li>
+  <li><b>Resample:</b> <kbd>SHIFT</kbd> + <kbd>F6</kbd> records four bars of the whole mix into the track as a GRAIN
+    source (the track turns into GRAIN if it was not). Then the cloud plays your own song back in grains.</li>
+  <li><b>Save:</b> <kbd>ENTER</kbd> saves the song, <kbd>SHIFT</kbd> + <kbd>ENTER</kbd> loads it back.</li>
+  <li><b>Two warps:</b> on a WAVE track press <kbd>F1</kbd> (OSC A) or <kbd>F2</kbd> (OSC B) a second time for the
+    second warp of that oscillator. The first warp bends how the table is read, the second one acts on top: SYNC into
+    BEND, MIRROR into FM, QUANTIZE into RING.</li>
+</ul>
+<h3>LAB: wavetables of your own</h3>
+<div class="split">
+  <img class="screen" src="../shots/lab.png" alt="LAB" width="480" height="320" loading="lazy">
+  <div>
+    <p><kbd>SHIFT</kbd> + <kbd>F3</kbd> on a WAVE track opens LAB. It builds a table out of two others; a song has
+    four of them, LAB 1-4 (<kbd>DATA</kbd>), and keeps their recipes. The middle shows the 16 frames stacked in depth,
+    the one the oscillator plays lit, and that frame's harmonics.</p>
+    <ul>
+      <li><kbd>F1</kbd> LAYER: SOURCE A, SOURCE B, MODE, AMOUNT. Modes: STACK (mixed), MORPH (A turns into B over the
+        frames, AMOUNT bends the curve), SPECTRAL (A's phases with a blend of both spectra), RING, FM (B moves A's
+        phase), VOCODE (B's spectral envelope on A), SPLICE (A then B in one cycle), MAX (the louder of the two).</li>
+      <li><kbd>F2</kbd> SPECTRUM: TILT (darker or brighter), ODD EVEN (only odd harmonics at one end, only even at the
+        other), SMOOTH (a soft top), SHIFT (all harmonics moved up).</li>
+      <li><kbd>F3</kbd> SHAPE: FOLD, CRUSH, PHASE (scrambles the phases: same spectrum, another wave) and SWEEP: which
+        step grows across the frames (FRAMES, LAYER, FOLD, SMOOTH, SHIFT, CRUSH), so turning POSITION plays it.</li>
+      <li><kbd>F4</kbd> / <kbd>F5</kbd> put the table on OSC A / B, <kbd>ENTER</kbd> too (on A), <kbd>F6</kbd> goes back
+        to the first recipe, <kbd>RETURN</kbd> closes LAB. The table is rebuilt while you turn.</li>
+    </ul>
+  </div>
+</div>
+
+<h2 id="drums"><span class="n">05</span>Drums, kits and morph</h2>
+<div class="split rev">
+  <img class="screen" src="../shots/sound-morph.png" alt="Drum track, MORPH bank" width="480" height="320" loading="lazy">
+  <div>
+    <p>On a drum track the middle shows the eight sounds of the kit with their decay. <kbd>ENC B</kbd> or pads 1-8 pick
+    one; <kbd>F1</kbd> SOUND (type, model, tune, decay) and <kbd>F2</kbd> SHAPE (color, snap, level, pan) edit it.
+    <kbd>DATA</kbd> loads the next of 16 kits: MAIN, HEAVY, TIGHT, METAL, DUSTY, ROOM, CLICK, FAT, BROKEN, TRIBAL,
+    MINI, DEEP, SHINY, TOY, NOISE, WOOD.</p>
+    <p><kbd>F3</kbd> MORPH blends the kit toward a second kit B:</p>
+    <ul>
+      <li><b>KIT B:</b> the kit it moves toward.</li>
+      <li><b>MORPH:</b> a fixed share of B.</li>
+      <li><b>HARD HIT&gt;B:</b> the harder a hit, the closer to B. Accents sound like another kit.</li>
+      <li><b>WANDER:</b> every hit drifts a little toward B, never twice the same.</li>
+    </ul>
+  </div>
+</div>
+
+<h2 id="env"><span class="n">06</span>ENV</h2>
+<div class="split">
+  <img class="screen" src="../shots/env.png" alt="ENV page" width="480" height="320" loading="lazy">
+  <p><kbd>F1</kbd> AMP ENV and <kbd>F2</kbd> ENV 2: attack, decay, sustain, release, both drawn. ENV 2 goes anywhere
+  through the matrix. <kbd>F3</kbd> RESPONSE: how much ENV 2 opens the filter, velocity, accent and glide.</p>
+</div>
+
+<h2 id="mod"><span class="n">07</span>MOD: LFOs, matrix, macros</h2>
+<div class="split rev">
+  <img class="screen" src="../shots/mod.png" alt="MOD page, matrix" width="480" height="320" loading="lazy">
+  <div>
+    <ul>
+      <li><b>F1 / F2 LFO 1 / LFO 2:</b> shape (sine, triangle, saws, square, S&amp;H, smooth or the one you draw on the
+        stage), rate, and sync from free to 8 bars down to 1/16T.</li>
+      <li><b>F3 MATRIX:</b> eight slots, <kbd>DATA</kbd> or <kbd>ENC B</kbd> picks the slot. Sources: ENV 1, ENV 2, both
+        LFOs, velocity, note, random, the four macros, mod wheel, follow. Targets: pitch, cutoff, resonance, drive, amp,
+        pan, the LFO rates, and any of the engine's own values.</li>
+      <li><b>F4 MACROS:</b> TONE, DIRT, MOTION, SPACE. Each sound sets what they move; the stage's VISION view puts them
+        under your fingers.</li>
+    </ul>
+  </div>
+</div>
+
+<h2 id="mix"><span class="n">08</span>MIX, tuning, saving</h2>
+<div class="split">
+  <img class="screen" src="../shots/mix.png" alt="MIX page" width="480" height="320" loading="lazy">
+  <div>
+    <p>Eight faders. <kbd>F1</kbd> / <kbd>F2</kbd> levels of tracks 1-4 and 5-8, <kbd>F3</kbd> the selected track's
+    level, pan, delay and space sends, <kbd>F5</kbd> the master (wide, push, drive, level), <kbd>F6</kbd> tempo,
+    swing, meter and key. Pads 1-8 mute, pads 9-16 solo.</p>
+    <p>METER: 4/4, 3/4, 5/4, 7/8, 6/8, 7/4 or 9/8. The bar, the beat counter, the scene lengths, BUILD and the stage all follow it. Rows and clips that were one, two or four bars long are rescaled to the new bar.</p>
+    <p><kbd>ENTER</kbd> saves the song, <kbd>SHIFT</kbd> + <kbd>ENTER</kbd> loads it. Besides that MANTRIS keeps your
+    work by itself and brings it back next time. <kbd>SHIFT</kbd> + <kbd>F6</kbd> loads the next demo project.</p>
+  </div>
+</div>
+<h3>Outside: MIDI, CV, pedal, outputs, recording</h3>
+<p><kbd>F6</kbd> pressed a second time opens OUTSIDE. These settings belong to the device, not the song.</p>
+<ul>
+  <li><b>MIDI OUT:</b> OFF, NOTES (each track on its own channel, 1-8; drum rows on the usual drum notes 36, 38, 42,
+    46, 39, 45, 37, 49) or NOTES+CLOCK (plus a 24 PPQ clock and start / stop, so other machines follow MANTRIS).</li>
+  <li><b>CV GATE:</b> one track's notes on CV OUT (1 V per octave from C2) and GATE OUT.</li>
+  <li><b>PEDAL:</b> the switch does PLAY (start / stop), BUILD (down builds, up drops), STUTTER (while held) or FILL
+    (while held). An expression pedal turns the selected track's first macro.</li>
+  <li><b>OUTPUTS:</b> PER TRACK puts every track also on its own pair, when the host has more outputs (OUT 3/4 track 1,
+    OUT 5/6 track 2 ...). The mix stays on OUT L / R.</li>
+</ul>
+<p><kbd>SHIFT</kbd> + <kbd>F5</kbd> records the master into <code>mantris take.wav</code> on the card (a host with a
+writable folder); the header shows a red dot and the time. Press it again to stop and keep the file.</p>
+<div class="split rev">
+  <img class="screen" src="../shots/tuning.png" alt="MIX, TUNING bank" width="480" height="320" loading="lazy">
+  <div>
+    <p><kbd>F4</kbd> TUNING retunes the whole song around its key: EQUAL, JUST, PYTHAGOREAN, MEANTONE, QUARTER 3 7
+    (the third and the seventh a quarter tone lower), SLENDRO, PELOG, STRETCHED. CENTS moves everything by up to a
+    semitone either way, to meet a record or another instrument.</p>
+  </div>
+</div>
+
+<h2 id="fx"><span class="n">09</span>FX: inserts and tricks</h2>
+<div class="split">
+  <img class="screen" src="../shots/fx.png" alt="FX page" width="480" height="320" loading="lazy">
+  <div>
+    <p>Every track has three inserts. <kbd>F1</kbd>-<kbd>F3</kbd> pick the slot, <kbd>DATA</kbd> the effect, the
+    encoders its four values. Thirty effects. The basics: DIST (warm, hard, fold, tube, rectify, sine), CRUSH, EQ, CHORUS,
+    PHASER, FLANGER, SHIFT, COMP, DELAY, FREEZE, TWIST, GATE, WIDE, PUSH, SPACE, and PUMP (ducks to the kick, or with
+    FROM to what another track plays). Three with a voice of their own:
+    RESONATE (six strings tuned to the song's key ring with the track: CHORD picks the voicing, DECAY how long they
+    ring), MOTION (a filter that sweeps with the tempo, from four bars to a sixteenth, MORPH goes low, band, high,
+    notch) and COSMOS (a long hall that drifts; SHINE adds a glint).</p>
+    <p>And eleven more: TRANSIENT (more or less attack and sustain), TAPE (wear, wobble, saturation, age), LOSSY (a
+    starved codec: lost packets, a narrow band, a wash), SPIRAL (echoes that climb or fall forever), GRIND (two drives
+    with a singing feedback between), GRAINS (a grain delay, pitched and scattered), VOWEL (A E I O U walking in time),
+    TREMOLO (smooth, chopped or harmonic), AMP (preamp, tone stack, cabinet), BLUR (the sound smeared into a haze) and
+    CATCH: it always listens, and when you turn CATCH to LOOP it loops the last 1/8, 1/4, 1/2 or whole bar, reversed,
+    at half speed, normal or double.</p>
+    <p><kbd>F4</kbd> TRICKS sets gate depth, the freeze and twist grain sizes and drive, <kbd>F5</kbd> SPACE the shared
+    delay and reverb, <kbd>F6</kbd> the master.</p>
+  </div>
+</div>
+<div class="split rev">
+  <img class="screen" src="../shots/fx-trick.png" alt="FREEZE held" width="480" height="320" loading="lazy">
+  <div>
+    <p>On FX the sixteen pads are tricks: hold one and it acts, let go and it stops. <kbd>SHIFT</kbd> + pad latches it.
+    With <kbd>REC</kbd> on while the song plays, the trick you hold is written into the clip's automation, step by
+    step, and plays back with the clip. <kbd>SHIFT</kbd> + <kbd>RETURN</kbd> on SEQ clears it.</p>
+    <div class="tw"><table>
+      <tr><td>FREEZE</td><td>the melodic tracks stop in a held grain loop, the drums go on; the keys play the frozen sound at other pitches</td></tr>
+      <tr><td>FRZ ALL</td><td>the whole mix freezes</td></tr>
+      <tr><td>DIVE</td><td>the whole mix freezes and falls in pitch</td></tr>
+      <tr><td>STUTTER</td><td>repeats the last sixteenth</td></tr>
+      <tr><td>ALT</td><td>an octave up and down, every eighth</td></tr>
+      <tr><td>UP / DOWN</td><td>everything but the kick an octave up or down, in grains</td></tr>
+      <tr><td>TALK</td><td>vowels over the mix, in time</td></tr>
+      <tr><td>GATE 1-4</td><td>four rhythmic gates</td></tr>
+      <tr><td>LOW P / HIGH P</td><td>the mix through a low or high pass</td></tr>
+      <tr><td>REVERSE / TAPE</td><td>backwards / a tape stop</td></tr>
+    </table></div>
+  </div>
+</div>
+
+<h2 id="build"><span class="n">10</span>BUILD and DROP</h2>
+<p><kbd>SHIFT</kbd> + <kbd>REC</kbd> starts a build: for eight bars the mix thins out from below and a riser climbs.
+At its end it drops by itself: one beat of nothing, then everything back with a hit. Press it again during a build and
+the build gets longer; <kbd>SHIFT</kbd> + <kbd>STOP</kbd> drops at the next bar. The cat follows both. It does not
+like long builds.</p>
+
+<h2 id="seq"><span class="n">11</span>SEQ: steps and rows</h2>
+<div class="split">
+  <img class="screen" src="../shots/seq.png" alt="SEQ page" width="480" height="320" loading="lazy">
+  <div>
+    <p>A clip has eight rows of up to 128 steps. On drums a row is a sound; on a melodic track a row is a pitch. Every
+    row has its own length, rate, direction and swing, so rows can run against each other.</p>
+    <ul>
+      <li><b>Pads:</b> the 16 steps of the selected row. Tap: on or off. Hold and turn an encoder: edit that step.</li>
+      <li><kbd>ENC B</kbd> the row, <kbd>LEFT</kbd> / <kbd>RIGHT</kbd> the page of 16 steps, <kbd>DATA</kbd> the cursor,
+        <kbd>ENTER</kbd> the step under the cursor on or off (<kbd>SHIFT</kbd>: clear the row).</li>
+    </ul>
+  </div>
+</div>
+<div class="tw"><table>
+<tr><th>Bank</th><th>Values</th></tr>
+<tr><td>F1 STEP</td><td>velocity, length, pitch, chance</td></tr>
+<tr><td>F2 TIMING</td><td>nudge (micro timing), repeats, ramp of the repeats, human</td></tr>
+<tr><td>F3 LOGIC</td><td>condition: always, 1:2 to 4:4 (play on the n-th of m loops), fill, not fill, first, not first, prev, not prev; the step's locks</td></tr>
+<tr><td>F4 ROW</td><td>length, rate (1/32 to 1/1, triplets), direction (forward, backward, ping-pong, random, pendulum: ping-pong that plays each end twice, walk: one step forward or back at random), swing</td></tr>
+<tr><td>F5 ROW 2</td><td>the row's note, play one, mute, all rows</td></tr>
+<tr><td>F6 TOOLS</td><td>generators and transformations, see below</td></tr>
+</table></div>
+<ul>
+  <li><b>Edit:</b> <kbd>SHIFT</kbd> + <kbd>F1</kbd>-<kbd>F6</kbd>: copy the page, paste it, double the clip, duplicate the
+    row, solo the row, clear the clip. <kbd>RETURN</kbd> undoes.</li>
+  <li><b>Record:</b> <kbd>REC</kbd> records what you play on the keys and how you turn the knobs, into the playing clip.
+    <kbd>SHIFT</kbd> + <kbd>OCT-</kbd> folds the keys to the scale. <kbd>SHIFT</kbd> + <kbd>RETURN</kbd> clears the
+    recorded automation.</li>
+  <li><b>Fill:</b> <kbd>SHIFT</kbd> + <kbd>PLAY</kbd> while playing: the steps marked FILL play, NOT FILL stay quiet.</li>
+</ul>
+
+<h2 id="locks"><span class="n">12</span>Locks and curves</h2>
+<p>Any step can change up to four of the sound's values just for itself. Hold the step's pad on SEQ, press a page key
+(<kbd>K1</kbd> SOUND, <kbd>K2</kbd> ENV …) and turn a knob there: the value turns amber, the step is locked to it.
+<kbd>HOLD</kbd> + <kbd>RETURN</kbd> clears a step's locks.</p>
+<p>Faster for many steps: turn a sound knob, then on the stage's DRAW view draw a curve under CURVE OVER STEPS. Every
+step that plays on that page gets a lock of that knob at the height you drew.</p>
+
+<h2 id="tools"><span class="n">13</span>Tools</h2>
+<div class="split rev">
+  <img class="screen" src="../shots/seq-tools.png" alt="TOOLS, EUCLID on a bass" width="480" height="320" loading="lazy">
+  <div>
+    <p><kbd>F6</kbd> TOOLS rewrite the selected row. <kbd>DATA</kbd> picks a tool, <kbd>ENTER</kbd> tries it, the
+    encoders change it while you listen, <kbd>ENTER</kbd> again keeps it. <kbd>RETURN</kbd> takes it back.</p>
+  </div>
+</div>
+<div class="tw"><table>
+<tr><td colspan="2">Twenty-six tools:</td></tr>
+<tr><td>Generators</td><td>RHYTHM, SEED (a melody from a seed), SHAPE (sine, rise, fall, triangle, walk, bounce), STACKS (chords and progressions), EUCLID, ROLLER (a bass between the kicks: root, octave, fifth and second; ROLL, GALLOP, OFFBEAT, DRIVE), ACID (a line over two octaves with accents and slides)</td></tr>
+<tr><td>Transformations</td><td>ARPEGGIATE, CHOP, CONNECT, GLISSANDO, LFO (over velocity, chance, nudge or pitch), ORNAMENT (flam, grace, trill, roll), QUANTIZE, RECOMBINE, SPAN, STRUM, TIME WARP, VELOCITY, ECHO (each note again later, quieter), OCTAVES (some notes an octave up or down), FILL (the last beat, two or a bar: ROLL, RISE, STUTTER or GAP), KOTEKAN (an interlocking second part: it fills the gaps, alternates or shimmers with the row a 2nd, 3rd or 4th away; on drums the row plays where no other row does)</td></tr>
+<tr><td>The clip</td><td>FOLD SCALE, REVERSE, HUMANIZE</td></tr>
+</table></div>
+
+<h2 id="layouts"><span class="n">14</span>Pad layouts</h2>
+<div class="split">
+  <img class="screen" src="../shots/seq-rows.png" alt="ROWS layout" width="480" height="320" loading="lazy">
+  <div>
+    <p><kbd>SHIFT</kbd> + <kbd>MENU</kbd> switches what the pads are:</p>
+    <ul>
+      <li><b>STEPS:</b> 16 steps of the row (as above).</li>
+      <li><b>ROWS:</b> the top eight pads pick and play the rows, the bottom eight are eight steps of that row.
+        <kbd>LEFT</kbd> / <kbd>RIGHT</kbd> move the window of eight (the lime frame).</li>
+      <li><b>SLICES:</b> on GRAIN and wavetable tracks the pads are 16 places in the sound: each pad jumps the grain
+        position or the wavetable position there and plays.</li>
+    </ul>
+  </div>
+</div>
+
+<h2 id="clips"><span class="n">15</span>Clips and scenes</h2>
+<div class="split rev">
+  <img class="screen" src="../shots/clips.png" alt="Clips view" width="480" height="320" loading="lazy">
+  <div>
+    <p><kbd>MENU</kbd> opens the clips: eight tracks by eight clips, the playing ones marked. Rows are scenes.</p>
+    <ul>
+      <li>Pads 1-8 launch scenes 1-8 at the next bar, pads 9-16 mute tracks 1-8.</li>
+      <li><kbd>F1</kbd>-<kbd>F6</kbd> or <kbd>DATA</kbd> pick a clip, <kbd>ENTER</kbd> launches it on the selected
+        track, <kbd>SHIFT</kbd> + <kbd>ENTER</kbd> launches its whole scene.</li>
+      <li>The encoders set the selected clip's scene: <kbd>ENC 1</kbd> THEN (stay, or which scene comes next),
+        <kbd>ENC 2</kbd> AFTER (1 to 64 bars), <kbd>ENC 3</kbd> EMPTY TRACKS (PLAY ON, or STOP the tracks the scene holds no
+        clip for, so a break really empties the room). Chained scenes play a song by themselves.</li>
+      <li><kbd>PLAY</kbd> while playing starts again from scene 1.</li>
+      <li><kbd>MENU</kbd> again opens <a href="#mind">MIND</a>.</li>
+    </ul>
+  </div>
+</div>
+
+<h2 id="mind"><span class="n">16</span>MIND: the chord brain</h2>
+<div class="split">
+  <img class="screen" src="../shots/mind.png" alt="MIND" width="480" height="320" loading="lazy">
+  <div>
+    <p><kbd>MENU</kbd> twice opens MIND: up to eight chords that walk under the whole song, and the tracks follow them.
+    <kbd>F1</kbd> turns it on. The top line shows the style and how long each chord lasts, the cells show each chord as a
+    degree and a name, the playing one lit.</p>
+    <ul>
+      <li><kbd>DATA</kbd> picks a style: DRONE, LAMENT, LIFT, HOPE, SHADOW, FLOAT, CIRCLE, TENSION. <kbd>ENTER</kbd>
+        rolls new chords in that style that lead into each other.</li>
+      <li><kbd>ENC B</kbd> sets how many chords (1-8). <kbd>ENC 1</kbd> picks a chord to edit, <kbd>ENC 2</kbd> its
+        degree in the scale, <kbd>ENC 3</kbd> its colour (TRIAD, SEVENTH, SUS2, SUS4, POWER, ADD9), <kbd>ENC 4</kbd> how
+        long each lasts (1/2 BAR, 1 BAR, 2 BARS, 4 BARS).</li>
+      <li>Pads 1-8: hold one to play that chord now, let go to return to the walk.</li>
+      <li>Pads 9-16 set how tracks 1-8 follow: OFF, MOVE (the melody moves along the scale with the chord), CHORD (each
+        note goes to the nearest chord tone), BASS (every note becomes the root). <kbd>F2</kbd> does it for the current
+        track, <kbd>F3</kbd> for all of them.</li>
+      <li><kbd>MENU</kbd> again or <kbd>RETURN</kbd> closes it. MIND is saved with the song.</li>
+    </ul>
+  </div>
+</div>
+
+<h2 id="stage"><span class="n">17</span>The stage</h2>
+<p>A second screen, 960 x 540. Click its title bar to switch views, use the wheel to change the picture and
+<kbd>SHIFT</kbd> + wheel for its colours (NEON, ACID, EMBER, ICE, TABBY, PRISM).</p>
+<div class="shots two">
+  <figure><img src="../shots/stage-canvas.png" alt="CANVAS" loading="lazy"><figcaption>CANVAS: each track's sound as it goes by. Touch a lane to play it: left to right up the scale, top to bottom loud to soft, drag to glide</figcaption></figure>
+  <figure><img src="../shots/stage-vision.png" alt="VISION" loading="lazy"><figcaption>VISION: the picture with the clips, the four macros and the sixteen tricks under your fingers</figcaption></figure>
+  <figure><img src="../shots/stage-draw.png" alt="DRAW" loading="lazy"><figcaption>DRAW: draw the wavetable, the two LFO shapes and the curve over the steps</figcaption></figure>
+  <figure><img src="../shots/stage-picture.png" alt="PICTURE" loading="lazy"><figcaption>PICTURE: a show for a projector, directed by the music</figcaption></figure>
+</div>
+<p>Eleven pictures: WARP, SKIN, SMOKE, SWARM, SILK, JULIA, MIRROR, SCOPE, TERRAIN, CELLS, VINE. They listen to the
+kick, the bass, the highs and the build, and change with the scenes.</p>
+<p><b>PICTURE is a show in three layers.</b> At the back one of the eleven pictures. Over it a look: PLAIN, MIRROR,
+QUAD, KALEIDO 6, KALEIDO 8, TUNNEL, SPLIT, MOSAIC. In front a moving shape drawn in lines: TUNNEL, STARS, HORIZON,
+SOLIDS, ORBITS, SCOPE, RIDGES, MANDALA, RAIN (where every note of every track falls). On its own the show changes one
+layer every eight bars, cuts with a flash and a big word on a drop or a new scene, and strobes at the end of a build.
+The wheel takes over and steps through the shapes (the title says HAND), a click changes the look, and a click while
+in HAND gives it back to the music (AUTO).</p>
+
+<h2 id="demos"><span class="n">18</span>Demo projects</h2>
+<p>Eight, each in another style, tempo and meter. On MIX, <kbd>SHIFT</kbd> + <kbd>F6</kbd> loads the next one. Each is a
+full set of clips and scenes to take apart.</p>
+<div class="tw"><table>
+<tr><td>ELECTRIC MONK</td><td>145, E phrygian dominant, 4/4: a rolling bass, a chopped chant, sitar runs and tablas</td></tr>
+<tr><td>ACID CATHEDRAL</td><td>140, A harmonic minor, 4/4: two acid lines over an organ that flocks to the chord, bells and a grain choir</td></tr>
+<tr><td>GLASS GAMELAN</td><td>118, D phrygian, 7/8, tuned to pelog: METAL gongs and bowls, two metallophones whose KOTEKAN parts interlock, a bamboo flute, a COMPASS bass gong</td></tr>
+<tr><td>ROTOR SERMON</td><td>100, C minor, 6/8: an organ on a rotor, electric piano, a choir and horns, a lead organ through an AMP</td></tr>
+<tr><td>PIXEL HEIST</td><td>172, A minor, 4/4: a CHOP break at full speed, CHIP bass, arpeggios, lead and lasers, a string machine</td></tr>
+<tr><td>VECTOR TIDE</td><td>92, E lydian, 5/4: a COMPASS bass and lead travelling between spectra, CANVAS clouds, felt keys and swelling strings</td></tr>
+<tr><td>TAPE ROOM</td><td>76, G minor, heavy swing: a deep sub, keys on the off beat, a bubbling organ, a melodica, keys echoing up through worn tape, chopped voices in the delay and a siren</td></tr>
+<tr><td>NEON SPIDER</td><td>144, F minor, 4/4: an FM thump for a bass, a bowed saw blade, a locust swarm and a flute, a kit made of noise</td></tr>
+</table></div>
+<div class="split">
+  <img class="screen" src="../shots/help-sound.png" alt="HOME on SOUND" width="480" height="320" loading="lazy">
+  <p>Lost? <kbd>HOME</kbd> on any page lists what every control does there; <kbd>HOME</kbd> again or
+  <kbd>RETURN</kbd> closes it. In the clips view it shows the clips' controls.</p>
+</div>
+</main>
+<footer>MANTRIS @VERSION@ by Grigorii Bezborodov · MIT · <a href="https://github.com/Xforsa/mantris">source on GitHub</a></footer>
+</body>
+</html>

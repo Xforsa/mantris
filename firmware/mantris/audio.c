@@ -1,0 +1,146 @@
+/* MANTRIS - the audio flow: the sequencer, eight tracks rendered on up to four cores (VIBE_JOBS), the buses, the master.
+   MIT License. */
+#include "mantris.h"
+#include "seq.h"
+#include "fx.h"
+#include "drum.h"
+#include "objects.h"
+#include "synth.h"
+#include "xeng.h"
+#include "io.h"
+
+void synth_note_on(int t, int note, float vel, int row, uint32_t lock, int legato);
+void synth_note_off(int t, int note, int row);
+void synth_render(int t, float *L, float *R, int n, double tick0, double tps);
+void synth_all_off(int t);
+void synth_kill(int t);
+void drum_kill(int t);
+int synth_active(int t);
+
+#define MB VIBE_MAX_BLOCK
+static float TL_[NT][MB], TR_[NT][MB], TK_[NT][MB], KD_[NT][MB];
+float PCUR[NT][NP];
+static float SR_A = 48000.0f;
+float SR_IO = 48000.0f;
+static uint32_t eng_seen[NT];
+static float mute_s[NT];
+
+void eng_note_on(int t, int note, float vel, int row, uint32_t lock, int legato)
+{
+  uint32_t e = SONG.trk[t].engine;
+  if (e != E_DRUM && e != E_OBJ) { synth_note_on(t, note, vel, row, lock, legato); return; }   /* a synth voice keeps its locks */
+  /* a hit reads its sound when it starts: the locks sit in the track's sound for that moment */
+  int sl[NLK]; float lv[NLK], keep[NLK]; int n = step_locks(t, lock, sl, lv);
+  for (int k = 0; k < n; k++) { keep[k] = PCUR[t][sl[k]]; PCUR[t][sl[k]] = lv[k]; }
+  if (e == E_DRUM) drum_hit(t, row, vel, note - 60); else objects_note_on(t, note, vel);
+  for (int k = n - 1; k >= 0; k--) PCUR[t][sl[k]] = keep[k];
+}
+void eng_note_off(int t, int note, int row) { if (SONG.trk[t].engine != E_DRUM && SONG.trk[t].engine != E_OBJ) synth_note_off(t, note, row); }
+void eng_all_off(int t) { if (SONG.trk[t].engine == E_DRUM) drum_all_off(t); else if (SONG.trk[t].engine == E_OBJ) objects_all_off(t); else synth_all_off(t); }
+int eng_active(int t) { return SONG.trk[t].engine == E_DRUM ? drum_active(t) : SONG.trk[t].engine == E_OBJ ? objects_active(t) : synth_active(t); }
+void eng_render(int t, float *L, float *R, float *K, int n)
+{
+  if (n <= 0) return;
+  if (SONG.trk[t].engine == E_DRUM) drum_render(t, L, R, K, n);
+  else if (SONG.trk[t].engine == E_OBJ) objects_render(t, L, R, n);
+  else synth_render(t, L, R, n, SEQ.tick0, SEQ.tps);
+}
+
+uint32_t TRNG[NT + 1];
+
+static void track_job(int t, int n)
+{
+  float *L = TL_[t], *R = TR_[t], *K = TK_[t];
+  for (int i = 0; i < n; i++) L[i] = R[i] = K[i] = 0;
+  for (int i = 0; i < NP; i++) PCUR[t][i] = SONG.trk[t].p[i];
+  for (int k = 0; k < 2; k++) if (AUT_S[t][k] >= 0 && AUT_S[t][k] < NP) PCUR[t][AUT_S[t][k]] = AUT_V[t][k];
+  uint32_t e = SONG.trk[t].engine;
+  if (e != eng_seen[t]) { /* the engine changed: everything of the old one stops at once */
+    synth_kill(t); drum_kill(t); objects_all_off(t); eng_seen[t] = e;
+  }
+  int pos = 0;
+  for (int k = 0; k < BEVN[t]; k++) {
+    bev *b = &BEV[t][k];
+    if (b->frame > pos) { eng_render(t, L + pos, R + pos, K + pos, b->frame - pos); pos = b->frame; }
+    if (b->on) eng_note_on(t, b->note, b->vel, b->row, b->lock, b->legato);
+    else eng_note_off(t, b->note, b->row);
+  }
+  if (pos < n) eng_render(t, L + pos, R + pos, K + pos, n - pos);
+  int any = 0;
+  for (int k = 0; k < NFX; k++) if (SONG.trk[t].fx[k].type != FX_OFF) any = 1;
+  for (int i = 0; i < n; i++) KD_[t][i] = K[i];
+  if (any) { for (int i = 0; i < n; i++) { L[i] += K[i]; R[i] += K[i]; K[i] = 0; } }
+  fx_track(t, L, R, n);
+}
+
+VIBE_JOBS(3)
+void vibe_on_job(int k, int frames) { track_job(2 + k * 2, frames); track_job(3 + k * 2, frames); }
+
+void audio_init(float sr) { SR_A = sr; SR_IO = sr; for (int t = 0; t < NT; t++) mute_s[t] = 1; }
+
+void audio_render(const float *in, float *outL, float *outR, int n)
+{
+  (void)in;
+  if (n > MB) n = MB;
+  seq_block(n);
+  io_block(n);
+  vibe_jobs_begin(0x7, n);
+  track_job(0, n); track_job(1, n);
+  vibe_jobs_wait();
+
+  static float kL[MB], kR[MB], dL[MB], dR[MB], mL[MB], mR[MB], sD[MB], sR[MB];
+  for (int i = 0; i < n; i++) kL[i] = kR[i] = dL[i] = dR[i] = mL[i] = mR[i] = sD[i] = sR[i] = 0;
+  int any_solo = 0;
+  for (int t = 0; t < NT; t++) if (SONG.trk[t].solo) any_solo = 1;
+  float sm = clampf((float)n / (0.01f * SR_A), 0, 1);
+  for (int t = 0; t < NT; t++) {
+    const track_t *tr = &SONG.trk[t];
+    int m = tr->mute || (any_solo && !tr->solo);
+    float m0 = mute_s[t];
+    mute_s[t] += ((m ? 0.0f : 1.0f) - mute_s[t]) * sm;
+    float m1 = mute_s[t];
+    float lv = tr->level * 0.5f * track_trim(tr), p = clampf(tr->pan, -1, 1);   /* headroom: eight tracks into one bus */
+    float gl = lv * (p > 0 ? 1 - p : 1), gr = lv * (p < 0 ? 1 + p : 1);
+    float sdl = tr->send_dly, srv = tr->send_rev;
+    int drum = tr->engine == E_DRUM, groove = drum || tr->engine == E_BASS;
+    float *bl = groove ? dL : mL, *br = groove ? dR : mR;
+    float *L = TL_[t], *R = TR_[t], *K = TK_[t];
+    float pk = 0;
+    float *ol = io_track_out(t, 0), *orr = io_track_out(t, 1);
+    if (ol && orr) for (int i = 0; i < n; i++) { float g = m0 + (m1 - m0) * (float)i / (float)n; ol[i] = (L[i] * gl + K[i] * lv) * g; orr[i] = (R[i] * gr + K[i] * lv) * g; }
+    for (int i = 0; i < n; i++) {
+      float g = m0 + (m1 - m0) * (float)i / (float)n;
+      float l = L[i] * gl * g, r = R[i] * gr * g, k = K[i] * lv * g;
+      bl[i] += l; br[i] += r; kL[i] += k; kR[i] += k;
+      float mono = (l + r) * 0.5f + k;
+      sD[i] += mono * sdl; sR[i] += mono * srv;
+      float a = vd_absf(mono); if (a > pk) pk = a;
+    }
+    VZ.env[t] = pk > VZ.env[t] ? pk : VZ.env[t] * 0.92f;
+    { float q = 0; for (int i = 0; i < n; i++) { float a = (vd_absf(L[i]) + vd_absf(R[i])) * 0.5f + vd_absf(K[i]); if (a > q) q = a; }   /* for PUMP from a track: */
+      TRK_ENV[t] = q > TRK_ENV[t] ? q : TRK_ENV[t] * 0.8f; }                                                                       /* read in the next block's jobs */
+  }
+  /* the kick's onsets, for PUMP and the kick GATE of the next block */
+  { static float ke, ks; float pk = 0; int at = -1;
+    static float kd[MB]; for (int i = 0; i < n; i++) kd[i] = 0;
+    for (int t = 0; t < NT; t++) if (SONG.trk[t].engine == E_DRUM) for (int i = 0; i < n; i++) kd[i] += KD_[t][i];
+    for (int i = 0; i < n; i++) { float a = vd_absf(kd[i]); ke = a > ke ? a : ke * 0.9995f; ks += (ke - ks) * 0.002f; if (ke > 0.05f && ke > ks * 2.2f && at < 0 && ke > pk) { at = i; } pk = ke; }
+    if (at >= 0 && SEQ.playing && SEQ.tick0 + (double)at * SEQ.tps > KICK_TICK + PPQ / 4) KICK_TICK = SEQ.tick0 + (double)at * SEQ.tps; }
+  fx_master(kL, kR, dL, dR, mL, mR, sD, sR, outL, outR, n);
+  io_record_block(outL, outR, n);
+  { static uint32_t seen; static int rt = -1, rpos, rlen;
+    uint32_t q = REQ.resample;
+    static int rin;
+    if (q != seen) { seen = q; rt = (int)(q & 7); rin = (int)((q >> 3) & 1); rpos = 0; rlen = (int)(16.0f * SEQ.step_sec * 4.0f * SR_A); if (rlen > GMAX) rlen = GMAX; if (rlen < 4800) rlen = 4800; }
+    if (rt >= 0) {
+      float *g = GSRC[rt];
+      if (rin) for (int i = 0; i < n && rpos < rlen; i++) g[rpos++] = in ? in[i] : 0.0f;
+      else for (int i = 0; i < n && rpos < rlen; i++) g[rpos++] = (outL[i] + outR[i]) * 0.5f;
+      if (rpos >= rlen) { GLEN[rt] = rlen; GKIND[rt] = 3; rt = -1; VZ.resampled++; }
+    } }
+  uint32_t w = VZ.ring_w;
+  for (int i = 0; i < n; i++) { uint32_t k = (w + (uint32_t)i) & (VZN - 1); VZ.ring[k] = (outL[i] + outR[i]) * 0.5f; VZ.ringL[k] = outL[i]; VZ.ringR[k] = outR[i]; }
+  VIBE_RELEASE();
+  VZ.ring_w = w + (uint32_t)n;
+  VZ.bpm = SEQ.bpm;
+}

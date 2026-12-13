@@ -1,0 +1,590 @@
+/* MANTRIS - the clip's tools (control flow): undo, pages, rows, recording, and the generators and transformations.
+   Every tool keeps an undo snapshot first, so trying one is free: RETURN takes it back. MIT License. */
+#include "mantris.h"
+#include "tools.h"
+#include "seq.h"
+
+/* ---- undo: the last 16 changes of any clip --------------------------------------------------------------------- */
+#define NUNDO 16
+typedef struct { int t, c; clip_t cl; } snap;
+static snap UNDO[NUNDO];
+static int und_n, und_w;
+void undo_push(int t, int c)
+{
+  snap *s = &UNDO[und_w]; s->t = t; s->c = c; s->cl = SONG.clip[t][c];
+  und_w = (und_w + 1) % NUNDO; if (und_n < NUNDO) und_n++;
+}
+int undo_pop(void)
+{
+  if (!und_n) return 0;
+  und_w = (und_w + NUNDO - 1) % NUNDO; und_n--;
+  snap *s = &UNDO[und_w]; SONG.clip[s->t][s->c] = s->cl;
+  return 1;
+}
+
+static uint32_t rs = 0xC0FFEEu;
+static uint32_t rnd(void) { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return rs; }
+static float frnd(void) { return (float)(rnd() & 0xFFFF) / 65535.0f; }
+static void st_clear(step_t *s) { s->a = s->b = s->c = 0; }
+static void st_set(step_t *s, int vel, int len16) { s->a = s_pack_a(vel, len16, 0, 1, 0); s->b = s_pack_b(0, 100, C_ALWAYS, 0); s->c = 0; }
+static void fix_len(clip_t *cl)
+{
+  uint32_t mx = 1; for (int r = 0; r < NROW; r++) if ((uint32_t)R_LEN(cl->row[r]) > mx) mx = (uint32_t)R_LEN(cl->row[r]);
+  cl->length = mx;
+  int any = 0; for (int r = 0; r < NROW; r++) for (int i = 0; i < R_LEN(cl->row[r]); i++) if (S_VEL(cl->st[r][i])) any = 1;
+  cl->used = (uint32_t)any;
+}
+static void row_len_set(clip_t *cl, int r, int len) { row_t *w = &cl->row[r]; w->a = r_pack_a(clampi(len, 1, NSTEP), R_RATE(*w), R_DIR(*w), R_SWING(*w)); }
+static void step_put(step_t *s, int vel, int len, int off, int rep, int ramp, int pitch, int ch, int cond, int dev)
+{ s->a = s_pack_a(clampi(vel, 0, 127), clampi(len, 0, 255), clampi(off, -64, 64), clampi(rep, 1, 16), clampi(ramp, -8, 7)); s->b = s_pack_b(pitch, clampi(ch, 0, 100), cond, clampi(dev, 0, 100)); }
+#define SA(s) S_VEL(s), S_LEN(s), S_OFF(s), S_REP(s), S_RAMP(s), S_PITCH(s), S_CHANCE(s), S_COND(s), S_DEV(s)
+
+/* ---- pages and rows ------------------------------------------------------------------------------------------- */
+static step_t PAGE[NROW][16]; static int page_full;
+void page_copy(int t, int c, int pg) { for (int r = 0; r < NROW; r++) for (int i = 0; i < 16; i++) PAGE[r][i] = SONG.clip[t][c].st[r][pg * 16 + i]; page_full = 1; }
+int page_paste(int t, int c, int pg)
+{
+  if (!page_full) return 0;
+  undo_push(t, c);
+  clip_t *cl = &SONG.clip[t][c];
+  for (int r = 0; r < NROW; r++) { for (int i = 0; i < 16; i++) cl->st[r][pg * 16 + i] = PAGE[r][i]; if (R_LEN(cl->row[r]) < pg * 16 + 16) row_len_set(cl, r, pg * 16 + 16); }
+  fix_len(cl); return 1;
+}
+int clip_double(int t, int c)                 /* Double Loop: the clip twice as long, the second half a copy */
+{
+  clip_t *cl = &SONG.clip[t][c];
+  int ok = 0;
+  undo_push(t, c);
+  for (int r = 0; r < NROW; r++) {
+    int len = R_LEN(cl->row[r]); if (len * 2 > NSTEP) continue;
+    for (int i = 0; i < len; i++) cl->st[r][len + i] = cl->st[r][i];
+    row_len_set(cl, r, len * 2); ok = 1;
+  }
+  fix_len(cl); return ok;
+}
+void row_clear(int t, int c, int r) { undo_push(t, c); clip_t *cl = &SONG.clip[t][c]; for (int i = 0; i < NSTEP; i++) st_clear(&cl->st[r][i]); fix_len(cl); }
+int row_duplicate(int t, int c, int r)        /* into the next empty row */
+{
+  clip_t *cl = &SONG.clip[t][c];
+  for (int k = 1; k < NROW; k++) {
+    int d = (r + k) % NROW, empty = 1;
+    for (int i = 0; i < NSTEP; i++) if (S_VEL(cl->st[d][i])) { empty = 0; break; }
+    if (!empty) continue;
+    undo_push(t, c);
+    for (int i = 0; i < NSTEP; i++) cl->st[d][i] = cl->st[r][i];
+    cl->row[d] = cl->row[r];
+    if (SONG.trk[t].engine != E_DRUM) cl->row[d].b = r_pack_b(R_NOTE(cl->row[r]) + 12 <= 127 ? R_NOTE(cl->row[r]) + 12 : R_NOTE(cl->row[r]), 0, 0, R_GROUP(cl->row[r]));
+    return d;
+  }
+  return -1;
+}
+void row_solo(int t, int c, int r)
+{
+  row_t *w = &SONG.clip[t][c].row[r];
+  w->b = r_pack_b(R_NOTE(*w), R_MUTE(*w), !R_SOLO(*w), R_GROUP(*w));
+}
+void clip_clear(int t, int c) { undo_push(t, c); clip_t *cl = &SONG.clip[t][c]; for (int r = 0; r < NROW; r++) for (int i = 0; i < NSTEP; i++) st_clear(&cl->st[r][i]); cl->aut_slot[0] = cl->aut_slot[1] = 0; fix_len(cl); }
+
+/* ---- recording: a note from the keys into the clip, at the step the row is on now ------------------------------ */
+static int row_now(int t, int r)
+{
+  const clip_t *cl = &SONG.clip[t][VZ.cur_clip[t] < 0 ? 0 : VZ.cur_clip[t]];
+  int rate = RATE_TICKS[R_RATE(cl->row[r])], len = R_LEN(cl->row[r]);
+  float d = VZ.tickf - VZ.clip_start[t];
+  int pos = (int)(d / (float)rate + 0.5f);           /* to the nearest step */
+  if (pos < 0) pos = 0;
+  return pos % len;
+}
+int rec_note(int t, int note, int vel, int fold, int scale, int key)
+{
+  int c = VZ.cur_clip[t]; if (c < 0) return -1;
+  clip_t *cl = &SONG.clip[t][c];
+  int r = -1;
+  if (SONG.trk[t].engine == E_DRUM) r = note % 12 < 8 ? note % 12 : note % 12 - 4;
+  else {
+    if (fold) note = scale_fold(scale, key, note);
+    for (int k = 0; k < NROW; k++) if (R_NOTE(cl->row[k]) == note) { r = k; break; }
+    if (r < 0) for (int k = 0; k < NROW; k++) {       /* a row with nothing on it takes the new pitch */
+      int empty = 1; for (int i = 0; i < R_LEN(cl->row[k]); i++) if (S_VEL(cl->st[k][i])) { empty = 0; break; }
+      if (empty) { r = k; cl->row[k].b = r_pack_b(note, 0, 0, 0); break; }
+    }
+    if (r < 0) return -1;
+  }
+  int pos = row_now(t, r);
+  st_set(&cl->st[r][pos], vel, 0);
+  cl->used = 1;
+  return pos;
+}
+/* automation: a knob turned while recording writes the lane of that slot at the sixteenth now */
+int rec_auto(int t, int slot, float v)
+{
+  int c = VZ.cur_clip[t]; if (c < 0) return 0;
+  clip_t *cl = &SONG.clip[t][c];
+  int k = cl->aut_slot[0] == (uint32_t)slot + 1 ? 0 : cl->aut_slot[1] == (uint32_t)slot + 1 ? 1 : !cl->aut_slot[0] ? 0 : !cl->aut_slot[1] ? 1 : -1;
+  if (k < 0) return 0;
+  cl->aut_slot[k] = (uint32_t)slot + 1;
+  int len = (int)cl->length; if (len < 1) len = 1;
+  int i = (int)((VZ.tickf - VZ.clip_start[t]) / (PPQ / 4)); if (i < 0) i = 0; i %= len;
+  uint8_t q = (uint8_t)(1 + (int)(clampf(v, 0, 1) * 254.0f + 0.5f));
+  for (int j = 0; j < 2; j++) cl->aut[k][(i + j) % len] = q;   /* two sixteenths: a slow knob leaves no holes */
+  return 1;
+}
+/* the tricks' lane: code 1 none, 2..17 trick, 18 BUILD, written at the sixteenth now */
+int rec_trick(int t, int code)
+{
+  int c = VZ.cur_clip[t]; if (c < 0) return 0;
+  clip_t *cl = &SONG.clip[t][c];
+  uint32_t sl = AUT_TRICKS + 1;
+  int k = cl->aut_slot[0] == sl ? 0 : cl->aut_slot[1] == sl ? 1 : !cl->aut_slot[1] ? 1 : !cl->aut_slot[0] ? 0 : -1;
+  if (k < 0) return 0;
+  if (cl->aut_slot[k] != sl) for (int i = 0; i < NSTEP; i++) cl->aut[k][i] = 0;
+  cl->aut_slot[k] = sl;
+  int len = (int)cl->length; if (len < 1) len = 1;
+  int i = (int)((VZ.tickf - VZ.clip_start[t]) / (PPQ / 4)); if (i < 0) i = 0; i %= len;
+  cl->aut[k][i] = (uint8_t)(1 + code);
+  return 1;
+}
+void auto_clear(int t, int c) { clip_t *cl = &SONG.clip[t][c]; cl->aut_slot[0] = cl->aut_slot[1] = 0; for (int k = 0; k < 2; k++) for (int i = 0; i < NSTEP; i++) cl->aut[k][i] = 0; }
+
+/* ================================================================================================================ */
+/* generators and transformations                                                                                    */
+/* ================================================================================================================ */
+const tool_def TOOLS[NTOOL] = {
+  /* generators */
+  { "RHYTHM", 1, { "DENSITY", "STEPS", "SEED", "ACCENTS" }, { 0.45f, 0.5f, 0.0f, 0.5f } },
+  { "SEED", 1, { "DENSITY", "RANGE", "SEED", "LENGTHS" }, { 0.5f, 0.6f, 0.0f, 0.3f } },
+  { "SHAPE", 1, { "SHAPE", "RANGE", "DENSITY", "CYCLES" }, { 0.0f, 0.8f, 0.7f, 0.25f } },
+  { "STACKS", 1, { "CHORD", "PROGRESS", "RHYTHM", "VOICING" }, { 0.0f, 0.0f, 0.0f, 0.0f } },
+  { "EUCLID", 1, { "HITS", "STEPS", "ROTATE", "ACCENT" }, { 0.3f, 0.5f, 0.0f, 0.5f } },
+  /* transformations */
+  { "ARPEGGIATE", 0, { "STYLE", "SPEED", "GATE", "" }, { 0.0f, 0.5f, 0.6f, 0 } },
+  { "CHOP", 0, { "PARTS", "VELOCITY", "", "" }, { 0.2f, 0.5f, 0, 0 } },
+  { "CONNECT", 0, { "AMOUNT", "MIN GAP", "", "" }, { 1.0f, 0.0f, 0, 0 } },
+  { "GLISSANDO", 0, { "AMOUNT", "VELOCITY", "", "" }, { 1.0f, 0.5f, 0, 0 } },
+  { "LFO", 0, { "TARGET", "RATE", "DEPTH", "SHAPE" }, { 0.0f, 0.3f, 0.6f, 0.0f } },
+  { "ORNAMENT", 0, { "KIND", "AMOUNT", "", "" }, { 0.0f, 0.5f, 0, 0 } },
+  { "QUANTIZE", 0, { "AMOUNT", "LENGTHS", "", "" }, { 1.0f, 0.0f, 0, 0 } },
+  { "RECOMBINE", 0, { "MODE", "SEED", "", "" }, { 0.0f, 0.0f, 0, 0 } },
+  { "SPAN", 0, { "LENGTH", "", "", "" }, { 0.5f, 0, 0, 0 } },
+  { "STRUM", 0, { "TIME", "DIRECTION", "TENSION", "" }, { 0.4f, 0.0f, 0.5f, 0 } },
+  { "TIME WARP", 0, { "AMOUNT", "CURVE", "", "" }, { 0.6f, 0.0f, 0, 0 } },
+  { "VELOCITY", 0, { "SHAPE", "LOW", "HIGH", "" }, { 0.0f, 0.3f, 1.0f, 0 } },
+  /* the clip itself */
+  { "FOLD SCALE", 0, { "", "", "", "" }, { 0 } },
+  { "REVERSE", 0, { "", "", "", "" }, { 0 } },
+  { "HUMANIZE", 0, { "TIMING", "VELOCITY", "", "" }, { 0.3f, 0.3f, 0, 0 } },
+  /* more */
+  { "ROLLER", 1, { "PATTERN", "MOVES", "SEED", "LAST BAR" }, { 0.0f, 0.25f, 0.0f, 0.5f } },
+  { "ACID", 1, { "DENSITY", "RANGE", "SEED", "SLIDES" }, { 0.75f, 0.5f, 0.0f, 0.3f } },
+  { "ECHO", 0, { "TIMES", "SPACING", "DECAY", "" }, { 0.33f, 0.67f, 0.5f, 0 } },
+  { "OCTAVES", 0, { "AMOUNT", "DIRECTION", "SEED", "" }, { 0.3f, 0.0f, 0.0f, 0 } },
+  { "FILL", 0, { "BEATS", "KIND", "", "" }, { 0.0f, 0.0f, 0, 0 } },
+  { "KOTEKAN", 0, { "STYLE", "PARTNER", "DENSITY", "" }, { 0.0f, 0.0f, 0.85f, 0 } },
+};
+const char *const TOOL_CHOICES[NTOOL][4][8] = {
+  [3] = { { "TRIAD", "SEVENTH", "SUS", "POWER", "NINTH", "STACK 4", 0 }, { "I V VI IV", "I VI III VII", "I IV V I", "I VII VI VII", "II V I", "ONE CHORD", 0 }, { "WHOLE", "HALVES", "OFFBEAT", "STABS", "PUMPED", 0 }, { "CLOSE", "OPEN", "DROP 2", "UP", 0 } },
+  [2] = { { "SINE", "RISE", "FALL", "TRIANGLE", "WALK", "BOUNCE", 0 } },
+  [5] = { { "UP", "DOWN", "UP DOWN", "RANDOM", "OUTSIDE IN", 0 } },
+  [9] = { { "VELOCITY", "CHANCE", "NUDGE", "PITCH", 0 }, { 0 }, { 0 }, { "SINE", "SAW", "SQUARE", "RANDOM", 0 } },
+  [10] = { { "FLAM", "GRACE", "TRILL", "ROLL", 0 } },
+  [12] = { { "SHUFFLE", "SWAP HALVES", "MIRROR", "INVERT", "ROTATE ROWS", 0 } },
+  [14] = { { 0 }, { "UP", "DOWN", "ALTERNATE", 0 } },
+  [15] = { { 0 }, { "FASTER", "SLOWER", "SWAY", 0 } },
+  [16] = { { "RISE", "FALL", "ARCH", "DOWNBEATS", "WAVE", 0 } },
+  [20] = { { "ROLL", "GALLOP", "OFFBEAT", "DRIVE", 0 } },
+  [22] = { { "1", "2", "3", "4", 0 }, { "1/16", "1/8", "3/16", "1/4", 0 } },
+  [23] = { { 0 }, { "UP", "DOWN", "BOTH", 0 } },
+  [24] = { { "1 BEAT", "2 BEATS", "1 BAR", 0 }, { "ROLL", "RISE", "STUTTER", "GAP", 0 } },
+  [25] = { { "FILL GAPS", "ALTERNATE", "SHIMMER", 0 }, { "2ND UP", "3RD UP", "4TH UP", "2ND DOWN", 0 } },
+};
+int tool_nchoice(int k, int p) { int n = 0; while (n < 8 && TOOL_CHOICES[k][p][n]) n++; return n; }
+
+/* every note of the clip, for the tools that think in notes */
+typedef struct { int r, i; } nref;
+static int notes_at(const clip_t *cl, int i, nref *out)
+{
+  int n = 0;
+  for (int r = 0; r < NROW; r++) if (i < R_LEN(cl->row[r]) && S_VEL(cl->st[r][i])) { out[n].r = r; out[n].i = i; n++; }
+  return n;
+}
+static int row_pitch(const clip_t *cl, int r) { return R_NOTE(cl->row[r]); }
+static void sort_rows_by_pitch(const clip_t *cl, nref *a, int n, int down)
+{
+  for (int x = 1; x < n; x++) { nref v = a[x]; int y = x - 1; while (y >= 0 && ((row_pitch(cl, a[y].r) > row_pitch(cl, v.r)) ^ down)) { a[y + 1] = a[y]; y--; } a[y + 1] = v; }
+}
+
+static float shape_f(int sh, float x, uint32_t *walk)
+{
+  switch (sh) {
+  case 0: return 0.5f + 0.5f * vd_sin(x);
+  case 1: return x - (float)(int)x;
+  case 2: return 1.0f - (x - (float)(int)x);
+  case 3: { float f = x - (float)(int)x; return f < 0.5f ? f * 2 : 2 - f * 2; }
+  case 4: { *walk = *walk * 1664525u + 1013904223u; return (float)(*walk >> 16 & 0xFFFF) / 65535.0f; }
+  default: { float f = x - (float)(int)x; return 1.0f - 4.0f * (f - 0.5f) * (f - 0.5f); }
+  }
+}
+
+/* the chords: semitones over the root, and the progressions in scale degrees */
+static const int CHORD[6][5] = { { 0, 2, 4, -1, -1 }, { 0, 2, 4, 6, -1 }, { 0, 3, 4, -1, -1 }, { 0, 4, 7, -1, -1 }, { 0, 2, 4, 6, 8 }, { 0, 3, 6, 9, -1 } };
+static const int PROG[6][4] = { { 0, 4, 5, 3 }, { 0, 5, 2, 6 }, { 0, 3, 4, 0 }, { 0, 6, 5, 6 }, { 1, 4, 0, 0 }, { 0, 0, 0, 0 } };
+
+/* a chord tone: degrees folded into one octave over the root (close), or spread by the voicing */
+static int chord_note(int sc, int key, int base, int ch, int root, int j, int vo, int q)
+{
+  if (ch == 3) return scale_note(sc, key, root % 7, base) + (j == 0 ? 0 : j == 1 ? 7 : 12);
+  int deg = (root + CHORD[ch][j]) % 7;
+  int nt = scale_note(sc, key, deg, base);
+  if (vo == 1 && j == 2) nt += 12;
+  if (vo == 2 && j == 1) nt -= 12;
+  if (vo == 3 && (q & 1) && j == 0) nt += 12;
+  return nt;
+}
+int tool_apply(int t, int c, int row, int k, const float *pv)
+{
+  clip_t *cl = &SONG.clip[t][c];
+  int drum = SONG.trk[t].engine == E_DRUM;
+  int sc = (int)SONG.scale, key = (int)SONG.key;
+  undo_push(t, c);
+  int len = R_LEN(cl->row[row]);
+  float a = pv[0], b = pv[1], cc = pv[2], d = pv[3];
+  rs = 0xC0FFEEu ^ (uint32_t)(cc * 1000.0f) * 2654435761u ^ (uint32_t)(t * 31 + row);
+  switch (k) {
+  case 0: {                                    /* RHYTHM: weighted to the beat, accents on the strong steps */
+    int n = 4 + (int)(b * 60.0f); n = (n / 4) * 4; if (n < 4) n = 4;
+    rs = 0xA5A5u + (uint32_t)(cc * 255.0f) * 7919u + (uint32_t)row * 131u;
+    for (int i = 0; i < NSTEP; i++) st_clear(&cl->st[row][i]);
+    for (int i = 0; i < n; i++) {
+      float w = (i % 16 == 0) ? 1.0f : (i % 4 == 0) ? 0.8f : (i % 2 == 0) ? 0.5f : 0.3f;
+      if (frnd() < a * w * 1.6f) { int acc = frnd() < d * w; st_set(&cl->st[row][i], acc ? 124 : 80 + (int)(frnd() * 20), 0); }
+    }
+    row_len_set(cl, row, n); break; }
+  case 1: {                                    /* SEED: notes in the scale over the rows */
+    if (drum) return 0;
+    rs = 0x5EEDu + (uint32_t)(cc * 255.0f) * 104729u;
+    int rows = 2 + (int)(b * 6.0f), base = R_NOTE(cl->row[0]) ? R_NOTE(cl->row[0]) : 48;
+    base = scale_fold(sc, key, base);
+    for (int r = 0; r < NROW; r++) { for (int i = 0; i < NSTEP; i++) st_clear(&cl->st[r][i]); cl->row[r].b = r_pack_b(scale_note(sc, key, r, base), 0, 0, 0); row_len_set(cl, r, len); }
+    for (int i = 0; i < len; i++) if (frnd() < a) { int r = (int)(frnd() * (float)rows) % rows; st_set(&cl->st[r][i], 70 + (int)(frnd() * 50), frnd() < d ? 16 + (int)(frnd() * 32) : 0); }
+    break; }
+  case 2: {                                    /* SHAPE: a contour over the steps, in the rows */
+    if (drum) return 0;
+    int sh = (int)(a * 5.0f + 0.5f), rows = 2 + (int)(b * 6.0f); float cyc = 1.0f + d * 7.0f; uint32_t walk = 0x777u;
+    for (int r = 0; r < NROW; r++) for (int i = 0; i < NSTEP; i++) st_clear(&cl->st[r][i]);
+    float lastv = 0.5f;
+    for (int i = 0; i < len; i++) {
+      if (i && ((i * 7919) % 100) / 100.0f > cc) continue;
+      float v = sh == 4 ? clampf(lastv + (shape_f(4, 0, &walk) - 0.5f) * 0.5f, 0, 1) : shape_f(sh, (float)i / (float)len * cyc, &walk);
+      lastv = v;
+      int r = clampi((int)(v * (float)(rows - 1) + 0.5f), 0, NROW - 1);
+      st_set(&cl->st[r][i], 96, 0);
+    }
+    /* the rows ascend in the scale from the lowest */
+    int base = scale_fold(sc, key, R_NOTE(cl->row[0]) ? R_NOTE(cl->row[0]) : 48);
+    for (int r = 0; r < NROW; r++) cl->row[r].b = r_pack_b(scale_note(sc, key, r, base), 0, 0, 0);
+    break; }
+  case 3: {                                    /* STACKS: chords on a progression */
+    if (drum) return 0;
+    int ch = (int)(a * 5.0f + 0.5f), pr = (int)(b * 5.0f + 0.5f), rh = (int)(cc * 4.0f + 0.5f), vo = (int)(d * 3.0f + 0.5f);
+    int base = scale_fold(sc, key, 48);
+    /* the pitches the four chords need, sorted: one row each. Too many for eight rows: the close voicing */
+    int pit[24], np = 0;
+    for (int pass = 0; pass < 2; pass++) {
+      if (pass) vo = 0;
+      np = 0;
+      for (int q = 0; q < 4; q++) for (int j = 0; j < 5 && CHORD[ch][j] >= 0; j++) {
+        int nt = chord_note(sc, key, base, ch, PROG[pr][q], j, vo, q);
+        int dup = 0; for (int z = 0; z < np; z++) if (pit[z] == nt) dup = 1;
+        if (!dup && np < 24) pit[np++] = nt;
+      }
+      if (np <= NROW) break;
+    }
+    for (int x = 1; x < np; x++) { int v = pit[x], y = x - 1; while (y >= 0 && pit[y] > v) { pit[y + 1] = pit[y]; y--; } pit[y + 1] = v; }
+    if (np > NROW) np = NROW;
+    for (int r = 0; r < NROW; r++) { for (int i = 0; i < NSTEP; i++) st_clear(&cl->st[r][i]); cl->row[r].b = r_pack_b(r < np ? pit[r] : 0, r >= np, 0, 0); cl->row[r].a = r_pack_a(64, RT_16, DIR_FWD, 0); }
+    for (int q = 0; q < 4; q++) for (int j = 0; j < 5 && CHORD[ch][j] >= 0; j++) {
+      int nt = chord_note(sc, key, base, ch, PROG[pr][q], j, vo, q);
+      int r = -1; for (int z = 0; z < np; z++) if (pit[z] == nt) r = z;
+      if (r < 0) continue;
+      int s0 = q * 16;
+      switch (rh) {
+      case 0: st_set(&cl->st[r][s0], 96, 255); cl->st[r][s0].a = s_pack_a(96, 255, 0, 1, 0); break;
+      case 1: st_set(&cl->st[r][s0], 100, 120); st_set(&cl->st[r][s0 + 8], 84, 120); break;
+      case 2: for (int z = 2; z < 16; z += 4) st_set(&cl->st[r][s0 + z], 100, 24); break;
+      case 3: st_set(&cl->st[r][s0], 110, 8); st_set(&cl->st[r][s0 + 3], 90, 8); st_set(&cl->st[r][s0 + 6], 100, 8); st_set(&cl->st[r][s0 + 10], 90, 8); break;
+      default: for (int z = 0; z < 16; z += 2) st_set(&cl->st[r][s0 + z], z % 4 ? 70 : 110, 12); break;
+      }
+    }
+    break; }
+  case 4: {                                    /* EUCLID */
+    int n = 2 + (int)(b * 30.0f); if (n > NSTEP) n = NSTEP;
+    int h = clampi((int)(a * (float)n + 0.5f), 0, n), rot = (int)(cc * (float)n);
+    for (int i = 0; i < NSTEP; i++) st_clear(&cl->st[row][i]);
+    for (int i = 0; i < n; i++) {
+      int j = (i + rot) % n;
+      if (h && ((i * h) % n) < h) st_set(&cl->st[row][j], (i == 0 && d > 0.3f) ? 124 : 90, 0);
+    }
+    row_len_set(cl, row, n); break; }
+  case 5: {                                    /* ARPEGGIATE: each chord's notes one after another inside its length */
+    int style = (int)(a * 4.0f + 0.5f); int gap = 8 + (int)((1.0f - b) * 24.0f);   /* 1/64 step units */
+    int maxl = 0; for (int r = 0; r < NROW; r++) if (R_LEN(cl->row[r]) > maxl) maxl = R_LEN(cl->row[r]);
+    for (int i = 0; i < maxl; i++) {
+      nref nr[NROW]; int n = notes_at(cl, i, nr); if (n < 2) continue;
+      sort_rows_by_pitch(cl, nr, n, style == 1);
+      if (style == 3) for (int z = n - 1; z > 0; z--) { int y = (int)(rnd() % (uint32_t)(z + 1)); nref tmp = nr[z]; nr[z] = nr[y]; nr[y] = tmp; }
+      if (style == 4) { nref o[NROW]; int lo = 0, hi = n - 1, z = 0; while (lo <= hi) { o[z++] = nr[lo++]; if (lo <= hi) o[z++] = nr[hi--]; } for (z = 0; z < n; z++) nr[z] = o[z]; }
+      int total = S_LEN(cl->st[nr[0].r][i]) ? S_LEN(cl->st[nr[0].r][i]) : 16;   /* in 1/16 step */
+      int span = total * 4;                                                         /* in 1/64 step */
+      int cnt = span / gap; if (cnt < n) cnt = n; if (cnt > 16) cnt = 16;
+      if (style == 2) { /* up then down */ }
+      for (int z = 0; z < n; z++) {
+        step_t *s = &cl->st[nr[z].r][i];
+        int off = (z * gap); while (off > 64) off -= 64;
+        int L = (int)((float)gap / 4.0f * (0.2f + pv[2] * 0.8f)); if (L < 1) L = 1;
+        step_put(s, S_VEL(*s), L, clampi(off, 0, 63), 1, 0, S_PITCH(*s), S_CHANCE(*s), S_COND(*s), S_DEV(*s));
+      }
+    }
+    break; }
+  case 6: {                                    /* CHOP: long notes into repeats */
+    int parts = 2 + (int)(a * 6.0f);
+    for (int r = 0; r < NROW; r++) for (int i = 0; i < R_LEN(cl->row[r]); i++) {
+      step_t *s = &cl->st[r][i]; if (!S_VEL(*s)) continue;
+      int L = S_LEN(*s) ? S_LEN(*s) : 16, steps = (L + 15) / 16;
+      for (int z = 0; z < steps && i + z < R_LEN(cl->row[r]); z++) {
+        step_t *q = &cl->st[r][i + z];
+        step_put(q, z ? (int)((float)S_VEL(*s) * (0.6f + b * 0.4f)) : S_VEL(*s), 0, 0, parts, b < 0.5f ? -3 : 0, S_PITCH(*s), S_CHANCE(*s), S_COND(*s), S_DEV(*s));
+      }
+    }
+    break; }
+  case 7: case 13: {                           /* CONNECT: each note to the next one on its row; SPAN: a set share of the gap */
+    for (int r = 0; r < NROW; r++) {
+      int L = R_LEN(cl->row[r]);
+      for (int i = 0; i < L; i++) {
+        step_t *s = &cl->st[r][i]; if (!S_VEL(*s)) continue;
+        int j = 1; while (j < L && !S_VEL(cl->st[r][(i + j) % L]) && (drum || !notes_at(cl, (i + j) % L, (nref[NROW]){ 0 }))) j++;
+        if (k == 7 && j < 2 + (int)(b * 4.0f)) continue;
+        float share = k == 7 ? a : 0.1f + a * 0.95f;
+        int len16 = clampi((int)((float)j * 16.0f * share), 1, 255);
+        if (k == 7 && len16 <= (S_LEN(*s) ? S_LEN(*s) : 16)) continue;
+        step_put(s, S_VEL(*s), len16, S_OFF(*s), S_REP(*s), S_RAMP(*s), S_PITCH(*s), S_CHANCE(*s), S_COND(*s), S_DEV(*s));
+      }
+    }
+    break; }
+  case 8: {                                    /* GLISSANDO: passing notes through the rows between two notes */
+    if (drum) return 0;
+    int maxl = (int)cl->length;
+    int prev_i = -1, prev_r = -1;
+    for (int i = 0; i < maxl; i++) {
+      nref nr[NROW]; int n = notes_at(cl, i, nr); if (!n) continue;
+      sort_rows_by_pitch(cl, nr, n, 0);
+      int r = nr[n - 1].r;
+      if (prev_i >= 0 && i - prev_i >= 2) {
+        int gap = i - prev_i, p0 = row_pitch(cl, prev_r), p1 = row_pitch(cl, r);
+        /* rows between the two pitches, in order */
+        int mid[NROW], nm = 0;
+        for (int z = 0; z < NROW; z++) { int pz = row_pitch(cl, z); if ((pz > p0 && pz < p1) || (pz < p0 && pz > p1)) mid[nm++] = z; }
+        for (int x = 1; x < nm; x++) { int v = mid[x], y = x - 1; while (y >= 0 && ((row_pitch(cl, mid[y]) > row_pitch(cl, v)) ^ (p1 < p0))) { mid[y + 1] = mid[y]; y--; } mid[y + 1] = v; }
+        int use = (int)((float)nm * a + 0.5f); if (use > gap - 1) use = gap - 1;
+        for (int z = 0; z < use; z++) { int si = prev_i + 1 + z * (gap - 1) / (use ? use : 1); if (!S_VEL(cl->st[mid[z]][si])) st_set(&cl->st[mid[z]][si], 50 + (int)(b * 60.0f), 8); }
+      }
+      prev_i = i; prev_r = r;
+    }
+    break; }
+  case 9: {                                    /* LFO: a wave written into a tab over the steps */
+    int tgt = (int)(a * 3.0f + 0.5f), sh = (int)(d * 3.0f + 0.5f); float cyc = 0.5f + b * 7.5f, dep = cc;
+    uint32_t walk = 0x99u;
+    for (int r = 0; r < NROW; r++) for (int i = 0; i < R_LEN(cl->row[r]); i++) {
+      step_t *s = &cl->st[r][i]; if (!S_VEL(*s)) continue;
+      float x = (float)i / (float)len * cyc, w;
+      if (sh == 0) w = vd_sin(x); else if (sh == 1) w = (x - (float)(int)x) * 2 - 1; else if (sh == 2) w = (x - (float)(int)x) < 0.5f ? 1 : -1; else w = shape_f(4, 0, &walk) * 2 - 1;
+      int vel = S_VEL(*s), ch = S_CHANCE(*s), off = S_OFF(*s), pi = S_PITCH(*s);
+      if (tgt == 0) vel = clampi((int)(96.0f + w * dep * 40.0f), 1, 127);
+      else if (tgt == 1) ch = clampi((int)(70.0f + w * dep * 30.0f), 5, 100);
+      else if (tgt == 2) off = clampi((int)(w * dep * 24.0f), -32, 32);
+      else pi = clampi((int)(w * dep * 7.0f), -12, 12);
+      step_put(s, vel, S_LEN(*s), off, S_REP(*s), S_RAMP(*s), pi, ch, S_COND(*s), S_DEV(*s));
+    }
+    break; }
+  case 10: {                                   /* ORNAMENT: flams, graces, trills, rolls on some of the notes */
+    int kind = (int)(a * 3.0f + 0.5f);
+    for (int r = 0; r < NROW; r++) for (int i = 0; i < R_LEN(cl->row[r]); i++) {
+      step_t *s = &cl->st[r][i]; if (!S_VEL(*s) || frnd() > b) continue;
+      if (kind == 0) step_put(s, S_VEL(*s), S_LEN(*s), S_OFF(*s) - 3 < -64 ? -64 : S_OFF(*s) - 3, 2, 4, S_PITCH(*s), S_CHANCE(*s), S_COND(*s), S_DEV(*s));
+      else if (kind == 1) { int pi = i > 0 ? i - 1 : R_LEN(cl->row[r]) - 1; int rr = r + 1 < NROW ? r + 1 : r - 1;
+        if (!drum && rr >= 0 && !S_VEL(cl->st[rr][pi])) step_put(&cl->st[rr][pi], S_VEL(*s) * 2 / 3, 4, 48, 1, 0, 0, 100, C_ALWAYS, 0); }
+      else if (kind == 2) { if (!drum) step_put(s, S_VEL(*s), S_LEN(*s), S_OFF(*s), 4, 0, S_PITCH(*s), S_CHANCE(*s), S_COND(*s), S_DEV(*s));
+        int rr = r + 1 < NROW ? r + 1 : r; if (!drum && rr != r) for (int z = 1; z < 3; z++) { int si = (i + z) % R_LEN(cl->row[r]); if (!S_VEL(cl->st[rr][si]) && !S_VEL(cl->st[r][si])) step_put(&cl->st[z & 1 ? rr : r][si], S_VEL(*s) * 3 / 4, 0, 0, 2, 0, 0, 100, C_ALWAYS, 0); } }
+      else step_put(s, S_VEL(*s), S_LEN(*s), S_OFF(*s), 6, 6, S_PITCH(*s), S_CHANCE(*s), S_COND(*s), S_DEV(*s));
+    }
+    break; }
+  case 11: {                                   /* QUANTIZE */
+    for (int r = 0; r < NROW; r++) for (int i = 0; i < NSTEP; i++) {
+      step_t *s = &cl->st[r][i]; if (!S_VEL(*s)) continue;
+      int L = S_LEN(*s); if (b > 0.5f && L) L = ((L + 8) / 16) * 16; if (L == 16) L = 0;
+      step_put(s, S_VEL(*s), L, (int)((float)S_OFF(*s) * (1.0f - a)), S_REP(*s), S_RAMP(*s), S_PITCH(*s), S_CHANCE(*s), S_COND(*s), S_DEV(*s));
+    }
+    break; }
+  case 12: {                                   /* RECOMBINE */
+    int mode = (int)(a * 4.0f + 0.5f);
+    rs = 0xBEEFu + (uint32_t)(b * 255.0f) * 7919u;
+    if (mode == 3 && !drum) {                  /* invert: the rows' pitches mirrored around the middle */
+      int lo = 127, hi = 0; for (int r = 0; r < NROW; r++) { int p = R_NOTE(cl->row[r]); if (p < lo) lo = p; if (p > hi) hi = p; }
+      for (int r = 0; r < NROW; r++) { row_t *w = &cl->row[r]; w->b = r_pack_b(scale_fold(sc, key, lo + hi - R_NOTE(*w)), R_MUTE(*w), R_SOLO(*w), R_GROUP(*w)); }
+      break;
+    }
+    if (mode == 4) { row_t r0 = cl->row[0]; step_t s0[NSTEP]; for (int i = 0; i < NSTEP; i++) s0[i] = cl->st[0][i];
+      for (int r = 0; r < NROW - 1; r++) { uint32_t nb = cl->row[r].b; cl->row[r] = cl->row[r + 1]; cl->row[r].b = nb; for (int i = 0; i < NSTEP; i++) cl->st[r][i] = cl->st[r + 1][i]; }
+      uint32_t nb = cl->row[NROW - 1].b; cl->row[NROW - 1] = r0; cl->row[NROW - 1].b = nb; for (int i = 0; i < NSTEP; i++) cl->st[NROW - 1][i] = s0[i]; break; }
+    /* the clip's steps in groups of four, moved as columns (all rows together) */
+    int L = (int)cl->length, ng = L / 4; if (ng < 2) break;
+    int ord[32]; for (int g = 0; g < ng && g < 32; g++) ord[g] = g;
+    if (mode == 0) for (int g = ng - 1; g > 0; g--) { int y = (int)(rnd() % (uint32_t)(g + 1)); int tmp = ord[g]; ord[g] = ord[y]; ord[y] = tmp; }
+    else if (mode == 1) for (int g = 0; g < ng; g++) ord[g] = (g + ng / 2) % ng;
+    else for (int g = 0; g < ng; g++) ord[g] = ng - 1 - g;
+    static step_t tmp[NROW][NSTEP];
+    for (int r = 0; r < NROW; r++) for (int i = 0; i < NSTEP; i++) tmp[r][i] = cl->st[r][i];
+    for (int r = 0; r < NROW; r++) for (int g = 0; g < ng; g++) for (int z = 0; z < 4; z++) cl->st[r][g * 4 + z] = tmp[r][ord[g] * 4 + (mode == 2 ? 3 - z : z)];
+    break; }
+  case 14: {                                   /* STRUM: the chord's notes a little apart, low to high or back */
+    int dir = (int)(b * 2.0f + 0.5f), maxl = (int)cl->length;
+    for (int i = 0; i < maxl; i++) {
+      nref nr[NROW]; int n = notes_at(cl, i, nr); if (n < 2) continue;
+      sort_rows_by_pitch(cl, nr, n, dir == 1 || (dir == 2 && (i / 4) % 2));
+      for (int z = 0; z < n; z++) {
+        float x = (float)z / (float)(n - 1);
+        float cur = vd_pow(x, 0.4f + cc * 1.6f);
+        step_t *s = &cl->st[nr[z].r][i];
+        step_put(s, S_VEL(*s), S_LEN(*s), clampi((int)(cur * a * 48.0f), 0, 63), S_REP(*s), S_RAMP(*s), S_PITCH(*s), S_CHANCE(*s), S_COND(*s), S_DEV(*s));
+      }
+    }
+    break; }
+  case 15: {                                   /* TIME WARP: the steps pushed early or late along a curve */
+    int cv = (int)(b * 2.0f + 0.5f);
+    for (int r = 0; r < NROW; r++) for (int i = 0; i < R_LEN(cl->row[r]); i++) {
+      step_t *s = &cl->st[r][i]; if (!S_VEL(*s)) continue;
+      float x = (float)(i % 16) / 16.0f, w;
+      if (cv == 0) w = -x * (1 - x) * 4.0f; else if (cv == 1) w = x * (1 - x) * 4.0f; else w = vd_sin(x);
+      step_put(s, S_VEL(*s), S_LEN(*s), clampi(S_OFF(*s) + (int)(w * a * 40.0f), -64, 64), S_REP(*s), S_RAMP(*s), S_PITCH(*s), S_CHANCE(*s), S_COND(*s), S_DEV(*s));
+    }
+    break; }
+  case 16: {                                   /* VELOCITY shaper */
+    int sh = (int)(a * 4.0f + 0.5f); float lo = b, hi = cc;
+    for (int r = 0; r < NROW; r++) { int L = R_LEN(cl->row[r]); for (int i = 0; i < L; i++) {
+      step_t *s = &cl->st[r][i]; if (!S_VEL(*s)) continue;
+      float x = (float)i / (float)(L > 1 ? L - 1 : 1), w;
+      switch (sh) { case 0: w = x; break; case 1: w = 1 - x; break; case 2: w = 1 - 4 * (x - 0.5f) * (x - 0.5f); break; case 3: w = (i % 4 == 0) ? 1.0f : 0.3f; break; default: w = 0.5f + 0.5f * vd_sin(x * 2.0f); }
+      step_put(s, clampi((int)((lo + (hi - lo) * w) * 127.0f), 1, 127), S_LEN(*s), S_OFF(*s), S_REP(*s), S_RAMP(*s), S_PITCH(*s), S_CHANCE(*s), S_COND(*s), S_DEV(*s));
+    } }
+    break; }
+  case 17: {                                   /* FOLD SCALE: every row's pitch into the key */
+    if (drum) return 0;
+    for (int r = 0; r < NROW; r++) { row_t *w = &cl->row[r]; w->b = r_pack_b(scale_fold(sc, key, R_NOTE(*w)), R_MUTE(*w), R_SOLO(*w), R_GROUP(*w)); }
+    break; }
+  case 18: {                                   /* REVERSE the row (drums) or the clip */
+    for (int r = 0; r < NROW; r++) { if (drum && r != row) continue; int L = R_LEN(cl->row[r]);
+      for (int i = 0; i < L / 2; i++) { step_t x = cl->st[r][i]; cl->st[r][i] = cl->st[r][L - 1 - i]; cl->st[r][L - 1 - i] = x; } }
+    break; }
+  case 19: {                                   /* HUMANIZE */
+    for (int r = 0; r < NROW; r++) for (int i = 0; i < R_LEN(cl->row[r]); i++) {
+      step_t *s = &cl->st[r][i]; if (!S_VEL(*s)) continue;
+      step_put(s, clampi(S_VEL(*s) + (int)((frnd() - 0.5f) * b * 50.0f), 1, 127), S_LEN(*s), clampi(S_OFF(*s) + (int)((frnd() - 0.5f) * a * 16.0f), -64, 64), S_REP(*s), S_RAMP(*s), S_PITCH(*s), S_CHANCE(*s), S_COND(*s), S_DEV(*s));
+    }
+    break; }
+  case 20: {                                   /* ROLLER: the bass between the kicks, root with its octave, fifth and second */
+    if (drum) return 0;
+    static const uint8_t PAT[4][4] = { { 0, 1, 1, 1 }, { 0, 0, 1, 1 }, { 0, 0, 1, 0 }, { 1, 1, 1, 1 } };
+    int pat = (int)(a * 3.0f + 0.5f), n = len < 16 ? 16 : len;
+    int base = scale_fold(sc, key, R_NOTE(cl->row[0]) ? R_NOTE(cl->row[0]) : 36);
+    int deg[4] = { 0, 7, 4, 1 };                /* root, the octave (7 degrees up), the fifth, the second */
+    for (int r = 0; r < NROW; r++) { for (int i = 0; i < NSTEP; i++) st_clear(&cl->st[r][i]); row_len_set(cl, r, n); if (r < 4) cl->row[r].b = r_pack_b(scale_note(sc, key, deg[r], base), 0, 0, 0); }
+    for (int i = 0; i < n; i++) {
+      if (!PAT[pat][i & 3]) continue;
+      int last = i >= n - 16 && n > 16 ? 1 : n == 16 && i >= 12;
+      int r = 0;
+      if (last && frnd() < d) r = 1 + (i & 3) % 3;                       /* the last bar climbs */
+      else if (frnd() < b) r = 1 + (int)(frnd() * 3.0f) % 3;
+      int first = (i & 3) == 0 || ((i & 3) == 1 && !PAT[pat][0]);
+      st_set(&cl->st[r][i], first ? 118 : 92 + (int)(frnd() * 12), 12);
+    }
+    break; }
+  case 21: {                                   /* ACID: a line over two octaves, accents and slides */
+    if (drum) return 0;
+    int rows = 3 + (int)(b * 5.0f), n = len < 16 ? 16 : len;
+    int base = scale_fold(sc, key, R_NOTE(cl->row[0]) ? R_NOTE(cl->row[0]) : 36);
+    static const int ADEG[8] = { 0, 7, 2, 4, 1, 6, 9, 3 };
+    for (int r = 0; r < NROW; r++) { for (int i = 0; i < NSTEP; i++) st_clear(&cl->st[r][i]); row_len_set(cl, r, n); cl->row[r].b = r_pack_b(scale_note(sc, key, r < rows ? ADEG[r] : r, base), 0, 0, 0); }
+    for (int i = 0; i < n; i++) {
+      if (frnd() > a * ((i & 3) == 0 ? 1.3f : 1.0f)) continue;
+      int r = frnd() < 0.45f ? 0 : (int)(frnd() * (float)rows) % rows;
+      int slide = frnd() < d, acc = frnd() < 0.3f;
+      st_set(&cl->st[r][i], acc ? 124 : 84, slide ? 26 : 10);
+    }
+    break; }
+  case 22: {                                   /* ECHO: each note repeats later, quieter, where the row is free */
+    int times = 1 + (int)(a * 3.0f + 0.5f), sp = 1 + (int)(b * 3.0f + 0.5f); float dec = 0.3f + cc * 0.6f;
+    for (int r = 0; r < NROW; r++) {
+      int L = R_LEN(cl->row[r]); step_t src[NSTEP]; for (int i = 0; i < L; i++) src[i] = cl->st[r][i];
+      for (int i = 0; i < L; i++) if (S_VEL(src[i])) { float v = (float)S_VEL(src[i]);
+        for (int k2 = 1; k2 <= times; k2++) { int j = (i + k2 * sp) % L; v *= dec; if (S_VEL(cl->st[r][j]) || S_VEL(src[j]) || v < 8) continue;
+          step_put(&cl->st[r][j], (int)v, S_LEN(src[i]), 0, 1, 0, S_PITCH(src[i]), 100, C_ALWAYS, 0); } }
+    }
+    break; }
+  case 23: {                                   /* OCTAVES: some notes an octave up or down */
+    if (drum) return 0;
+    int dir = (int)(b * 2.0f + 0.5f);
+    for (int r = 0; r < NROW; r++) for (int i = 0; i < R_LEN(cl->row[r]); i++) { step_t *s = &cl->st[r][i];
+      if (!S_VEL(*s) || frnd() > a) continue;
+      int up = dir == 0 ? 1 : dir == 1 ? 0 : (rnd() & 1);
+      step_put(s, S_VEL(*s), S_LEN(*s), S_OFF(*s), S_REP(*s), S_RAMP(*s), clampi(S_PITCH(*s) + (up ? 12 : -12), -48, 48), S_CHANCE(*s), S_COND(*s), S_DEV(*s)); }
+    break; }
+  case 24: {                                   /* FILL: the end of the clip rolls, rises, stutters or drops out */
+    int beats = (int)(a * 2.0f + 0.5f), kind = (int)(b * 3.0f + 0.5f), w = beats == 0 ? 4 : beats == 1 ? 8 : 16;
+    int rr = drum ? row : -1;
+    for (int r = 0; r < NROW; r++) {
+      if (rr >= 0 && r != rr) continue;
+      int L = R_LEN(cl->row[r]), from = L - w; if (from < 0) from = 0;
+      int has = 0; for (int i = 0; i < L; i++) if (S_VEL(cl->st[r][i])) has = 1;
+      if (!has && kind != 3) continue;
+      if (!drum && kind != 3 && r != row) continue;
+      step_t first = cl->st[r][from];
+      for (int i = from; i < L; i++) { step_t *s = &cl->st[r][i]; float x = (float)(i - from + 1) / (float)(L - from);
+        if (kind == 0) step_put(s, 50 + (int)(x * 74.0f), 0, 0, i >= L - 4 ? 4 : 2, 2, 0, 100, C_ALWAYS, 0);
+        else if (kind == 1) step_put(s, 60 + (int)(x * 64.0f), 0, 0, 1, 0, drum ? 0 : (int)(x * 12.0f), 100, C_ALWAYS, 0);
+        else if (kind == 2) { if (S_VEL(first)) { *s = first; step_put(s, S_VEL(first), 8, 0, (i & 1) ? 2 : 1, 0, S_PITCH(first), 100, C_ALWAYS, 0); } }
+        else st_clear(s); }
+    }
+    break; }
+  case 25: {                                   /* KOTEKAN: a second part that locks into the gaps of the first */
+    int style = (int)(a * 2.0f + 0.5f), pk = (int)(b * 3.0f + 0.5f);
+    if (drum) {                                /* drums: the row plays where no other row does */
+      for (int i = 0; i < len; i++) { int busy = 0; for (int r = 0; r < NROW; r++) if (r != row && i < R_LEN(cl->row[r]) && S_VEL(cl->st[r][i])) busy = 1;
+        if (busy) st_clear(&cl->st[row][i]); else if (frnd() < cc) st_set(&cl->st[row][i], (i & 1) ? 76 : 96, 0); }
+      break;
+    }
+    int L = 0; for (int r = 0; r < NROW; r++) if (R_LEN(cl->row[r]) > L) L = R_LEN(cl->row[r]);
+    /* the first part: one note per step (the lowest), as pitch and the row it sits on */
+    int mp[NSTEP], mr[NSTEP];
+    for (int i = 0; i < L; i++) { mp[i] = -1; mr[i] = -1; nref nr[NROW]; int m = notes_at(cl, i, nr);
+      for (int x = 0; x < m; x++) { int pp = row_pitch(cl, nr[x].r) + S_PITCH(cl->st[nr[x].r][i]); if (mp[i] < 0 || pp < mp[i]) { mp[i] = pp; mr[i] = nr[x].r; } } }
+    int first = -1; for (int i = 0; i < L; i++) if (mp[i] >= 0) { first = i; break; }
+    if (first < 0) return 0;
+    static const int UP[4] = { 1, 2, 3, -1 };
+    int cur = mp[first], crow = mr[first], since = 0;
+    for (int q = 0; q < L; q++) {
+      int i = (first + q) % L;
+      if (mp[i] >= 0 && !(style == 1 && (i & 1))) { cur = mp[i]; crow = mr[i]; since = 0; continue; }
+      since++;
+      /* the partner: the scale step(s) above (or below) the last note of the first part */
+      int steps = UP[pk], tg = cur;
+      if (style == 2 && !(since & 1)) tg = cur;          /* shimmer: the note and its neighbour, turn about */
+      else for (int z = 0; z < (steps < 0 ? -steps : steps); z++) { int nn = tg + (steps < 0 ? -1 : 1); while (scale_fold(sc, key, nn) != nn) nn += steps < 0 ? -1 : 1; tg = nn; }
+      if (frnd() > cc) continue;
+      if (style == 1 && (i & 1)) for (int r = 0; r < NROW; r++) st_clear(&cl->st[r][i]);   /* alternate: the odd steps go to the partner */
+      int off = clampi(tg - row_pitch(cl, crow), -48, 48);
+      step_put(&cl->st[crow][i], style == 2 && !(since & 1) ? 84 : 92, 8, 0, 1, 0, off, 100, C_ALWAYS, 0);
+    }
+    break; }
+  }
+  fix_len(cl);
+  return 1;
+}

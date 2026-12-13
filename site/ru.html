@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MANTRIS, грувбокс для VIBE FM</title>
+<link rel="icon" type="image/png" href="media/icon-32.png">
+<link rel="apple-touch-icon" href="media/icon-180.png">
+<meta name="description" content="MANTRIS превращает VIBE FM в грувбокс, какого ещё не было: дождь, который держит ритм, звенящие планеты, смычок, бас на странном аттракторе, сверчки в долю, мозг аккордов, который ведёт всю песню, и сцена, которая танцует вместе с ней.">
+<meta property="og:image" content="media/logo.png">
+<link rel="stylesheet" href="style.css?v=@VERSION@">
+<script src="site.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="ru.html"><img src="media/icon-32.png" alt="">MANTRIS</a>
+  <nav><a href="https://play.thefirmwarehub.com/?fw=mantris">Играть</a><a href="manual/ru.html">Инструкция</a><a href="#cheat">Шпаргалка</a><a href="https://github.com/Xforsa/mantris/releases/latest">Скачать</a><a href="https://github.com/Xforsa/mantris">GitHub</a><a href="index.html">English</a></nav>
+</header>
+<div class="hero">
+  <img class="logo-big" src="media/logo.png" alt="MANTRIS: серая полосатая кошка и богомол" width="960" height="540">
+  <p class="lead">Дождь по жестяной крыше, который держит ритм. Планеты, звенящие на пересечении луча. Виолончель,
+  которую ведёт физика смычка, сверчки, стрекочущие точно в долю, бас верхом на странном аттракторе. MANTRIS: грувбокс
+  для VIBE FM на двадцать шесть движков и тридцать эффектов, с мозгом аккордов, который ведёт всю песню, и кошкой, которая оценивает твои
+  подъёмы. Играет с первой секунды. Тронь что угодно, и дальше играешь ты.</p>
+  <p class="btns">
+    <a class="btn play" href="https://play.thefirmwarehub.com/?fw=mantris">&#9654; Играть в браузере</a>
+    <a class="btn" href="https://github.com/Xforsa/mantris/releases/latest/download/mantris.wasm">mantris.wasm <small>@VERSION@</small></a>
+    <a class="btn" href="https://github.com/Xforsa/mantris/releases/latest/download/mantris.zip">mantris.zip для плагина</a>
+    <a class="btn" href="manual/ru.html">Инструкция</a>
+    <a class="btn" href="#cheat">Шпаргалка</a>
+  </p>
+  <p class="ver">Версия @VERSION@ · <a href="https://github.com/Xforsa/mantris/releases">все релизы</a> · MIT</p>
+</div>
+<main>
+<p class="note"><b>Попробовать сейчас:</b> <a href="https://play.thefirmwarehub.com/?fw=mantris">один клик</a>
+открывает его в браузере, ставить ничего не надо. В DAW он работает в бесплатном плагине VIBE FM (VST3, AU, CLAP):
+перетащи <code>mantris.zip</code> на его окно. Сцена в Playground открывается через View &gt; Stage.</p>
+
+<h2><span class="n">01</span>Послушать</h2>
+<p>Восемь песен в восьми стилях, от гамелана на семь до чиповой погони на 172. Каждая нота вышла прямо из MANTRIS: ни
+сэмплов, ни мастеринга, ничего сверху. Каждая песня это демо-проект на устройстве: открой, играй, разбирай.</p>
+<div class="player" id="player" tabindex="0">
+  <div class="now">
+    <div class="ctl"><button class="prev" aria-label="Назад">&#9198;</button><button class="pp" aria-label="Играть">&#9654;</button><button class="next" aria-label="Дальше">&#9197;</button></div>
+    <div class="info"><b></b><i></i></div>
+  </div>
+  <p class="desc"></p>
+  <div class="wave"><canvas></canvas></div>
+  <div class="time"><span class="t0">0:00</span><span class="t1">0:00</span></div>
+  <ol>
+    <li data-id="electric-monk" data-meta="145 BPM · ми фригийский доминантовый · 4/4" data-desc="Распев монаха, нарезанный в грув, катящийся бас, который не отпускает, пробежки ситара поверх табла. В дропе заикание, а брейк зависает в воздухе на остановке ленты."><span class="k">1</span><span class="t">ELECTRIC MONK</span><span class="m">145 BPM · ми фригийский доминантовый · 4/4</span><span class="d"></span></li>
+    <li data-id="acid-cathedral" data-meta="140 BPM · ля гармонический минор · 4/4" data-desc="Две эсид-линии спорят под сводами, а орган слетается к каждому аккорду. Бьют колокола, взлетает сопрано, и хор сделан из гранул самой песни."><span class="k">2</span><span class="t">ACID CATHEDRAL</span><span class="m">140 BPM · ля гармонический минор · 4/4</span><span class="d"></span></li>
+    <li data-id="glass-gamelan" data-meta="118 BPM · ре фригийский · 7/8 · строй пелог" data-desc="Бронза на семь. Два металлофона сцепляются нота в ноту, гонги гудят и мерцают, бамбуковая флейта плывёт над басовым гонгом. Строй пелог, так что ни на что здесь не похоже."><span class="k">3</span><span class="t">GLASS GAMELAN</span><span class="m">118 BPM · ре фригийский · 7/8 · строй пелог</span><span class="d"></span></li>
+    <li data-id="rotor-sermon" data-meta="100 BPM · до минор · 6/8" data-desc="Воскресное утро в подвале. Орган крутится на роторе, тёплое электропиано, хор и духовые отвечают, а ведущий орган орёт через перегруженный усилитель."><span class="k">4</span><span class="t">ROTOR SERMON</span><span class="m">100 BPM · до минор · 6/8</span><span class="d"></span></li>
+    <li data-id="pixel-heist" data-meta="172 BPM · ля минор · 4/4" data-desc="Нарезанный брейк на полном ходу, чиповые арпеджио кувыркаются над чиповым басом, лазеры в эхе и струнная машина для побега."><span class="k">5</span><span class="t">PIXEL HEIST</span><span class="m">172 BPM · ля минор · 4/4</span><span class="d"></span></li>
+    <li data-id="vector-tide" data-meta="92 BPM · ми лидийский · 5/4" data-desc="Медленная вода на пять. Бас и лид скользят между четырьмя спектрами, облака гранул плывут поперёк, фетровые клавиши и струнные набегают и отступают. Лучше в наушниках."><span class="k">6</span><span class="t">VECTOR TIDE</span><span class="m">92 BPM · ми лидийский · 5/4</span><span class="d"></span></li>
+    <li data-id="tape-room" data-meta="76 BPM · соль минор · тяжёлый свинг" data-desc="Глубокий саб, клавиши на слабую долю, булькающий орган и мелодика. Клавиши уходят вверх эхом сквозь изношенную ленту, нарезанные голоса улетают в дилей, а над всем воет сирена."><span class="k">7</span><span class="t">TAPE ROOM</span><span class="m">76 BPM · соль минор · тяжёлый свинг</span><span class="d"></span></li>
+    <li data-id="neon-spider" data-meta="144 BPM · фа минор · 4/4" data-desc="FM-удар вместо баса, пила под смычком, как виолончель, рой саранчи и одинокая флейта. Сложенный металл в лидах поверх кита, сделанного целиком из шума."><span class="k">8</span><span class="t">NEON SPIDER</span><span class="m">144 BPM · фа минор · 4/4</span><span class="d"></span></li>
+  </ol>
+</div>
+</div>
+
+<h2><span class="n">02</span>Сцена</h2>
+<p>Подключи второй экран, и MANTRIS устроит шоу. Ноутбук, проектор или сенсорный экран: 960 x 540 картинок, которые
+слышат бочку, бас и подъём, и полосы, на которых играешь пальцами.</p>
+<div class="shots two">
+  <figure><img src="shots/stage-canvas.png" alt="CANVAS" loading="lazy"><figcaption>CANVAS: каждая дорожка рисует свою полосу. Тронь её, и она зазвучит.</figcaption></figure>
+  <figure><img src="shots/stage-vision.png" alt="VISION" loading="lazy"><figcaption>VISION: клипы, макросы и приёмы вокруг картинки, которая дышит с бочкой.</figcaption></figure>
+  <figure><img src="shots/stage-draw.png" alt="DRAW" loading="lazy"><figcaption>DRAW: набросай волновую таблицу, LFO или кривую и услышь на следующей доле.</figcaption></figure>
+  <figure><img src="shots/stage-picture.png" alt="PICTURE" loading="lazy"><figcaption>PICTURE: световое шоу для стены за спиной. Фигуры, зеркала и картинки, которыми управляет музыка, со склейкой на каждом дропе.</figcaption></figure>
+</div>
+
+<h2><span class="n">03</span>Экран</h2>
+<p>Вслепую крутить не придётся. Каждая страница рисует, что прямо сейчас делают её ручки, а кошка в углу кивает
+бочке, распушается на подъёме и засыпает, когда остановишь.</p>
+<div class="shots">
+  <figure><img src="shots/sound-swarm.png" alt="SWARM" loading="lazy"><figcaption>SWARM: обертоны вылетают из источника и садятся на твой аккорд</figcaption></figure>
+  <figure><img src="shots/sound-orbit.png" alt="ORBIT" loading="lazy"><figcaption>ORBIT: планета звенит, когда пересекает луч</figcaption></figure>
+  <figure><img src="shots/sound-rain.png" alt="RAIN" loading="lazy"><figcaption>RAIN: капли, круги на воде и ветер, который их гонит</figcaption></figure>
+  <figure><img src="shots/sound-chaos.png" alt="CHAOS" loading="lazy"><figcaption>CHAOS: аттрактор, по которому летит осциллятор</figcaption></figure>
+  <figure><img src="shots/mind.png" alt="MIND" loading="lazy"><figcaption>MIND: аккорды песни и кто за ними идёт</figcaption></figure>
+  <figure><img src="shots/sound-wave.png" alt="WAVE" loading="lazy"><figcaption>WAVE: волновая таблица, её кадры и искажение</figcaption></figure>
+  <figure><img src="shots/seq-tools.png" alt="TOOLS" loading="lazy"><figcaption>Инструменты переписывают ряд прямо на ходу</figcaption></figure>
+  <figure><img src="shots/fx-trick.png" alt="FX" loading="lazy"><figcaption>Шестнадцать приёмов под пальцами</figcaption></figure>
+</div>
+<p class="cap">Клик по экрану показывает его крупно, стрелки листают. Все страницы описаны в <a href="manual/ru.html">инструкции</a>.</p>
+
+<h2><span class="n">04</span>Что внутри</h2>
+<ul class="feats">
+  <li><b>Двадцать шесть движков</b>Классика на месте: волновые таблицы, которые можно рисовать, семь пил,
+    четырёхоператорный FM, голос, щипковая струна, пэд, гранулы из твоей же песни, электропиано, орган на роторе,
+    струнная и духовая секция, 8-битный чип. А дальше начинается странное. METAL: гамелан, гонги и чаши из двенадцати
+    резонаторов. CHOP: сэмплер, который режет брейк, твой ресэмпл или аудиовход. CANVAS: четыре излучателя, которые
+    расставляешь над звуком. COMPASS: точка, которая ходит между четырьмя спектрами.
+    SWARM: облако обертонов, которое слетается к аккорду. ORBIT: планеты, звенящие в полиритме. RAIN: дождь по воде,
+    листьям, жести, стеклу или дереву. INSECT: поле сверчков, цикад, пчёл и лягушек, все в такт. BOW и BLOW: струна и
+    дудка, на которых играет физика. CHAOS: голос верхом на странном аттракторе. BYTE: формулы в одну строку, сыгранные
+    нотами. OBJECTS: стекло и камень, прыгающие в долю.</li>
+  <li><b>MIND, мозг аккордов</b>Выбери настроение или брось кости: до восьми аккордов идут под песней, и каждая
+    дорожка следует за ними по-своему. Мелодия сдвигается по ладу, пэды прилипают к аккорду, бас держится за корень.
+    Зажми пэд, и аккорд сменится прямо сейчас.</li>
+  <li><b>Таблицы своими руками</b>LAB собирает таблицу из двух: сложить, морфнуть, смешать спектры, умножить или
+    промодулировать одну другой, заставить одну говорить через другую, склеить, сложить, раскрошить, наклонить и
+    сдвинуть гармоники, и прогнать любое из этого по кадрам. У каждого осциллятора два варпа подряд: синк в изгиб,
+    зеркало в FM.</li>
+  <li><b>276 звуков, 16 китов</b>Минимум восемь пресетов на каждый движок. Любой кит перетекает во второй:
+    постоянной долей, чем сильнее удар, тем ближе, или по-новому на каждом ударе.</li>
+  <li><b>Глубоко копать</b>Одиннадцать фильтров, две огибающие, два LFO с рисуемой формой, матрица на восемь слотов в
+    любое значение любого движка, четыре макроса на звук.</li>
+  <li><b>Секвенсор с простором</b>Восемь рядов в клипе, до 128 шагов, у каждого своя длина, скорость, направление (и маятник,
+    и блуждание) и свинг. Семь размеров, от 3/4 до 7/8 и 9/8. Вероятность, условия, филлы, рэтчеты, микротайминг, четыре лока на шаг, кривые поверх шагов.</li>
+  <li><b>Инструменты, которые пишут с тобой</b>Двадцать шесть штук. Евклид, зерно, форма, аккорды, катящийся бас
+    между бочками и кислотные линии со слайдами, чтобы начать ряд; арпеджио, нарезка, страм, эхо, прыжки на октаву,
+    орнамент, деформация времени и филлы, которые катятся, растут, заикаются или проваливаются, чтобы его согнуть.
+    KOTEKAN пишет вторую партию, которая сцепляется с первой. Попробуй, послушай, оставь или откати.</li>
+  <li><b>Сделан для игры</b>Шестнадцать приёмов на пэдах: заморозка, провал, заикание, твист, гласные, гейты,
+    фильтры, реверс, остановка ленты. Зажми приём во время записи, и он ляжет в клип точно в долю. BUILD закручивает
+    зал, DROP отпускает. Сцены сменяют друг друга сами и глушат то, чего в них нет.</li>
+  <li><b>Эффекты с голосом</b>Тридцать инсертов, по три на дорожку. RESONATE пропускает дорожку через шесть
+    струн, настроенных в твою тональность, MOTION это фильтр, который ходит в темп, COSMOS это зал, который как будто
+    не кончается, SPIRAL отправляет эхо бесконечно вверх, CATCH зацикливает момент, который ты только что услышал.
+    Лента, голодный кодек, гранулярная задержка, говорящий фильтр гласных, усилитель с кабинетом, размытие и помпа,
+    которая приседает под любую дорожку.</li>
+  <li><b>Играет со всей студией</b>Ноты по MIDI, по каналу на дорожку, клок и старт / стоп, чтобы вести другие
+    коробки, CV и gate с любой дорожки, педаль на старт, разгон, заикание или филл, каждая дорожка на свою пару
+    выходов, и весь сет записывается в WAV на карту.</li>
+  <li><b>Свой строй</b>Равномерный, чистый, пифагорейский, среднетоновый, четвертитоны, слендро, пелог, растянутый,
+    плюс сдвиг в центах.</li>
+  <li><b>Ничего не потеряется</b>Сохраняется сам, пока играешь. HOME на любой странице покажет, что там делает каждая
+    кнопка.</li>
+</ul>
+
+<h2 id="cheat"><span class="n">05</span>Шпаргалка</h2>
+<p><kbd>HOME</kbd> на устройстве показывает то же для текущей страницы. <kbd>K1</kbd>-<kbd>K6</kbd> открывают SOUND
+ENV MOD MIX FX SEQ; <kbd>F1</kbd>-<kbd>F6</kbd> переключают банки страницы; <kbd>ENC 1</kbd>-<kbd>ENC 4</kbd> крутят
+четыре значения внизу.</p>
+<div class="cheat">
+<section><h3>Везде</h3><table>
+<tr><td>Клавиши</td><td>играют выбранную дорожку</td></tr>
+<tr><td>ENC A / ENC B</td><td>дорожка / ряд (на барабанах: звук)</td></tr>
+<tr><td>PLAY / STOP</td><td>плей; во время игры: со сцены 1 / стоп</td></tr>
+<tr><td>SHIFT + PLAY</td><td>fill</td></tr>
+<tr><td>REC</td><td>запись клавиш и ручек в играющий клип</td></tr>
+<tr><td>SHIFT + REC</td><td>BUILD (ещё раз: длиннее)</td></tr>
+<tr><td>SHIFT + STOP</td><td>DROP на следующем такте</td></tr>
+<tr><td>MENU</td><td>клипы и сцены; ещё раз: MIND</td></tr>
+<tr><td>SHIFT + MENU</td><td>пэды: STEPS, ROWS или SLICES</td></tr>
+<tr><td>OCT- / OCT+</td><td>октава клавиатуры (SHIFT + OCT-: к ладу)</td></tr>
+<tr><td>HOME</td><td>кнопки этой страницы</td></tr>
+<tr><td>Нажатие DATA</td><td>ENTER (на панели Playground и плагина)</td></tr>
+</table></section>
+
+<section><h3>SOUND</h3><table>
+<tr><td>DATA</td><td>следующий звук (барабаны: следующий кит)</td></tr>
+<tr><td>F1-F6</td><td>банки движка</td></tr>
+<tr><td>Пэды</td><td>играть в ладу (барабаны: пэды 1-8 выбирают и играют звук)</td></tr>
+<tr><td>SHIFT + F1 / F2</td><td>движок назад / вперёд</td></tr>
+<tr><td>SHIFT + F6</td><td>ресэмпл 4 тактов микса в гранулы</td></tr>
+<tr><td>ENTER</td><td>сохранить песню (SHIFT: загрузить)</td></tr>
+<tr><td>Барабаны F1 / F2 / F3</td><td>SOUND, SHAPE, MORPH (кит B, морф, сильный удар &gt; B, блуждание)</td></tr>
+<tr><td>WAVE: F1 / F2 ещё раз</td><td>второй варп осциллятора A / B</td></tr>
+<tr><td>WAVE: SHIFT + F3</td><td>LAB: таблица из двух</td></tr>
+</table></section>
+
+<section><h3>ENV и MOD</h3><table>
+<tr><td>ENV F1 / F2 / F3</td><td>огибающая громкости, env 2, отклик</td></tr>
+<tr><td>MOD F1 / F2</td><td>LFO 1 / LFO 2: форма, скорость, синхронизация</td></tr>
+<tr><td>MOD F3</td><td>матрица: источник, цель, глубина; DATA или ENC B слот</td></tr>
+<tr><td>MOD F4</td><td>макросы TONE, DIRT, MOTION, SPACE</td></tr>
+</table></section>
+
+<section><h3>LAB (WAVE, SHIFT + F3)</h3><table>
+<tr><td>F1 LAYER</td><td>источник A, источник B, режим, сколько</td></tr>
+<tr><td>F2 SPECTRUM</td><td>наклон, нечётные / чётные, сгладить, сдвиг</td></tr>
+<tr><td>F3 SHAPE</td><td>складка, крош, фаза, развёртка</td></tr>
+<tr><td>F4 / F5</td><td>поставить на осциллятор A / B</td></tr>
+<tr><td>F6</td><td>вернуть исходный рецепт</td></tr>
+<tr><td>DATA</td><td>LAB 1-4</td></tr>
+<tr><td>RETURN</td><td>назад</td></tr>
+</table></section>
+<section><h3>MIX</h3><table>
+<tr><td>F1 / F2</td><td>громкости 1-4 / 5-8</td></tr>
+<tr><td>F3</td><td>дорожка: громкость, панорама, дилей, пространство</td></tr>
+<tr><td>F4</td><td>строй, центы, тоника, лад</td></tr>
+<tr><td>F5 / F6</td><td>мастер / темп, свинг, размер, тоника</td></tr>
+<tr><td>Пэды 1-8 / 9-16</td><td>мьют / соло</td></tr>
+<tr><td>ENTER</td><td>сохранить (SHIFT: загрузить)</td></tr>
+<tr><td>F6 ещё раз</td><td>OUTSIDE: MIDI-выход, CV / gate, педаль, выходы дорожек</td></tr>
+<tr><td>SHIFT + F5</td><td>запись мастера в WAV (ещё раз: стоп)</td></tr>
+<tr><td>SHIFT + F6</td><td>следующий демо-проект</td></tr>
+</table></section>
+
+<section><h3>FX</h3><table>
+<tr><td>F1-F3</td><td>три инсерта дорожки; DATA эффект (30)</td></tr>
+<tr><td>F4 / F5 / F6</td><td>приёмы / дилей и реверб / мастер</td></tr>
+<tr><td>Пэды</td><td>держать приём (SHIFT: зафиксировать): FREEZE, FRZ ALL, DIVE, STUTTER, ALT, UP, TALK, DOWN, GATE 1-4, LOW P, HIGH P, REVERSE, TAPE</td></tr>
+<tr><td>REC + пэды</td><td>во время игры приём пишется в клип</td></tr>
+</table></section>
+
+<section><h3>SEQ</h3><table>
+<tr><td>Пэды</td><td>тап: шаг вкл или выкл; держать + ENC: правка шага</td></tr>
+<tr><td>Держать + K1-K4, ручка</td><td>лок значения на шаге (4 на шаг)</td></tr>
+<tr><td>Держать + RETURN</td><td>снять локи шага</td></tr>
+<tr><td>F1-F5</td><td>STEP, TIMING, LOGIC, ROW, ROW 2</td></tr>
+<tr><td>F6 TOOLS</td><td>DATA выбирает, ENTER пробует, ENTER ещё раз оставляет</td></tr>
+<tr><td>DATA / ENTER</td><td>курсор / шаг вкл или выкл (SHIFT: очистить ряд)</td></tr>
+<tr><td>LEFT / RIGHT</td><td>страница из 16 шагов (ROWS: окно из 8)</td></tr>
+<tr><td>RETURN</td><td>отмена (SHIFT: стереть автоматизацию)</td></tr>
+<tr><td>SHIFT + F1-F6</td><td>копировать страницу, вставить, удвоить, дублировать ряд, соло ряда, очистить клип</td></tr>
+</table></section>
+
+<section><h3>Клипы (MENU)</h3><table>
+<tr><td>Пэды 1-8</td><td>запуск сцен 1-8</td></tr>
+<tr><td>Пэды 9-16</td><td>мьют дорожек 1-8</td></tr>
+<tr><td>F1-F6 / DATA</td><td>выбрать клип</td></tr>
+<tr><td>ENTER</td><td>запустить на дорожке (SHIFT: его сцену)</td></tr>
+<tr><td>ENC 1-3</td><td>его сцена: THEN какая следующая, AFTER через сколько тактов, EMPTY TRACKS играют дальше или стоп</td></tr>
+<tr><td>MENU / RETURN</td><td>назад</td></tr>
+</table></section>
+
+<section><h3>MIND (MENU дважды)</h3><table>
+<tr><td>F1</td><td>MIND вкл или выкл</td></tr>
+<tr><td>ENC 1-4</td><td>аккорд, его ступень, окраска, сколько длится каждый</td></tr>
+<tr><td>ENC B</td><td>сколько аккордов (1-8)</td></tr>
+<tr><td>DATA</td><td>стиль: drone, lament, lift, hope, shadow, float, circle, tension</td></tr>
+<tr><td>ENTER</td><td>бросить новые аккорды, которые складываются</td></tr>
+<tr><td>Пэды 1-8</td><td>держать: этот аккорд сейчас</td></tr>
+<tr><td>Пэды 9-16</td><td>дорожка 1-8 следует: off, move, chord, bass</td></tr>
+<tr><td>F2 / F3</td><td>следование этой дорожки / всех</td></tr>
+</table></section>
+
+<section><h3>Сцена</h3><table>
+<tr><td>Заголовок</td><td>CANVAS, VISION, DRAW, PICTURE</td></tr>
+<tr><td>Колесо</td><td>картинка (SHIFT: цвета)</td></tr>
+<tr><td>PICTURE</td><td>колесо: фигура вручную; клик: взгляд; ещё клик: обратно в AUTO</td></tr>
+<tr><td>CANVAS</td><td>тронь полосу: игра; вбок высота, вниз тише</td></tr>
+<tr><td>VISION</td><td>клик по клипу, тянуть макрос, держать приём</td></tr>
+<tr><td>DRAW</td><td>рисовать таблицу, LFO 1 и 2, кривую по шагам</td></tr>
+</table></section>
+</div>
+
+<h2><span class="n">06</span>На чём сделан</h2>
+<p>MANTRIS это свободная программа под лицензией MIT, написанная на
+<a href="https://github.com/Vibe-FM-SDK/vibe-fm-sdk">VIBE FM SDK</a>. Все звуки синтезируются: семплов внутри нет.
+<a href="https://github.com/Xforsa/mantris">Исходники на GitHub</a>.</p>
+</main>
+<footer>MANTRIS @VERSION@, Григорий Безбородов · MIT · <a href="https://github.com/Xforsa/mantris">исходники на GitHub</a></footer>
+</body>
+</html>

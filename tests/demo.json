@@ -1,0 +1,3 @@
+{"seconds":60,"steps":[
+ {"t":2,"shot":"d02"},{"t":8.5,"shot":"d08_gate"},{"t":11.6,"shot":"d11_freeze"},{"t":17,"shot":"d17_build"},{"t":26.6,"shot":"d26_drop"},{"t":40,"shot":"d40"}
+]}
