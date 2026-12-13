@@ -23,6 +23,7 @@ enum { PL_MODE = 0, PL_BRIGHT, PL_DECAY, PL_POS, PL_EXC, PL_DAMP };
 enum { PD_ENS = SL_EA, PD_ENSR = SL_EB, PD_PWM = SL_EC };
 enum { G_POS = 0, G_SPRAY, G_SIZE, G_DENS, G_PRAND, G_REV, G_SPREAD, G_SRC, G_SCAN, G_EMIT };
 
+int fm_carrier(int alg, int op);                                    /* an op the ear hears, not a modulator */
 #define NFTYPE 11
 #define NWARP 10
 #define NLFO 8

@@ -547,15 +547,15 @@ static void insert_run(int t, int k, float *L, float *R, int n)
     for (int i = 0; i < n; i++) {
       double ph; if (SEQ.playing) { double tk = SEQ.tick0 + (double)i * SEQ.tps; ph = tk / ((double)PPQ * 4.0 * bars); z->ph = (float)(ph - (double)(int64_t)ph); }
       else { z->ph += (SEQ.bpm > 20 ? SEQ.bpm : 120.0f) / (240.0f * bars) * ISR; z->ph -= (float)(int)z->ph; }
-      float x = z->ph;
-      float sn = 0.5f + 0.5f * vd_sin(x), sq = x < 0.5f ? 1.0f : 0.0f;
-      float w = shp < 0.5f ? lerpf(sn, sq, shp * 2.0f) : sn;
-      float w2 = 0.5f + 0.5f * vd_sin(x + st * 0.5f);
+      float x = z->ph, x2 = x + st * 0.5f; if (x2 >= 1) x2 -= 1;      /* STEREO: the right side later in the cycle */
+      float sn = 0.5f + 0.5f * vd_sin(x), sq = x < 0.5f ? 1.0f : 0.0f, sn2 = 0.5f + 0.5f * vd_sin(x2), sq2 = x2 < 0.5f ? 1.0f : 0.0f;
+      float w = shp < 0.5f ? lerpf(sn, sq, shp * 2.0f) : sn, w2 = shp < 0.5f ? lerpf(sn2, sq2, shp * 2.0f) : sn2;
+      if (st <= 0.01f) w2 = w;
       if (shp >= 0.5f) {                     /* harmonic: lows and highs swap */
         vd_svf_out a = vd_svf_tick(&z->f[0], &z->c[0], L[i]), b = vd_svf_tick(&z->f[1], &z->c[0], R[i]);
-        float h = (shp - 0.5f) * 2.0f, gl = 1.0f - depth * w, gh = 1.0f - depth * (1.0f - w);
-        L[i] = lerpf(L[i] * gl, a.lp * gl + (L[i] - a.lp) * gh, h); R[i] = lerpf(R[i] * gl, b.lp * gl + (R[i] - b.lp) * gh, h);
-      } else { L[i] *= 1.0f - depth * w; R[i] *= 1.0f - depth * (st > 0.01f ? w2 : w); }
+        float h = (shp - 0.5f) * 2.0f, gl = 1.0f - depth * w, gh = 1.0f - depth * (1.0f - w), gl2 = 1.0f - depth * w2, gh2 = 1.0f - depth * (1.0f - w2);
+        L[i] = lerpf(L[i] * gl, a.lp * gl + (L[i] - a.lp) * gh, h); R[i] = lerpf(R[i] * gl2, b.lp * gl2 + (R[i] - b.lp) * gh2, h);
+      } else { L[i] *= 1.0f - depth * w; R[i] *= 1.0f - depth * w2; }
     } break; }
   case FX_AMP: {                           /* an amp and its box: preamp, tone stack, power stage, a speaker */
     float g = 1.0f + p[0] * p[0] * 40.0f, cab = p[3];

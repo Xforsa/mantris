@@ -51,7 +51,8 @@ typedef struct {
   float amp, pan, dtA, dtB, dtS, posA, posB, warpA, warpB, lvA, lvB, lvS, lvN, det, blend, spread, drive, cut, res;
   int mipA, mipB, uni, ftype;
   /* fm */
-  float fph[4], fo[4], fenv[4], fdec[4];
+  float fph[4], fo[4], fenv[4], fdec[4], fml[4];
+  float gpos;                                   /* grain: the position, modulated */
   /* voice */
   vd_svf fv[2][3]; vd_svf_c fvc[3]; float glot, vib;
   /* pluck */
@@ -193,6 +194,7 @@ static const uint8_t ALG_MOD[11][4] = {          /* bit j = op j modulates this 
   { 2, 4, 8, 0 }, { 2, 12, 0, 0 }, { 6, 0, 8, 0 }, { 14, 0, 0, 0 }, { 2, 0, 8, 0 }, { 8, 8, 8, 0 },
   { 2, 0, 0, 0 }, { 0, 0, 0, 0 }, { 2, 4, 0, 0 }, { 4, 4, 8, 0 }, { 6, 8, 8, 0 } };
 static const uint8_t ALG_CAR[11] = { 1, 1, 1, 1, 5, 7, 13, 15, 9, 3, 1 };
+int fm_carrier(int alg, int op) { return alg >= 0 && alg < 11 && op >= 0 && op < 4 && (ALG_CAR[alg] >> op & 1); }
 static const float FM_RATIOS[16] = { 0.5f, 1, 1.5f, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16 };
 
 /* ---- PLUCK modal sets ----------------------------------------------------------------------------------------------- */
@@ -240,12 +242,15 @@ static void voice_start(int t, voice *v, int note, float vel, int row, uint32_t 
         float dec = 0.3f + p_of(v, p, PL_DECAY) * p_of(v, p, PL_DECAY) * 9.0f;
         v->ksg = clampf(vd_exp2(-9.97f / (dec * f)), 0, 0.99995f);   /* -60 dB over the decay, never over 1 */
         v->kslp = 0.15f + p_of(v, p, PL_BRIGHT) * (mode == 1 ? 0.5f : 0.84f);
+        float dmp = p_of(v, p, PL_DAMP);                         /* a hand on the string: shorter and darker */
+        v->ksg *= 1.0f - dmp * dmp * 0.25f; v->kslp *= 1.0f - dmp * 0.6f;
         float *b = KSB[t][v - s->v];
         for (int i = 0; i < KSN; i++) b[i] = 0;
         v->exc = v->ksd * (1.0f + p_of(v, p, PL_EXC) * 1.5f);
       } else {
         const float *r = MODES[mode - 2];
         float dec = 0.2f + p_of(v, p, PL_DECAY) * p_of(v, p, PL_DECAY) * 6.0f;
+        dec /= 1.0f + p_of(v, p, PL_DAMP) * p_of(v, p, PL_DAMP) * 12.0f;
         for (int k = 0; k < 6; k++) {
           float fk = f * r[k]; if (fk > SR * 0.45f) { v->rgain[k] = 0; continue; }
           float tk = dec / (1.0f + (float)k * (1.2f - p_of(v, p, PL_BRIGHT)) * 1.5f);
@@ -372,6 +377,8 @@ static void voice_control(int t, voice *v, const float *p, int eng, const float 
   v->lvA = PS(SL_A_LVL); v->lvB = osc_eng ? PS(SL_B_LVL) : 0.0f; v->lvS = PS(SL_SUB); v->lvN = PS(SL_NOISE);
   v->uni = (eng == E_WAVE || eng == E_SAW7 || eng == E_PAD) ? 1 + choice(PS(SL_UNI), 7) : 1; v->det = PS(SL_DETUNE); v->blend = PS(SL_BLEND); v->spread = PS(SL_SPREAD);
   v->w2A = PS(SL_A_W2A); v->w2B = PS(SL_B_W2A);
+  if (eng == E_FM4) for (int k = 0; k < 4; k++) v->fml[k] = PS(FM_L1 + k);        /* the matrix and the macros reach the levels */
+  if (eng == E_GRAIN) v->gpos = PS(G_POS);
   v->mipA = wt_mip(v->dtA * (1.0f + v->warpA * 6.0f) * (1.0f + v->w2A * 7.0f)); v->mipB = wt_mip(v->dtB * (1.0f + v->warpB * 6.0f) * (1.0f + v->w2B * 7.0f));
   v->drive = clampf(p[SL_DRIVE] + dm[D_DRIVE] + acc * 0.3f, 0, 1);
   v->ftype = choice(p_of(v, p, SL_FTYPE), NFTYPE);
@@ -433,7 +440,9 @@ static void voice_run(int t, voice *v, const float *p, int eng, float *L, float 
         float o = vd_saw(pa, dt) * (1 - shape);
         if (shape > 0.01f) { float pw = 0.5f + (eng == E_PAD ? 0.4f * p[PD_PWM] * vd_sin(v->pwm + (float)u * 0.13f) : 0.0f);
           float q = pa + pw; if (q >= 1) q -= 1; o += (vd_saw(pa, dt) - vd_saw(q, dt)) * 0.5f * shape; }
-        if (v->lvB > 0.001f) { float pb = v->ph[1][u]; o += vd_saw(pb, v->dtB * det[u]) * v->lvB; pb += v->dtB * det[u]; if (pb >= 1) pb -= 1; v->ph[1][u] = pb; }
+        if (v->lvB > 0.001f) { float pb = v->ph[1][u], db = v->dtB * det[u], sb = v->posB, ob = vd_saw(pb, db) * (1 - sb);
+          if (sb > 0.01f) { float q = pb + 0.5f; if (q >= 1) q -= 1; ob += (vd_saw(pb, db) - vd_saw(q, db)) * 0.5f * sb; }
+          o += ob * v->lvB; pb += db; if (pb >= 1) pb -= 1; v->ph[1][u] = pb; }
         l += o * gl[u]; r += o * gr[u];
         pa += dt; if (pa >= 1) pa -= 1; v->ph[0][u] = pa;
       }
@@ -455,7 +464,7 @@ static void voice_run(int t, voice *v, const float *p, int eng, float *L, float 
         for (int j = 0; j < 4; j++) if (mm & (1 << j)) m += v->fo[j];
         if (k == 3) m += v->fo[3] * fbk;
         float ratio = FM_RATIOS[choice(p_of(v, p, FM_R1 + k), 16)];
-        float lv = p_of(v, p, FM_L1 + k);
+        float lv = v->fml[k];
         v->fenv[k] = 0.25f + (v->fenv[k] - 0.25f) * v->fdec[k];
         float ph = v->fph[k] + m * 0.18f; ph -= (float)(int)ph; if (ph < 0) ph += 1;
         float o = vd_sin(ph);
@@ -524,7 +533,7 @@ static void voice_run(int t, voice *v, const float *p, int eng, float *L, float 
       l *= 0.35f; r *= 0.35f;
       break; }
     }
-    if (eng != E_GRAIN && eng != E_FM4 && eng != E_PLUCK && v->lvS > 0.001f) {
+    if (eng != E_GRAIN && eng != E_FM4 && v->lvS > 0.001f) {
       float so = vd_sin(v->sub) * v->lvS; v->sub += v->dtS; if (v->sub >= 1) v->sub -= 1; l += so; r += so; }
     if (v->lvN > 0.001f && eng != E_GRAIN) { float nn = vd_noise_next(nz) * v->lvN * 0.5f; l += nn; r += nn; }
     if (eng == E_VOICE) { l = filter_tick(v, 0, t, 9, l, 0) ; r = l; }
@@ -562,14 +571,14 @@ static void grain_spawn(int t, voice *v, const float *p)
   int emit = 1 + choice(p[G_EMIT], 4);
   v->scan += (p[G_SCAN] - 0.5f) * 2.0f * (float)CR * ISR * 0.25f;
   v->gnext -= (float)CR * ISR * dens * (float)emit;
-  float ratio = vd_exp2((tuned((float)v->note) - 60.0f) / 12.0f);
+  float ratio = vd_exp2((v->pitch - 60.0f) / 12.0f);            /* the gliding pitch, already tuned */
   while (v->gnext <= 0) {
     v->gnext += 1.0f;
     int k = 0; while (k < NGR && v->g[k].on) k++;
     if (k == NGR) break;
     grain *g = &v->g[k];
     int e = (int)(trand(t) % (uint32_t)emit);
-    float base = p_of(v, p, G_POS) + (float)e * 0.17f + v->scan;
+    float base = v->gpos + (float)e * 0.17f + v->scan;
     base -= (float)(int)base; if (base < 0) base += 1;
     float pos = base + (vd_noise_next(&NZ[t]) * 0.5f) * p[G_SPRAY] * 0.3f;
     pos -= (float)(int)pos; if (pos < 0) pos += 1;

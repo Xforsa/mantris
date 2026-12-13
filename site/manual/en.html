@@ -81,9 +81,9 @@ and on the device <kbd>HOME</kbd> shows the controls of the page you are on.</p>
 <div class="tw"><table>
 <tr><th>Engine</th><th>What it is</th></tr>
 <tr><td>DRUM</td><td>eight synthesized sounds per kit (kick, snare, rim, hat, clap, tom, perc, cymbal, fx), three models each</td></tr>
-<tr><td>BASS</td><td>two wavetable oscillators, sub, drive, accent and glide, mono by default</td></tr>
+<tr><td>BASS</td><td>a saw that turns square, a second saw, sub, drive, accent and glide, mono by default</td></tr>
 <tr><td>WAVE</td><td>24 wavetables plus one you draw, ten warp modes (sync, bend, PWM, mirror, FM, ring, quantize, flip), unison up to 7</td></tr>
-<tr><td>SAW7</td><td>seven detuned saws and a second oscillator for intervals</td></tr>
+<tr><td>SAW7</td><td>seven detuned saws that turn square, and a second oscillator for intervals</td></tr>
 <tr><td>FM4</td><td>four operators, eleven algorithms, feedback</td></tr>
 <tr><td>VOICE</td><td>a formant voice: two vowels and a morph between them, breath, vibrato, TALK</td></tr>
 <tr><td>PLUCK</td><td>string and modal models: string, nylon, bar, bell, wood, glass, steel</td></tr>
@@ -115,7 +115,9 @@ formant, off), two envelopes, two LFOs, an eight-slot mod matrix and four macros
   <img class="screen" src="../shots/sound-wave.png" alt="SOUND page of a WAVE track" width="480" height="320" loading="lazy">
   <div>
     <p><kbd>DATA</kbd> steps through the sounds of the engine: 276 sounds are built in, eight or more for every engine. <kbd>F1</kbd>-<kbd>F6</kbd>
-    open the engine's banks (for WAVE: OSC A, OSC B, UNISON, MIX, FILTER, VOICE), the encoders turn the four values.</p>
+    open the engine's banks (for WAVE: OSC A, OSC B, UNISON, MIX, FILTER, VOICE; BASS has OSC, OSC B, SLIDE instead of the first three, SAW7 OSC, OSC B, UNISON),
+    the encoders turn the four values. An engine without envelopes or LFOs (OBJECTS) shows the object on ENV and MOD too. On FM4 the decay of an
+    operator the ear hears reads CARRIER: the amp envelope shapes it.</p>
     <p>The middle draws what the knobs under your fingers do: the wavetable and its frames, the unison copies, the
     filter's curve, the vowels, the string, the grains.</p>
   </div>

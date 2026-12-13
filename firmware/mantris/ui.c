@@ -47,13 +47,28 @@ static const char *const UNI_C[7] = { "1", "2", "3", "4", "5", "6", "7" };
 static const char *const RATIO_C[16] = { "0.5", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "0.25" };
 static const char *const EMIT_C[4] = { "1", "2", "3", "4" };
 
+#define B_OSC_MIX { "MIX", { TC("OCTAVE", SL_A_OCT, 7, OCT_C), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("GLIDE", SL_GLIDE) } }
+#define B_OSC_FILT { "FILTER", { TC("TYPE", SL_FTYPE, NFTYPE, FTYPE_NAMES), TP("CUTOFF", SL_CUT), TP("RESO", SL_RES), TP("DRIVE", SL_DRIVE) } }
+#define B_OSC_VOICE { "VOICE", { TC("MODE", SL_VMODE, 3, VMODE_NAMES), TB("FLT ENV", SL_FENV), TP("KEY TRACK", SL_KEYTRK), TP("ACCENT", SL_ACCENT) } }
 static const bank B_OSC[6] = {
   { "OSC A", { TC("TABLE", SL_A_TAB, NTAB, TABLE_NAMES), TP("POSITION", SL_A_POS), TC("WARP", SL_A_WMODE, NWARP, WARP_NAMES), TP("AMOUNT", SL_A_WARP) } },
   { "OSC B", { TC("TABLE", SL_B_TAB, NTAB, TABLE_NAMES), TP("POSITION", SL_B_POS), TP("LEVEL", SL_B_LVL), TS("SEMI", SL_B_SEMI) } },
   { "UNISON", { TC("VOICES", SL_UNI, 7, UNI_C), TP("DETUNE", SL_DETUNE), TP("BLEND", SL_BLEND), TP("SPREAD", SL_SPREAD) } },
-  { "MIX", { TC("OCTAVE", SL_A_OCT, 7, OCT_C), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("GLIDE", SL_GLIDE) } },
-  { "FILTER", { TC("TYPE", SL_FTYPE, NFTYPE, FTYPE_NAMES), TP("CUTOFF", SL_CUT), TP("RESO", SL_RES), TP("DRIVE", SL_DRIVE) } },
-  { "VOICE", { TC("MODE", SL_VMODE, 3, VMODE_NAMES), TB("FLT ENV", SL_FENV), TP("KEY TRACK", SL_KEYTRK), TP("ACCENT", SL_ACCENT) } },
+  B_OSC_MIX, B_OSC_FILT, B_OSC_VOICE,
+};
+/* BASS: one saw-to-square oscillator, a saw B, no unison */
+static const bank B_BASS[6] = {
+  { "OSC", { TP("SHAPE", SL_A_POS), TP("LEVEL", SL_A_LVL), TC("OCTAVE", SL_A_OCT, 7, OCT_C), TP("SUB", SL_SUB) } },
+  { "OSC B", { TP("LEVEL", SL_B_LVL), TS("SEMI", SL_B_SEMI), TP("FINE", SL_B_FINE), TP("NOISE", SL_NOISE) } },
+  { "SLIDE", { TP("GLIDE", SL_GLIDE), TP("VELOCITY", SL_VELS), TP("ACCENT", SL_ACCENT), TP("KEY TRACK", SL_KEYTRK) } },
+  B_OSC_MIX, B_OSC_FILT, B_OSC_VOICE,
+};
+/* SAW7: stacked saws that turn square, a second oscillator, the unison */
+static const bank B_SAW7[6] = {
+  { "OSC", { TP("SHAPE", SL_A_POS), TP("LEVEL", SL_A_LVL), TC("OCTAVE", SL_A_OCT, 7, OCT_C), TP("SUB", SL_SUB) } },
+  { "OSC B", { TP("SHAPE", SL_B_POS), TP("LEVEL", SL_B_LVL), TS("SEMI", SL_B_SEMI), TP("FINE", SL_B_FINE) } },
+  { "UNISON", { TC("VOICES", SL_UNI, 7, UNI_C), TP("DETUNE", SL_DETUNE), TP("BLEND", SL_BLEND), TP("SPREAD", SL_SPREAD) } },
+  B_OSC_MIX, B_OSC_FILT, B_OSC_VOICE,
 };
 /* WAVE: F1 / F2 pressed again, the second page of the oscillator */
 static const bank B_OSC2[2] = {
@@ -285,7 +300,7 @@ static const bank *synth_banks(int e)
   case E_SWARM: return B_SWARM; case E_ORBIT: return B_ORBIT; case E_RAIN: return B_RAIN; case E_INSECT: return B_INSECT;
   case E_BOW: return B_BOW; case E_BLOW: return B_BLOW; case E_CHAOS: return B_CHAOS; case E_BYTE: return B_BYTE;
   case E_KEYS: return B_KEYS; case E_ORGAN: return B_ORGAN; case E_STRINGS: return B_STRINGS; case E_CHIP: return B_CHIP;
-  case E_METAL: return B_METAL; case E_CHOP: return B_CHOP; case E_CANVAS: return B_CANVAS; case E_COMPASS: return B_COMPASS; }
+  case E_METAL: return B_METAL; case E_BASS: return B_BASS; case E_SAW7: return B_SAW7; case E_CHOP: return B_CHOP; case E_CANVAS: return B_CANVAS; case E_COMPASS: return B_COMPASS; }
   return B_OSC;
 }
 static int nbanks(int pg)
@@ -325,7 +340,7 @@ static const bank *cur_bank(int *name_ok)
       for (int i = 0; i < 4; i++) { int r = (b & 1) * 4 + i; DRB.c[i].name = RN[r]; DRB.c[i].kind = K_TP; DRB.c[i].slot = (int16_t)(r * DSLOTS + k); DRB.c[i].fmt = (k == DK_TUNE || k == DK_PAN) ? F_BIP : F_PCT; DRB.c[i].n = 0; DRB.c[i].ch = 0; }
       return &DRB;
     }
-    if (SONG.trk[UI.track].engine == E_OBJ && pg == PG_ENV) return &B_OBJ[b % 4];
+    if (SONG.trk[UI.track].engine == E_OBJ) return &B_OBJ[b % 4];       /* no envelopes or LFOs: the object again */
     return pg == PG_ENV ? &B_ENV[b] : &B_MOD[b];
   case PG_MIX: return &B_MIX[b];
   case PG_FX:
@@ -396,6 +411,8 @@ static void ctl_text(const ctl *c, char *buf)
   buf[0] = 0;
   if (!c->name) return;
   char n[16];
+  if (c->kind == K_TP && UI.page == PG_SOUND && SONG.trk[UI.track].engine == E_FM4 && c->slot >= FM_D1 && c->slot <= FM_D4
+      && fm_carrier(choice(SONG.trk[UI.track].p[SL_EA], 11), c->slot - FM_D1)) { scpy(buf, "CARRIER"); return; }   /* the amp envelope shapes it */
   if (c->kind == K_STEP || c->kind == K_ROW || c->kind == K_TOOL) {
     step_t *s = cur_step(); row_t *r = &cur_clip()->row[UI.row];
     int v = 0; const char *str = 0;
@@ -660,9 +677,17 @@ static void play_note(int note, int vel, int on)
     if (on) REQ.freeze_pitch = (float)(note - (60 + UI.octave * 12));
     return;
   }
-  if (UI.fold && on && !is_drum()) note = scale_fold((int)SONG.scale, (int)SONG.key, note);
+  /* a key ends the note it started, on the track it started it on: folding, a new track or a new scale in between
+     would otherwise leave it hanging */
+  static uint8_t started[128], started_t[128];
+  int key = clampi(note, 0, 127);
+  if (!on) { if (started[key]) { live_push(started_t[key], started[key] - 1, vel, 0); started[key] = 0; } return; }
+  if (started[key]) live_push(started_t[key], started[key] - 1, 0, 0);
+  if (UI.fold && !is_drum()) note = scale_fold((int)SONG.scale, (int)SONG.key, note);
+  note = clampi(note, 0, 127);
+  started[key] = (uint8_t)(note + 1); started_t[key] = (uint8_t)UI.track;
   live_push(UI.track, note, vel, on);
-  if (on && UI.rec && VZ.playing) { if (rec_note(UI.track, note, vel, UI.fold, (int)SONG.scale, (int)SONG.key) >= 0) UI.dirty = 1; }
+  if (UI.rec && VZ.playing) { if (rec_note(UI.track, note, vel, UI.fold, (int)SONG.scale, (int)SONG.key) >= 0) UI.dirty = 1; }
 }
 
 static void trick_pad(int pad, int down)
@@ -1181,6 +1206,21 @@ static void pic_wave(const track_t *tr, int uni)
     for (int i = 0; i <= 96; i++) { float ph = (float)i / 96.0f + off; ph -= (float)(int)ph; if (ph < 0) ph += 1; float v = table_at(ta, tr->p[SL_A_POS], ph);
       float x = PX0 + 40 + (float)i * (PW - 80) / 96.0f, y = cy - v * amp + (float)(u - n / 2) * 3.0f; if (i) vg_line(lx, ly, x, y, u == n / 2 ? 3 : 1, col); lx = x; ly = y; } }
 }
+/* BASS and SAW7: a saw that turns square, the second oscillator faint behind it */
+static float saw_sq(float ph, float shape) { float saw = 1 - 2 * ph, q = ph + 0.5f; if (q >= 1) q -= 1; return saw * (1 - shape) + (saw - (1 - 2 * q)) * 0.5f * shape; }
+static void pic_shape(const track_t *tr, int uni)
+{
+  float sa = tr->p[SL_A_POS], sb = tr->engine == E_SAW7 ? tr->p[SL_B_POS] : 0, lvb = tr->p[SL_B_LVL];
+  pic_frame(sa < 0.1f ? "SAW" : sa > 0.9f ? "SQUARE" : "SAW > SQUARE");
+  float cy = PY0 + PH * 0.55f, amp = PH * 0.3f;
+  if (lvb > 0.02f) { float lx = 0, ly = 0; for (int i = 0; i <= 96; i++) { float v = saw_sq((float)i / 96.0f, sb);
+      float x = PX0 + 40 + (float)i * (PW - 80) / 96.0f, y = cy - v * amp * lvb; if (i) vg_line(lx, ly, x, y, 2, vg_mix(0x100E16, C_CYAN, 0.6f)); lx = x; ly = y; } }
+  int n = uni ? 1 + choice(tr->p[SL_UNI], 7) : 1; float det = tr->p[SL_DETUNE];
+  for (int u = 0; u < n; u++) { float off = n > 1 ? ((float)u / (float)(n - 1) - 0.5f) * det * 0.25f : 0; float lx = 0, ly = 0;
+    uint32_t col = u == n / 2 ? TCOL[UI.track] : vg_mix(0x100E16, TCOL[UI.track], 0.5f);
+    for (int i = 0; i <= 96; i++) { float ph = (float)i / 96.0f + off; ph -= (float)(int)ph; if (ph < 0) ph += 1;
+      float x = PX0 + 40 + (float)i * (PW - 80) / 96.0f, y = cy - saw_sq(ph, sa) * amp + (float)(u - n / 2) * 3.0f; if (i) vg_line(lx, ly, x, y, u == n / 2 ? 3 : 1, col); lx = x; ly = y; } }
+}
 static void pic_filter(const track_t *tr)
 {
   int ty = choice(tr->p[SL_FTYPE], NFTYPE);
@@ -1600,6 +1640,7 @@ static void draw_pictures(void)
   else if (tr->engine == E_COMPASS) { if (!IS("VOICE")) pic_compass(tr); }
   else if (tr->engine >= E_KEYS) { if (!IS("VOICE")) pic_xeng2(tr, tr->engine); }
   else if (tr->engine >= E_SWARM) { if (!IS("VOICE")) pic_xeng(tr, tr->engine); }
+  else if (tr->engine == E_BASS || tr->engine == E_SAW7) pic_shape(tr, IS("UNISON"));
   else pic_wave(tr, IS("UNISON") || IS("ENSEMBLE"));
   #undef IS
 }

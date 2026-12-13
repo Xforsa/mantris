@@ -381,7 +381,8 @@ void xeng2_run(int t, xstate *x, int eng, const float *xp, float hz, int gate, f
     break; }
   case E_ORGAN: { x_organ *s = &x->u.og;
     int reg = choice(xp[XO_REG], NOREG), model = choice(xp[XO_MODEL], NOMOD), perc = choice(xp[XO_PERC], 3);
-    float vib = vd_sin(wrap1(ROT_D[t] * 0.0f + s->pph)) * xp[XO_VIB] * 0.004f;
+    float vd = xp[XO_VIB] <= 0.3f ? xp[XO_VIB] * 0.004f : 0.0012f + (xp[XO_VIB] - 0.3f) * 0.027f;   /* up to +-34 cents, the default as before */
+    float vib = vd_sin(s->pph) * vd;
     s->pph = wrap1(s->pph + 6.9f * ISR);
     float horn = vd_sin(ROT_H[t]), drum = vd_sin(ROT_D[t]);
     float rot = ROT_SH[t] > 0.05f ? 1.0f : ROT_SH[t] * 20.0f;

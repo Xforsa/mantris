@@ -63,7 +63,7 @@ void track_engine(int t, int e)
     p[SL_A_TAB] = choice_v(12, NTAB); p[SL_A_POS] = 0.3f; p[SL_B_TAB] = choice_v(3, NTAB); p[SL_B_LVL] = 0.35f; p[SL_B_SEMI] = choice_v(31, 49);
     p[SL_UNI] = choice_v(2, 7); p[SL_DETUNE] = 0.35f; p[SL_FTYPE] = choice_v(0, NFTYPE); p[SL_CUT] = 0.66f; break;
   case E_SAW7:
-    p[SL_A_POS] = 0; p[SL_UNI] = 1.0f; p[SL_DETUNE] = 0.45f; p[SL_BLEND] = 0.7f; p[SL_SPREAD] = 0.9f; p[SL_CUT] = 0.72f;
+    p[SL_A_POS] = 0; p[SL_B_POS] = 0; p[SL_UNI] = 1.0f; p[SL_DETUNE] = 0.45f; p[SL_BLEND] = 0.7f; p[SL_SPREAD] = 0.9f; p[SL_CUT] = 0.72f;
     p[SL_A1] = 0.25f; p[SL_R1] = 0.55f; break;
   case E_FM4:
     p[SL_EA] = 0; p[SL_EB] = 0.2f; p[FM_R1] = 1.0f / 15; p[FM_R2] = 3.0f / 15; p[FM_R3] = 1.0f / 15; p[FM_R4] = 5.0f / 15;
@@ -76,11 +76,11 @@ void track_engine(int t, int e)
     p[SL_A1] = 0.25f; p[SL_D1] = 0.5f; p[SL_S1] = 0.6f; p[SL_R1] = 0.4f; p[SL_D2] = 0.45f; p[SL_S2] = 0;
     p[SL_MDST0 + 2] = choice_v(D_SLOT0 + V_MORPH, NMDST); break;
   case E_PLUCK:
-    p[PL_MODE] = 0; p[PL_BRIGHT] = 0.6f; p[PL_DECAY] = 0.45f; p[PL_POS] = 0.3f; p[PL_EXC] = 0.3f;
+    p[PL_MODE] = 0; p[PL_BRIGHT] = 0.6f; p[PL_DECAY] = 0.45f; p[PL_POS] = 0.3f; p[PL_EXC] = 0.3f; p[PL_DAMP] = 0;
     p[SL_FTYPE] = choice_v(0, NFTYPE); p[SL_CUT] = 0.9f; p[SL_FENV] = 0.5f; p[SL_S1] = 0.0f; p[SL_D1] = 0.8f; p[SL_R1] = 0.5f;
     p[SL_MDST0 + 2] = choice_v(D_SLOT0 + PL_BRIGHT, NMDST); break;
   case E_PAD:
-    p[SL_A_POS] = 0.2f; p[PD_ENS] = 0.7f; p[PD_ENSR] = 0.3f; p[PD_PWM] = 0.4f; p[SL_B_LVL] = 0.4f; p[SL_B_SEMI] = choice_v(36, 49);
+    p[SL_A_POS] = 0.2f; p[SL_B_POS] = 0; p[PD_ENS] = 0.7f; p[PD_ENSR] = 0.3f; p[PD_PWM] = 0.4f; p[SL_B_LVL] = 0.4f; p[SL_B_SEMI] = choice_v(36, 49);
     p[SL_UNI] = choice_v(2, 7); p[SL_DETUNE] = 0.25f; p[SL_A1] = 0.6f; p[SL_D1] = 0.6f; p[SL_S1] = 0.8f; p[SL_R1] = 0.7f;
     p[SL_FTYPE] = choice_v(0, NFTYPE); p[SL_CUT] = 0.55f; p[SL_FENV] = 0.55f; break;
   case E_OBJ:

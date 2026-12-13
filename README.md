@@ -21,7 +21,7 @@ Twenty-six engines, any engine on any track:
 | Engine | What it is |
 |---|---|
 | DRUM | eight synthesized sounds per kit (kick, snare, rim, hat, clap, tom, perc, cymbal, fx), three models each, round robin, hat choke |
-| BASS | two wavetable oscillators, sub, drive, accent, glide |
+| BASS | a saw that turns square, a second saw, sub, drive, accent, glide |
 | WAVE | 24 wavetables, one you draw and four you build in LAB, two warps in a row per oscillator (ten modes each), unison up to 7 |
 | SAW7 | seven detuned saws, a second oscillator for intervals |
 | FM4 | four operators, eleven algorithms, feedback |
