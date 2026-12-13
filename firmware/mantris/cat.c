@@ -2,6 +2,30 @@
 #include "mantris.h"
 #include "viz.h"
 
+/* ---- line_fast: see mantris.h --------------------------------------------------------------------------------------- */
+static int LW_ = VIBE_SCREEN_W, LH_ = VIBE_SCREEN_H;
+void line_area(int w, int h) { LW_ = w; LH_ = h; }
+void line_fast(float x0, float y0, float x1, float y1, float wd, uint32_t c)
+{
+  if (!(x0 == x0 && y0 == y0 && x1 == x1 && y1 == y1 && wd == wd) || wd <= 0) return;
+  float m = wd + 2.0f, xa = -m, ya = -m, xb = (float)LW_ + m, yb = (float)LH_ + m;
+  float dx = x1 - x0, dy = y1 - y0, t0 = 0, t1 = 1;          /* Liang-Barsky: the part inside the picture */
+  float P[4] = { -dx, dx, -dy, dy }, Q[4] = { x0 - xa, xb - x0, y0 - ya, yb - y0 };
+  for (int k = 0; k < 4; k++) {
+    if (P[k] == 0) { if (Q[k] < 0) return; continue; }
+    float r = Q[k] / P[k];
+    if (P[k] < 0) { if (r > t1) return; if (r > t0) t0 = r; } else { if (r < t0) return; if (r < t1) t1 = r; }
+  }
+  float ax = x0 + dx * t0, ay = y0 + dy * t0, bx = x0 + dx * t1, by = y0 + dy * t1;
+  float len = vd_sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+  float piece = 12.0f + wd * 2.0f;
+  int n = len > piece ? (int)(len / piece) + 1 : 1; if (n > 400) n = 400;
+  for (int k = 0; k < n; k++) {
+    float u0 = (float)k / (float)n, u1 = (float)(k + 1) / (float)n;
+    (vg_line)(ax + (bx - ax) * u0, ay + (by - ay) * u0, ax + (bx - ax) * u1, ay + (by - ay) * u1, wd, c);
+  }
+}
+
 #define FUR 0x9A98A6
 #define FUR_D 0x6E6C7A
 #define FUR_L 0xC4C2CE

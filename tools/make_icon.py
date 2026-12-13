@@ -129,81 +129,47 @@ for x in (86, 98):
 for x in (86, 98):
     paint(ImageChops.multiply(poly([(x - 2, 150), (x + 2, 150), (x, 142)]), inner), 'white')
 
-# --- mantis, flying out of the mouth up and to the right
-ux, uy = math.cos(-0.72), math.sin(-0.72)      # body axis
-vx, vy = -uy, ux                                # perpendicular (points down-right)
-
-
-def P(base, a, b):
-    return (base[0] + ux * a + vx * b, base[1] + uy * a + vy * b)
-
-
-tail = (93, 134)
-waist = P(tail, 38, 0)
-neck = P(waist, 44, 0)
-# back legs (two pairs), drawn first so the body sits on top
-legs = [
-    [P(waist, -2, 3), P(waist, 6, 18), P(waist, -6, 32)],
-    [P(waist, -10, 4), P(waist, -12, 20), P(waist, -26, 30)],
-    [P(waist, -2, -3), P(waist, 4, -9), P(waist, 0, -13)],
-    [P(waist, -10, -4), P(waist, -6, -16), P(waist, -16, -22)],
-]
-for lg in legs:
+# --- mantis, sitting next to the cat on the right, side view, facing it
+G = 166                                          # the ground it stands on
+waist, neck, tail = (176, 132), (166, 98), (196, 146)
+hl = [[(176, 133), (186, 148), (194, G)], [(173, 133), (171, 150), (167, G)],      # the walking legs, behind the body
+      [(170, 128), (160, 144), (157, G)], [(179, 134), (190, 150), (199, G)]]
+for lg in hl:
     paint(line(lg, 2), 'm2', outline='ink')
-    paint(line([lg[-1], P(lg[-1], -3, 0)], 1), 'm3')
-# wings, half open, translucent
-wings = union(poly([waist, P(waist, -30, 12), P(waist, -40, 6), P(waist, -10, 2)]),
-              poly([waist, P(waist, -30, -12), P(waist, -40, -6), P(waist, -10, -2)]))
-paint(wings, 'wing', outline='m3', dither='m1')
-# abdomen: segmented, tapering into the mouth
+    paint(line([lg[-1], (lg[-1][0] - 2, lg[-1][1])], 1), 'm3')
+# abdomen: segmented, sloping back and down
 abd = mask(); da = ImageDraw.Draw(abd)
-for i in range(9):
-    t = i / 8
-    c = P(tail, 38 * t, 0); r = 3 + 3.5 * math.sin(math.pi * (0.25 + 0.6 * t))
+for k in range(10):
+    t = k / 9
+    c = (waist[0] + (tail[0] - waist[0]) * t, waist[1] + (tail[1] - waist[1]) * t); r = 3 + 3.5 * math.sin(math.pi * (0.2 + 0.65 * t))
     da.ellipse([c[0] - r, c[1] - r, c[0] + r, c[1] + r], fill=255)
 paint(abd, 'm1', outline='ink')
-for i in range(1, 7):
-    c = P(tail, 38 * i / 7, 0)
-    paint(line([P(c, 0, -5), P(c, 0, 5)], 1), 'm2')
-paint(ImageChops.multiply(line([P(tail, 4, -2), P(waist, -2, -3)], 1), abd), 'm0')
-# long thorax
+for k in range(1, 8):
+    t = k / 8; c = (waist[0] + (tail[0] - waist[0]) * t, waist[1] + (tail[1] - waist[1]) * t)
+    paint(ImageChops.multiply(line([(c[0] + 3, c[1] - 5), (c[0] - 3, c[1] + 5)], 1), abd), 'm2')
+# wings folded along the back
+paint(poly([(175, 127), (198, 139), (196, 143), (174, 132)]), 'wing', outline='m3', dither='m1')
+# the long thorax, raised
 paint(line([waist, neck], 5), 'm1', outline='ink')
-paint(line([P(waist, 2, -1), P(neck, -2, -1)], 1), 'm0')
-# head: wide triangle with bulging eyes
-hb = P(neck, 3, 0)
-e1, e2 = P(neck, 12, -8), P(neck, 12, 8)
-paint(poly([hb, e1, P(neck, 16, 0), e2]), 'm1', outline='ink')
-for e in (e1, e2):
+paint(line([(waist[0] - 1, waist[1] - 2), (neck[0] + 1, neck[1] + 2)], 1), 'm0')
+# head: a triangle looking at the cat, two big eyes
+paint(poly([(170, 96), (162, 86), (155, 95), (163, 102)]), 'm1', outline='ink')
+for e in ((161, 88), (168, 92)):
     paint(ell(e[0] - 3, e[1] - 3, e[0] + 3, e[1] + 3), 'eye', outline='ink')
-    px[round(e[0]) - 1, round(e[1]) - 1] = PAL['white']
-paint(poly([P(neck, 16, -2), P(neck, 20, 0), P(neck, 16, 2)]), 'm2')   # mandibles
-# antennae
-for s in (-1, 1):
-    a0 = P(neck, 14, s * 4)
-    paint(line([a0, P(neck, 30, s * 9), P(neck, 44, s * 6)], 1), 'm0')
-# raptorial forelegs, folded with spikes (the classic mantis pose)
-for s, k in ((1, 0), (-1, 1)):
-    sh = P(neck, -6, s * 2)
-    knee = P(neck, 6, s * 13)
-    claw = P(neck, -4 - k * 2, s * 18)
+    px[e[0] - 1, e[1] - 1] = PAL['white']
+paint(poly([(156, 96), (152, 98), (156, 99)]), 'm2')                  # mandibles
+for a in (((161, 85), (156, 70), (150, 62)), ((165, 86), (166, 70), (172, 60))):   # antennae
+    paint(line(list(a), 1), 'm0')
+# raptorial forelegs folded under the head, praying, with spikes
+for k, dx in ((0, 0), (1, 3)):
+    sh = (166 + dx, 104); knee = (156 + dx, 116 + k); claw = (160 + dx, 103 + k)
     paint(line([sh, knee], 3), 'm1', outline='ink')
     paint(line([knee, claw], 2), 'm1', outline='ink')
-    for t in (0.35, 0.6, 0.85):
+    for t in (0.35, 0.65):
         b = (sh[0] + (knee[0] - sh[0]) * t, sh[1] + (knee[1] - sh[1]) * t)
-        paint(line([b, P(b, -2, s * 3)], 1), 'm3')
-    paint(line([claw, P(claw, 3, s * 2)], 1), 'm3')
-
-
-# --- spit and speed lines
-for a, d in [(0.2, 10), (-0.4, 14), (0.6, 18), (-1.0, 22), (0.0, 26)]:
-    c = P(tail, d, a * 14)
-    px[round(c[0]), round(c[1])] = PAL['cyan']
-for x, y in [(118, 140), (124, 146), (128, 136), (112, 152), (134, 150)]:
-    for dx, dy in [(0, 0), (1, 0), (0, 1), (1, 1)]: px[x + dx, y + dy] = PAL['cyan']
-    px[x, y] = PAL['white']
-for off in (-14, 14, 0):
-    a = P(neck, -30, off + 20); b = P(a, -14, 0)
-    paint(line([a, b], 1), 'cyan2')
+        paint(line([b, (b[0] + 2, b[1] + 2)], 1), 'm3')
+# its shadow on the ground
+paint(ell(150, G - 1, 204, G + 3), 'night2', dither='night')
 
 # --- pixel font
 F = {

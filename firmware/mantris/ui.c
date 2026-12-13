@@ -1831,6 +1831,7 @@ static void draw_lab(void)
 void vibe_on_draw(uint16_t *fb)
 {
   UI.frame++;
+  line_area(VIBE_SCREEN_W, VIBE_SCREEN_H);
   if (WAVE_DIRTY && UI.frame % 3 == 0) wave_rebuild();
   lab_step();
   io_draw();

@@ -337,8 +337,10 @@ static void drawview(void)
 
 void vibe_on_stage(uint16_t *fb, int w, int h)
 {
-  (void)fb; (void)w; (void)h;
+  (void)fb;
+  line_area(w, h);
   viz_run();
   history();
   if (sview == SV_CANVAS) canvas(); else if (sview == SV_DRAW) drawview(); else vision(sview == SV_VISION);
+  line_area(VIBE_SCREEN_W, VIBE_SCREEN_H);
 }

@@ -6,6 +6,11 @@
 #include "vibe.h"
 #include "vibe_dsp.h"
 #include "vibe_gfx.h"
+/* lines: the SDK's vg_line walks the whole box around a line, so a long diagonal costs the whole screen.
+   Every line here goes through line_fast (cat.c): cut to the picture, then drawn in short pieces */
+void line_fast(float x0, float y0, float x1, float y1, float wd, uint32_t c);
+void line_area(int w, int h);                              /* the size of what is drawn now */
+#define vg_line(x0, y0, x1, y1, wd, c) line_fast(x0, y0, x1, y1, wd, c)
 
 #define NT 8          /* tracks */
 #define NCLIP 8       /* clips per track = scenes */
