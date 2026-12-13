@@ -601,8 +601,8 @@ static void insert_run(int t, int k, float *L, float *R, int n)
     static const float LN[4] = { 0.125f, 0.25f, 0.5f, 1.0f };      /* bars */
     int on = p[0] > 0.5f; float len = LN[(int)(p[1] * 3.0f + 0.5f)] * 4.0f * 60.0f / (SEQ.bpm > 20 ? SEQ.bpm : 120.0f) * SR;
     if (len > (float)(CBN - 64)) len = (float)(CBN - 64);
-    static const float SP[5] = { -1.0f, 0.5f, 1.0f, 1.0f, 2.0f };
-    float sp = SP[(int)(p[2] * 4.0f + 0.5f)], mix = p[3];
+    static const float SP[4] = { -1.0f, 0.5f, 1.0f, 2.0f };         /* songs saved with five steps land on the same speeds */
+    float sp = SP[(int)(p[2] * 3.0f + 0.5f)], mix = p[3];
     float *bl = CATL[t], *br = CATR[t]; int *cw = &CATW[t];
     if (on && !z->active) { z->active = 1; z->anchor = *cw; z->gage[0] = 0; }
     if (!on) z->active = 0;

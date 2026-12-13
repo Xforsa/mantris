@@ -363,8 +363,8 @@ static const bank *cur_bank(int *name_ok)
       if (fs->type == FX_VOWEL) { static const char *const VW[5] = { "STILL", "4 BARS", "2 BARS", "1 BAR", "1/2 BAR" }; DRB.c[1].fmt = F_CH; DRB.c[1].n = 5; DRB.c[1].ch = VW; }
       if (fs->type == FX_TREMOLO) { static const char *const TR2[6] = { "1 BAR", "1/2", "1/4", "1/8", "1/8 T", "1/16" }; DRB.c[0].fmt = F_CH; DRB.c[0].n = 6; DRB.c[0].ch = TR2; }
       if (fs->type == FX_AMP) { DRB.c[1].fmt = F_BIP; DRB.c[2].fmt = F_BIP; }
-      if (fs->type == FX_CATCH) { static const char *const CO[2] = { "LISTEN", "LOOP" }, *const CL[4] = { "1/8", "1/4", "1/2", "1 BAR" }, *const CS[5] = { "REVERSE", "HALF", "NORMAL", "NORMAL", "DOUBLE" };
-        DRB.c[0].fmt = F_CH; DRB.c[0].n = 2; DRB.c[0].ch = CO; DRB.c[1].fmt = F_CH; DRB.c[1].n = 4; DRB.c[1].ch = CL; DRB.c[2].fmt = F_CH; DRB.c[2].n = 5; DRB.c[2].ch = CS; }
+      if (fs->type == FX_CATCH) { static const char *const CO[2] = { "LISTEN", "LOOP" }, *const CL[4] = { "1/8", "1/4", "1/2", "1 BAR" }, *const CS[4] = { "REVERSE", "HALF", "NORMAL", "DOUBLE" };
+        DRB.c[0].fmt = F_CH; DRB.c[0].n = 2; DRB.c[0].ch = CO; DRB.c[1].fmt = F_CH; DRB.c[1].n = 4; DRB.c[1].ch = CL; DRB.c[2].fmt = F_CH; DRB.c[2].n = 4; DRB.c[2].ch = CS; }
       if (fs->type == FX_MOTION) { static const char *const MR[9] = { "STILL", "1/16", "1/8", "1/4", "1/2", "1 BAR", "2 BARS", "4 BARS", "FOLLOW" }; DRB.c[2].fmt = F_CH; DRB.c[2].n = 9; DRB.c[2].ch = MR; }
       return &DRB;
     }
