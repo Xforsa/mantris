@@ -42,3 +42,15 @@ P
   echo "site/media/$name.m4a"
   k=$((k+1))
 done < build/demos/names
+# the waveform the site's player draws: 300 bars per demo, one character each, and the length
+python3 - <<'P'
+import wave, struct, json
+names = open('build/demos/names').read().split(); out = {}
+for k, name in enumerate(names):
+    w = wave.open('build/demos/cut%d.wav' % k); n = w.getnframes(); sr = w.getframerate()
+    d = struct.unpack('<%dh' % (n * 2), w.readframes(n)); m = [abs(x) for x in d[::2]]
+    bins = [max(m[i * len(m) // 300:(i + 1) * len(m) // 300] or [0]) for i in range(300)]; top = max(bins) or 1
+    out[name] = {'d': round(n / sr, 1), 'p': ''.join(chr(48 + round(60 * b / top)) for b in bins)}
+json.dump(out, open('site/media/peaks.json', 'w'), separators=(',', ':'))
+print('site/media/peaks.json')
+P
