@@ -269,7 +269,7 @@ static void a_swarm(void)
   if (!bd_init) { for (int i = 0; i < NB; i++) { BD[i].x = rndf() * CW; BD[i].y = rndf() * CH; BD[i].vx = rndf() - 0.5f; BD[i].vy = rndf() - 0.5f; BD[i].t = i % NT; } bd_init = 1; }
   int frozen = (SIG.trick >> TR_FREEZE & 1) || (SIG.trick >> TR_FREEZE_ALL & 1);
   int gate = (SIG.trick >> TR_GATE1 & 15) != 0;
-  fade(frozen ? 0.97f : 0.75f);
+  fade(frozen ? 0.97f : 0.86f);
   for (int i = 0; i < NB; i++) {
     boid *b = &BD[i];
     if (frozen) continue;
@@ -284,12 +284,15 @@ static void a_swarm(void)
     if (n) { b->vx += (cx / (float)n - b->x) * 0.004f + (ax / (float)n - b->vx) * 0.05f; b->vy += (cy / (float)n - b->y) * 0.004f + (ay / (float)n - b->vy) * 0.05f; }
     b->vx += sx * 0.05f; b->vy += sy * 0.05f;
     /* each flock is pulled to its own place, which circles */
-    float hx = CW * 0.5f + fcos((float)b->t / 8.0f + SIG.t * 0.02f) * 70.0f, hy = CH * 0.5f + fsin((float)b->t / 8.0f + SIG.t * 0.02f) * 40.0f;
-    b->vx += (hx - b->x) * 0.0008f; b->vy += (hy - b->y) * 0.0008f;
+    float ha = (float)b->t * 0.785f + SIG.t * (0.15f + SIG.bass * 0.3f), hr = 0.55f + SIG.bass * 0.5f + SIG.env[b->t] * 0.3f;
+    float hx = CW * 0.5f + fcos(ha) * 70.0f * hr, hy = CH * 0.5f + fsin(ha) * 40.0f * hr;
+    b->vx += (hx - b->x) * 0.002f; b->vy += (hy - b->y) * 0.002f;
+    if (SIG.kick > 0.6f) { float dx = b->x - CW * 0.5f, dy = b->y - CH * 0.5f, d = vd_sqrt(dx * dx + dy * dy) + 1.0f; b->vx += dx / d * SIG.kick * 0.8f; b->vy += dy / d * SIG.kick * 0.8f; }   /* the kick blows them out */
     if (SIG.hit[b->t] > 0.95f) { b->vx += (rndf() - 0.5f) * 3.0f; b->vy += (rndf() - 0.5f) * 3.0f; }
     if (gate && SIG.kick > 0.9f) { b->vx *= -1.5f; b->vy *= 1.5f; }
-    float sp = vd_sqrt(b->vx * b->vx + b->vy * b->vy) + 1e-6f, mx = 0.6f + SIG.env[b->t] * 3.0f;
+    float sp = vd_sqrt(b->vx * b->vx + b->vy * b->vy) + 1e-6f, mx = 1.0f + SIG.env[b->t] * 3.5f + SIG.kick * 2.0f;
     if (sp > mx) { b->vx *= mx / sp; b->vy *= mx / sp; }
+    if (sp < 0.7f) { b->vx *= 0.7f / sp; b->vy *= 0.7f / sp; }
     b->x += b->vx; b->y += b->vy;
     if (b->x < 0) b->x += CW; if (b->x >= CW) b->x -= CW; if (b->y < 0) b->y += CH; if (b->y >= CH) b->y -= CH;
   }
@@ -297,7 +300,7 @@ static void a_swarm(void)
     boid *b = &BD[i]; float r, g, bl; pal((float)b->t / 8.0f, &r, &g, &bl);
     float l = 0.5f + SIG.env[b->t] + SIG.hit[b->t];
     if (frozen) { for (int k = -2; k <= 2; k++) { splat(b->x + (float)k, b->y, 0.5f, 0.7f, 1.0f); splat(b->x, b->y + (float)k, 0.5f, 0.7f, 1.0f); } }
-    else { splat(b->x, b->y, r * l, g * l, bl * l); splat(b->x - b->vx * 2, b->y - b->vy * 2, r * l * 0.4f, g * l * 0.4f, bl * l * 0.4f); }
+    else for (int k = 0; k < 4; k++) { float f = 1.0f - (float)k * 0.22f; splat(b->x - b->vx * (float)k, b->y - b->vy * (float)k, r * l * f, g * l * f, bl * l * f); }
   }
 }
 
@@ -440,11 +443,11 @@ typedef struct { float x0, y0, x1, y1, life; int t; } seg;
 static seg VS[NSEG]; static int vs_n, vs_w; static float tipx[NT], tipy[NT], tipa[NT]; static int tip_init;
 static void a_vine(void)
 {
-  fade(0.5f);
+  fade(0.6f);
   if (!tip_init) { for (int t = 0; t < NT; t++) { tipx[t] = 20.0f + (float)t * 28.0f; tipy[t] = CH - 2; tipa[t] = 0.25f; } tip_init = 1; }
-  for (int t = 0; t < NT; t++) if (SIG.hit[t] > 0.95f || (SIG.env[t] > 0.15f && rndf() < SIG.env[t] * 0.25f)) {
+  for (int t = 0; t < NT; t++) if (SIG.hit[t] > 0.95f || (SIG.env[t] > 0.08f && rndf() < 0.2f + SIG.env[t] * 0.6f)) {
     int branch = (SIG.note[t] + SIG.nhits) % 4 == 0;
-    float len = 2.5f + SIG.env[t] * 5.0f;
+    float len = 3.0f + SIG.env[t] * 6.0f + SIG.hit[t] * 3.0f;
     tipa[t] += ((float)(SIG.note[t] % 7) - 3.0f) * 0.015f + (rndf() - 0.5f) * 0.12f + (0.25f - tipa[t]) * 0.15f; tipa[t] = clampf(tipa[t], 0.05f, 0.45f);
     float nx = tipx[t] + fcos(tipa[t]) * len, ny = tipy[t] - fsin(tipa[t]) * len;
     seg *s = &VS[vs_w]; s->x0 = tipx[t]; s->y0 = tipy[t]; s->x1 = nx; s->y1 = ny; s->life = 1; s->t = t; vs_w = (vs_w + 1) % NSEG; if (vs_n < NSEG) vs_n++;
@@ -455,10 +458,11 @@ static void a_vine(void)
   for (int i = 0; i < vs_n; i++) {
     seg *s = &VS[i]; float r, g, b; pal((float)s->t / 8.0f + 0.1f, &r, &g, &b);
     float l = s->life * (0.5f + SIG.env[s->t] * 1.5f);
-    float sw0 = fsin(SIG.t * 0.4f + s->y0 * 0.02f) * (CH - s->y0) * (0.03f + SIG.bass * 0.08f), sw1 = fsin(SIG.t * 0.4f + s->y1 * 0.02f) * (CH - s->y1) * (0.03f + SIG.bass * 0.08f);
+    float sw0 = fsin(SIG.t * 1.1f + s->y0 * 0.03f) * (CH - s->y0) * (0.05f + SIG.bass * 0.14f), sw1 = fsin(SIG.t * 1.1f + s->y1 * 0.03f) * (CH - s->y1) * (0.05f + SIG.bass * 0.14f);
     cline(s->x0 + sw0, s->y0, s->x1 + sw1, s->y1, r * l * 0.8f, g * l * 0.8f, b * l * 0.8f);
     cline(s->x0 + sw0 + 1, s->y0, s->x1 + sw1 + 1, s->y1, r * l * 0.4f, g * l * 0.4f, b * l * 0.4f);
-    if (s->life > 0.98f) for (int k = 0; k < 12; k++) splat(s->x1 + sw1 + (rndf() - 0.5f) * 7, s->y1 + (rndf() - 0.5f) * 7, r, g, b);
+    if (s->life > 0.98f) for (int k = 0; k < 16; k++) splat(s->x1 + sw1 + (rndf() - 0.5f) * 9, s->y1 + (rndf() - 0.5f) * 9, r, g, b);
+    if (SIG.hit[s->t] > 0.9f && (i & 7) == 0) { float a = rndf() * 6.283f; splat(s->x1 + sw1 + fcos(a) * 5, s->y1 + fsin(a) * 5, r * 1.5f, g * 1.5f, b * 1.5f); }   /* the track's hit lights its vine */
     s->life *= 0.998f;
   }
 }
