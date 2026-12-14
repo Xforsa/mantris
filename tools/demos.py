@@ -412,7 +412,9 @@ d.tricks(0, BUILD2, 'B' + '.' * 127)
 d.tricks(0, BREAK, '.' * 112 + 'RRRRRRRR' + '....' + 'FFFF')
 d.tricks(0, DROP2, '.' * 28 + '1111' + '.' * 28 + 'LLLL' + '.' * 28 + 'SSSS' + '.' * 24 + 'UUUUUUUU')
 d.tricks(0, TWIST, '.' * 56 + 'TTTTTTTT' + '.' * 56 + 'DDDDDDDD')
-d.fxd(1, 1, 'FX_COMP'); d.fxd(5, 0, 'FX_MOTION'); d.fxd(7, 0, 'FX_TRANSIENT'); d.fxd(3, 0, 'FX_VOWEL'); d.fxd(6, 0, 'FX_FLANGER')
+d.fxd(1, 1, 'FX_COMP')                                    # the rolling bass held tight
+d.fx(5, 0, 'FX_MOTION', 0.60, 0.30, 0.40, 0.0)           # the pad's filter breathes
+d.fxd(7, 0, 'FX_TRANSIENT')                               # tablas with more snap
 d.conds(7, DROP, 6, 'C_ALWAYS', 'C_1_2', 'C_ALWAYS', 'C_2_2', 'C_1_4', 'C_ALWAYS', 'C_3_4')
 d.row(7, GROOVE, 6, dir='PING')
 d.steps_mod(0, DROP, 4, every=2, start=1, off=6)          # every other clap a hair late
@@ -495,7 +497,8 @@ d.drum(0, OUTRO, 7, 'X' + '.' * 63)
 d.tricks(0, CHORUS, '.' * 124 + 'SSSS')
 d.tricks(0, BRK, '.' * 120 + 'RRRRRRRR')
 d.tricks(0, CHORUS2, '.' * 120 + 'PPPPPPPP')
-d.fxd(1, 0, 'FX_PUSH'); d.fxd(3, 1, 'FX_WIDE'); d.fxd(3, 2, 'FX_PUMP'); d.fxd(6, 0, 'FX_TREMOLO'); d.fxd(7, 0, 'FX_SPACE')
+d.fxd(3, 1, 'FX_WIDE')                                    # the pad around the listener
+d.fx(7, 0, 'FX_SPACE', 0.60, 0.50, 0.25, 0.20)            # the string machine far back
 for c in (CHORUS, CHORUS2): d.row(0, c, 2, group=1); d.row(0, c, 3, group=1)      # the open hat cuts the closed one
 d.row(0, CHORUS2, 6, dir='BACK')
 d.gates(1, 3, 5, 7)
@@ -553,7 +556,6 @@ d.tricks(0, BUILD2, 'B' + '.' * 127)
 d.tricks(0, BREAK, '.' * 112 + 'RRRRRRRRFFFFFFFF')
 d.tricks(0, DROP2, '.' * 28 + 'SSSS' + '.' * 28 + 'LLLL' + '.' * 28 + 'TTTTTTTT' + '.' * 20 + 'UUUUSSSS')
 d.tricks(0, TWIST, '.' * 24 + 'SSSSSSSS' + '.' * 24 + 'RRRRRRRR' + '.' * 24 + 'DDDDDDDD' + '.' * 24 + 'PPPPPPPP')
-d.fxd(2, 1, 'FX_SHIFT'); d.fxd(4, 0, 'FX_GRIND'); d.fxd(7, 0, 'FX_CRUSH'); d.fxd(6, 1, 'FX_CATCH'); d.fxd(3, 0, 'FX_RESONATE')
 d.row(0, DROP2, 2, rate='32')                              # hats in thirty-seconds
 d.row(7, TWIST, 2, rate='16T')
 d.row(7, DROP, 6, dir='WALK')
@@ -635,7 +637,7 @@ d.tricks(0, BUILD2, 'B' + '.' * 127)
 d.tricks(0, BREAK, '.' * 112 + 'RRRRRRRR' + '....' + 'FFFF')
 d.tricks(0, DROP2, '.' * 28 + 'SSSS' + '.' * 28 + 'LLLL' + '.' * 28 + 'DDDD' + '.' * 24 + 'UUUUUUUU')
 d.tricks(0, TWIST, '.' * 56 + 'TTTTTTTT' + '.' * 56 + 'PPPPPPPP')
-d.fxd(3, 0, 'FX_LOSSY'); d.fxd(5, 0, 'FX_COSMOS'); d.fxd(6, 0, 'FX_FREEZE'); d.fxd(1, 1, 'FX_EQ')
+d.fx(1, 1, 'FX_EQ', 0.62, 0.42, 0.50, 0.50)              # more weight under the growl
 d.conds(7, DROP, 6, 'C_1_3', 'C_ALWAYS', 'C_2_3', 'C_3_3')
 d.row(7, GROOVE, 6, dir='RAND')
 d.row(7, TWIST, 5, rate='2')
@@ -696,7 +698,6 @@ d.mel(6, 5, 72, d.bar('4-----2-0---', '2-----......', '4-----5-7---', '5-----4-2
 d.mel(6, 3, 72, d.bar('............', '............', '............', '............',
                       '4-----2-0---', '2-----......', '4---5-7-----', '5-----------'))
 d.tricks(0, 4, '.' * 84 + 'FFFFFFFFFFFF')
-d.fxd(3, 0, 'FX_GRAINS'); d.fxd(5, 0, 'FX_TWIST'); d.fxd(7, 0, 'FX_GATE')
 d.steps_mod(7, 5, 4, chance=50, every=3)
 d.conds(7, 5, 4, 'C_ALWAYS', 'C_PREV', 'C_NOPREV')
 d.gates(0, 5, 10, 15)
