@@ -249,6 +249,8 @@ static void direct(void)
 }
 
 void show_wheel(int d) { show_auto = 0; cut_geo((geo + (d > 0 ? 1 : NGEO - 1)) % NGEO); }
+const char *show_geo_name(void) { return show_auto ? "AUTO" : GEO_NAMES[geo]; }
+void show_auto_on(void) { show_auto = 1; say("AUTO"); }
 void show_click(void) { if (!show_auto) { show_auto = 1; say("AUTO"); } else { look = (look + 1) % NLOOK; } }
 void show_title(char *b, int n)
 {

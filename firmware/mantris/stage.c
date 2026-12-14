@@ -3,7 +3,7 @@
            a lane by touching it (left to right: up the scale, top to bottom: loud to soft), drag to glide through notes.
    PERFORM: the visual, with a side panel: clips (click to launch), four macros (drag), the trick pads (hold).
    SHOW: the visual alone, for a projector.
-   The title bar switches views; the wheel picks the picture, SHIFT + wheel the colours. MIT License. */
+   The title bar switches views. The visual and its colours: tap the arrows on PERFORM and SHOW (or the wheel, SHIFT + wheel). MIT License. */
 #include "mantris.h"
 #include "synth.h"
 #include "ui.h"
@@ -101,6 +101,11 @@ static void panel_touch(int x, int y, int down)
     return;
   }
   if (y >= 210 && y < 290) { int m = (x - PX - 8) / 76; if (m >= 0 && m < 4) { t_mac = m; t_my = (float)y; } return; }
+  if (y >= 312 && y < 358) {                          /* the visual: arrows round it, the middle changes the colours */
+    if (x < PX + 70) { viz_auto = 0; viz_mode = (viz_mode + NVIZ - 1) % NVIZ; }
+    else if (x > SW - 70) { viz_auto = 0; viz_mode = (viz_mode + 1) % NVIZ; }
+    else viz_pal = (viz_pal + 1) % NPAL;
+    return; }
   if (y >= 372 && y < 372 + 4 * 34) { int c = (x - PX - 8) / 74, r = (y - 372) / 34; if (c >= 0 && c < 4) { t_trick = r * 4 + c; ui_trick(t_trick, 1); } return; }
 }
 /* DRAW: the wave table (32 points) on the left, the two LFO shapes (16 points) of the track on the right */
@@ -181,7 +186,9 @@ void stage_event(const vibe_event *e)
   if (sview == SV_CANVAS) lane_touch(x, y, down);
   else if (sview == SV_VISION && (x >= PX || down != 1)) panel_touch(x, y, down);
   else if (sview == SV_DRAW) draw_touch(x, y, down);
-  else if (sview == SV_PICTURE && down == 1) show_click();
+  else if (sview == SV_PICTURE && down == 1) {
+    if (y >= SH - 40) { int k = (x - 12) / 236; if (k == 0) show_wheel(x < 124 ? -1 : 1); else if (k == 1) show_click(); else if (k == 2) viz_pal = (viz_pal + 1) % NPAL; else show_auto_on(); }
+    else show_click(); }
 }
 
 /* ---- drawing ------------------------------------------------------------------------------------------------------ */
@@ -263,7 +270,14 @@ static void arc(float cx, float cy, float r, float v, uint32_t c)
 }
 static void vision(int panel)
 {
-  if (!panel) { show_draw(STAGE, SW, SH); vg_rect_a(0, 0, SW, 46, 0x000000, 0.45f); title(); return; }
+  if (!panel) { show_draw(STAGE, SW, SH); vg_rect_a(0, 0, SW, 46, 0x000000, 0.45f); title();
+    vg_rect_a(0, SH - 40, SW, 40, 0x000000, 0.5f);                    /* the show's own buttons, along the bottom */
+    static const char *const SB[4] = { "<  SHAPE  >", "LOOK", "COLOURS", "AUTO" };
+    for (int k = 0; k < 4; k++) { int x = 12 + k * 236; vg_rect(x, SH - 34, 224, 28, 0x1E1A28);
+      char t[32]; int i = 0; const char *s = k == 0 ? show_geo_name() : k == 2 ? PAL_NAMES[viz_pal] : SB[k];
+      if (k == 0) { t[i++] = '<'; t[i++] = ' '; t[i++] = ' '; } while (*s && i < 26) t[i++] = *s++; if (k == 0) { t[i++] = ' '; t[i++] = ' '; t[i++] = '>'; } t[i] = 0;
+      vg_text(t, x + 112, SH - 28, VG_SMALL, 0xE8E0F0, 1); }
+    return; }
   viz_blit(STAGE, SW, 0, 0, PX, SH - 40, 1.0f, 0x000000);
   vg_rect(PX, 0, SW - PX, SH, 0x0E0C14); vg_rect(PX, 0, 1, SH, 0x2A2436);
   vg_rect(0, SH - 40, PX, 40, 0x0B0A10);
@@ -290,7 +304,9 @@ static void vision(int panel)
   char b[48]; int bi = 0; uint32_t tr_ = REQ.trick;
   for (int k = 0; k < TR_COUNT && bi < 30; k++) if (tr_ >> k & 1) { const char *s = trk_short(k); while (*s && bi < 44) b[bi++] = *s++; b[bi++] = ' '; }
   if (!bi) { const char *s = VZ.build_on ? "BUILD" : VZ.playing ? VIZ_NAMES[viz_mode] : "STOPPED"; while (*s) b[bi++] = *s++; }
-  b[bi] = 0; vg_text(b, PX + 22, 320, VG_BIG, 0xE8E0F0, 0);
+  b[bi] = 0; vg_text(b, PX + 154, 314, VG_BIG, 0xE8E0F0, 1);
+  vg_text("<", PX + 26, 318, VG_BIG, 0x38E8FF, 1); vg_text(">", SW - 26, 318, VG_BIG, 0x38E8FF, 1);
+  { char p[24] = "TAP: COLOURS "; int i = 13; for (const char *s = PAL_NAMES[viz_pal]; *s; s++) p[i++] = *s; p[i] = 0; vg_text(p, PX + 154, 343, VG_SMALL, 0x6AB0C0, 1); }
   vg_text("PADS", PX + 12, 362, VG_SMALL, 0x6A6080, 0);
   static const uint32_t PC[4] = { 0x38E8FF, 0xFF2E88, 0xB8FF3C, 0xFFB020 };
   for (int k = 0; k < 16; k++) { int x = PX + 10 + (k % 4) * 74, y = 376 + (k / 4) * 34; int on = (tr_ >> k & 1) != 0; uint32_t c = PC[k / 4];

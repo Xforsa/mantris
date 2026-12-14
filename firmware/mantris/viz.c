@@ -133,13 +133,14 @@ static void a_warp(int mirror)
   for (int y = 0; y < CH; y++) for (int x = 0; x < CW; x++) { CR[y][x] = T2R[y][x]; CG[y][x] = T2G[y][x]; CB[y][x] = T2B[y][x]; }
   /* the spectrum as a ring, every band a spoke */
   int sym = mirror ? 1 : 2;
+  int MN = 3 + (SIG.note[0] + SIG.note[3]) % 5; if (SIG.trick >> TR_TWIST_BREAK & 1) MN = 2;
   for (int b = 0; b < 32; b++) {
     float v = SIG.band[b]; if (v < 0.08f) continue;
     float r, g, bl; pal((float)b / 32.0f + SIG.t * 0.05f + SIG.centroid * 0.5f, &r, &g, &bl);
     for (int s = 0; s < sym; s++) {
-      float a = (float)b / 64.0f + (float)s * 0.5f + warp_rot * 0.1f;
-      float r0 = 6.0f + SIG.kick * 8.0f, r1 = r0 + v * 30.0f;
-      cline(cx + fcos(a) * r0 * 1.4f, cy + fsin(a) * r0, cx + fcos(a) * r1 * 1.4f, cy + fsin(a) * r1, r * v * 0.22f, g * v * 0.22f, bl * v * 0.22f);
+      float a = mirror ? (float)b / 32.0f / (float)MN + warp_rot * 0.02f : (float)b / 64.0f + (float)s * 0.5f + warp_rot * 0.1f;
+      float r0 = 6.0f + SIG.kick * 8.0f, r1 = r0 + v * (mirror ? 55.0f : 30.0f), k = mirror ? 0.16f : 0.22f;
+      cline(cx + fcos(a) * r0 * 1.4f, cy + fsin(a) * r0, cx + fcos(a) * r1 * 1.4f, cy + fsin(a) * r1, r * v * k, g * v * k, bl * v * k);
     }
   }
   /* sparks from the top */
@@ -147,7 +148,7 @@ static void a_warp(int mirror)
   for (int i = 0; i < ns; i++) { float a = rndf(), d = 10.0f + rndf() * 40.0f; float r, g, b; pal(rndf(), &r, &g, &b); splat(cx + fcos(a) * d * 1.6f, cy + fsin(a) * d, r, g, b); }
   for (int t = 0; t < NT; t++) if (SIG.hit[t] > 0.95f) { float r, g, b; pal((float)t / 8.0f, &r, &g, &b); float a = (float)SIG.note[t] / 24.0f; for (int k = 0; k < 12; k++) splat(cx + fcos(a + (float)k / 12.0f) * 20.0f, cy + fsin(a + (float)k / 12.0f) * 14.0f, r * 0.8f, g * 0.8f, b * 0.8f); }
   if (mirror) {                                       /* 6 MIRROR: folded into N wedges (N from the last note) */
-    int N = 3 + (SIG.note[0] + SIG.note[3]) % 5; if (SIG.trick >> TR_TWIST_BREAK & 1) N = 2;
+    int N = MN;
     float seg = 1.0f / (float)N;
     for (int y = 0; y < CH; y++) for (int x = 0; x < CW; x++) {
       float dx = ((float)x - cx) / 1.4f, dy = (float)y - cy;
@@ -163,7 +164,7 @@ static void a_warp(int mirror)
       if (sx < 0) sx = 0; if (sy < 0) sy = 0; if (sx >= CW) sx = CW - 1; if (sy >= CH) sy = CH - 1;
       T2R[y][x] = CR[sy][sx]; T2G[y][x] = CG[sy][sx]; T2B[y][x] = CB[sy][sx];
     }
-    for (int y = 0; y < CH; y++) for (int x = 0; x < CW; x++) { CR[y][x] = T2R[y][x] * 0.98f; CG[y][x] = T2G[y][x] * 0.98f; CB[y][x] = T2B[y][x] * 0.98f; }
+    for (int y = 0; y < CH; y++) for (int x = 0; x < CW; x++) { CR[y][x] = T2R[y][x] * 0.9f; CG[y][x] = T2G[y][x] * 0.9f; CB[y][x] = T2B[y][x] * 0.9f; }
   }
 }
 
@@ -171,15 +172,27 @@ static void a_warp(int mirror)
 static float RU[CH][CW], RV[CH][CW], RU2[CH][CW], RV2[CH][CW]; static int rd_init;
 static void a_skin(void)
 {
-  if (!rd_init) { for (int y = 0; y < CH; y++) for (int x = 0; x < CW; x++) { RU[y][x] = 1; RV[y][x] = 0; } rd_init = 1; }
-  for (int t = 0; t < NT; t++) if (SIG.hit[t] > 0.95f) {
-    int sx = 10 + (int)((float)((SIG.note[t] * 37 + t * 53) % 220)), sy = 8 + (SIG.note[t] * 13 + t * 29) % 118;
-    for (int y = -3; y <= 3; y++) for (int x = -3; x <= 3; x++) { int yy = sy + y, xx = sx + x; if (yy >= 0 && yy < CH && xx >= 0 && xx < CW) { RV[yy][xx] = 0.5f; RU[yy][xx] = 0.25f; } }
+  if (!rd_init) { for (int y = 0; y < CH; y++) for (int x = 0; x < CW; x++) { RU[y][x] = 1; RV[y][x] = 0; }
+    for (int k = 0; k < 40; k++) { int sx = (int)(rndf() * (CW - 8)) + 4, sy = (int)(rndf() * (CH - 8)) + 4; for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { RV[sy + y][sx + x] = 0.5f; RU[sy + y][sx + x] = 0.25f; } }
+    rd_init = 1; }
+  /* every sounding track paints where its point travels (its note sets the path), a hit paints a blot */
+  for (int t = 0; t < NT; t++) if (SIG.env[t] > 0.05f || SIG.hit[t] > 0.95f) {
+    float a = SIG.t * (0.05f + 0.01f * (float)t) + (float)SIG.note[t] / 24.0f + (float)t / 8.0f;
+    int sx = (int)(CW * 0.5f + fcos(a) * (30.0f + 60.0f * fsin(SIG.t * 0.03f + (float)t))), sy = (int)(CH * 0.5f + fsin(a * 1.7f) * 50.0f);
+    int rr = SIG.hit[t] > 0.95f ? 3 : 1;
+    for (int y = -rr; y <= rr; y++) for (int x = -rr; x <= rr; x++) { int yy = sy + y, xx = sx + x; if (yy >= 0 && yy < CH && xx >= 0 && xx < CW) { RV[yy][xx] = 0.5f; RU[yy][xx] = 0.25f; } }
   }
-  float f = 0.030f + SIG.mid * 0.025f, k = 0.057f + SIG.high * 0.006f;
+  if (SIG.kick > 0.95f) { float rad = 12.0f + rndf() * 40.0f; for (int k = 0; k < 64; k++) { float a = (float)k / 64.0f; int xx = (int)(CW * 0.5f + fcos(a) * rad * 1.6f), yy = (int)(CH * 0.5f + fsin(a) * rad);
+      if (yy >= 0 && yy < CH && xx >= 0 && xx < CW) { RV[yy][xx] = 0.6f; RU[yy][xx] = 0.2f; } } }
+  { static float drift; drift += 0.3f + SIG.bass * 1.5f;            /* the skin slides, faster with the bass */
+    while (drift >= 1) { drift -= 1; int dir = ((int)(SIG.t * 0.1f)) & 3;
+      for (int y = 0; y < CH; y++) { float u0, v0;
+        if (dir & 1) { u0 = RU[y][CW - 1]; v0 = RV[y][CW - 1]; for (int x = CW - 1; x > 0; x--) { RU[y][x] = RU[y][x - 1]; RV[y][x] = RV[y][x - 1]; } RU[y][0] = u0; RV[y][0] = v0; }
+        else { u0 = RU[y][0]; v0 = RV[y][0]; for (int x = 0; x < CW - 1; x++) { RU[y][x] = RU[y][x + 1]; RV[y][x] = RV[y][x + 1]; } RU[y][CW - 1] = u0; RV[y][CW - 1] = v0; } } } }
+  float f = 0.026f + SIG.mid * 0.010f, k = 0.059f + SIG.high * 0.004f;
   if (SIG.touch_t > 0.1f && (SIG.touch == VT_FILTER)) { f = 0.018f + SIG.touch_v * 0.04f; k = 0.050f + SIG.touch_v * 0.015f; }
   int frozen = (SIG.trick >> TR_FREEZE & 1) || (SIG.trick >> TR_FREEZE_ALL & 1);
-  int iters = frozen ? 0 : 4 + (int)(SIG.kick * 4.0f);
+  int iters = frozen ? 0 : 6 + (int)(SIG.kick * 6.0f);
   for (int it = 0; it < iters; it++) {
     for (int y = 0; y < CH; y++) { int ym = y ? y - 1 : CH - 1, yp = y < CH - 1 ? y + 1 : 0;
       for (int x = 0; x < CW; x++) { int xm = x ? x - 1 : CW - 1, xp = x < CW - 1 ? x + 1 : 0;
@@ -192,8 +205,10 @@ static void a_skin(void)
   }
   for (int y = 0; y < CH; y++) for (int x = 0; x < CW; x++) {
     float v = RV[y][x] * 3.0f; if (v > 1) v = 1;
+    int xp = x < CW - 1 ? x + 1 : x, yp = y < CH - 1 ? y + 1 : y;
+    float gr = absf(RV[y][xp] - RV[y][x]) + absf(RV[yp][x] - RV[y][x]);          /* the edges of the cells shine */
     float r, g, b; pal(v * 0.7f + SIG.centroid * 0.3f + SIG.t * 0.02f, &r, &g, &b);
-    float l = v * (0.6f + SIG.level * 0.6f);
+    float l = v * 0.35f + clampf(gr * 12.0f, 0, 1) * (0.5f + SIG.level * 0.8f + SIG.kick * 0.5f);
     CR[y][x] = r * l; CG[y][x] = g * l; CB[y][x] = b * l;
   }
 }
@@ -217,13 +232,14 @@ static void a_smoke(void)
   float dt = 1.0f;
   /* forces */
   float cx = FW * 0.5f, cy = FH * 0.5f;
-  if (SIG.kick > 0.9f) for (int y = 0; y < FH; y++) for (int x = 0; x < FW; x++) { float dx = (float)x - cx, dy = (float)y - cy, d = vd_sqrt(dx * dx + dy * dy) + 1; float s = 1.2f / d * (d < 14 ? 1 : 0); VXf[y][x] += dx * s; VYf[y][x] += dy * s; }
+  if (SIG.bass > 0.05f) for (int y = 2; y < FH - 2; y++) for (int x = 2; x < FW - 2; x++) { float dx = (float)x - cx, dy = (float)y - cy; VXf[y][x] += -dy * SIG.bass * 0.012f; VYf[y][x] += dx * SIG.bass * 0.012f; }
+  if (SIG.kick > 0.6f) for (int y = 0; y < FH; y++) for (int x = 0; x < FW; x++) { float dx = (float)x - cx, dy = (float)y - cy, d = vd_sqrt(dx * dx + dy * dy) + 1; float s = 1.2f / d * (d < 14 ? 1 : 0); VXf[y][x] += dx * s; VYf[y][x] += dy * s; }
   if (absf(SIG.touch_d) > 0.02f) for (int y = 8; y < FH - 8; y++) for (int x = 10; x < FW - 10; x++) { float dx = (float)x - cx, dy = (float)y - cy; VXf[y][x] += -dy * SIG.touch_d * 0.02f; VYf[y][x] += dx * SIG.touch_d * 0.02f; }
-  for (int t = 0; t < NT; t++) if (SIG.hit[t] > 0.95f || SIG.env[t] > 0.2f) {
-    float a = (float)t / 8.0f + SIG.t * 0.03f, px = cx + fcos(a) * 18.0f, py = cy + fsin(a) * 10.0f;
-    float r, g, b; pal((float)t / 8.0f, &r, &g, &b);
-    float am = SIG.env[t] * 0.6f + (SIG.hit[t] > 0.95f ? 0.8f : 0);
-    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { int yy = (int)py + y, xx = (int)px + x; if (yy < 1 || xx < 1 || yy >= FH - 1 || xx >= FW - 1) continue;
+  for (int t = 0; t < NT; t++) if (SIG.hit[t] > 0.95f || SIG.env[t] > 0.03f) {
+    float a = (float)t / 8.0f + SIG.t * (0.08f + 0.02f * (float)t), px = cx + fcos(a) * (12.0f + 10.0f * fsin(SIG.t * 0.05f + (float)t)), py = cy + fsin(a) * 11.0f;
+    float r, g, b; pal((float)t / 8.0f + SIG.t * 0.01f, &r, &g, &b);
+    float am = SIG.env[t] * 1.4f + (SIG.hit[t] > 0.95f ? 1.2f : 0);
+    for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) { int yy = (int)py + y, xx = (int)px + x; if (yy < 1 || xx < 1 || yy >= FH - 1 || xx >= FW - 1) continue;
       DR[yy][xx] += r * am * 0.7f; DG[yy][xx] += g * am * 0.7f; DB[yy][xx] += b * am * 0.7f; VXf[yy][xx] += fcos(a + 0.25f) * am * 1.6f; VYf[yy][xx] += fsin(a + 0.25f) * am * 1.6f; }
   }
   /* advect the velocity, project (divergence free), advect the dye */
@@ -240,7 +256,7 @@ static void a_smoke(void)
   for (int y = 0; y < CH; y++) for (int x = 0; x < CW; x++) {
     float fx = (float)x * (FW - 1) / (float)CW, fy = (float)y * (FH - 1) / (float)CH;
     float r = samp(DR, fx, fy), g = samp(DG, fx, fy), b = samp(DB, fx, fy);
-    CR[y][x] = r * (0.6f + r) * 1.6f; CG[y][x] = g * (0.6f + g) * 1.6f; CB[y][x] = b * (0.6f + b) * 1.6f;
+    CR[y][x] = r * (0.6f + r) * 2.4f; CG[y][x] = g * (0.6f + g) * 2.4f; CB[y][x] = b * (0.6f + b) * 2.4f;
   }
 }
 
@@ -291,17 +307,22 @@ static void a_silk(void)
 {
   fade(0.86f);
   int t = UI.track;
-  float a = -1.4f + LFOV[t][0] * 0.3f + SONG.trk[t].p[SL_MAC0] * 0.6f + SIG.bass * 0.2f;
-  float b = 1.6f + LFOV[t][1] * 0.3f + SONG.trk[t].p[SL_MAC0 + 1] * 0.5f;
+  /* it travels on its own too: four slow drifts that never line up, so the shape keeps folding into new ones */
+  float tt = SIG.t;
+  float a = -1.4f + LFOV[t][0] * 0.3f + SONG.trk[t].p[SL_MAC0] * 0.6f + SIG.bass * 0.2f + fsin(tt * 0.23f) * 0.18f;
+  float b = 1.6f + LFOV[t][1] * 0.3f + SONG.trk[t].p[SL_MAC0 + 1] * 0.5f + fsin(tt * 0.17f + 1.3f) * 0.15f;
   float c = 1.0f + SONG.trk[t].p[SL_MAC0 + 2] * 0.8f + fsin(SIG.t * 0.01f) * 0.3f;
-  float d = 0.7f + SONG.trk[t].p[SL_MAC0 + 3] * 0.6f + SIG.kick * 0.15f;
+  float d = 0.7f + SONG.trk[t].p[SL_MAC0 + 3] * 0.6f + SIG.kick * 0.15f + fsin(tt * 0.31f + 2.1f) * 0.12f;
+  static float rot; rot += 0.004f + SIG.bass * 0.01f + SIG.kick * 0.02f;   /* and it turns, faster when the low end pushes */
+  float cr = fcos(rot), sr = fsin(rot), zoom = 1.0f + SIG.kick * 0.12f;
   float r, g, bl; pal(SIG.centroid + SIG.t * 0.01f, &r, &g, &bl);
   float k = 0.05f + SIG.level * 0.08f;
   for (int i = 0; i < 9000; i++) {
     float nx = fsin(a * ay_ / 6.2831853f) + c * fcos(a * ax_ / 6.2831853f);
     float ny = fsin(b * ax_ / 6.2831853f) + d * fcos(b * ay_ / 6.2831853f);
     ax_ = nx; ay_ = ny;
-    float px = CW * 0.5f + nx * 42.0f, py = CH * 0.5f + ny * 26.0f;
+    float qx = (nx * cr - ny * sr) * zoom, qy = (nx * sr + ny * cr) * zoom;
+    float px = CW * 0.5f + qx * 36.0f, py = CH * 0.5f + qy * 24.0f;
     float h = (float)i / 9000.0f; float rr, gg, bb; pal(h * 0.3f + SIG.centroid, &rr, &gg, &bb);
     splat(px, py, (r + rr) * k, (g + gg) * k, (bl + bb) * k);
   }
@@ -419,9 +440,9 @@ typedef struct { float x0, y0, x1, y1, life; int t; } seg;
 static seg VS[NSEG]; static int vs_n, vs_w; static float tipx[NT], tipy[NT], tipa[NT]; static int tip_init;
 static void a_vine(void)
 {
-  fade(0.6f);
+  fade(0.5f);
   if (!tip_init) { for (int t = 0; t < NT; t++) { tipx[t] = 20.0f + (float)t * 28.0f; tipy[t] = CH - 2; tipa[t] = 0.25f; } tip_init = 1; }
-  for (int t = 0; t < NT; t++) if (SIG.hit[t] > 0.95f) {
+  for (int t = 0; t < NT; t++) if (SIG.hit[t] > 0.95f || (SIG.env[t] > 0.15f && rndf() < SIG.env[t] * 0.25f)) {
     int branch = (SIG.note[t] + SIG.nhits) % 4 == 0;
     float len = 2.5f + SIG.env[t] * 5.0f;
     tipa[t] += ((float)(SIG.note[t] % 7) - 3.0f) * 0.015f + (rndf() - 0.5f) * 0.12f + (0.25f - tipa[t]) * 0.15f; tipa[t] = clampf(tipa[t], 0.05f, 0.45f);
@@ -433,11 +454,12 @@ static void a_vine(void)
   }
   for (int i = 0; i < vs_n; i++) {
     seg *s = &VS[i]; float r, g, b; pal((float)s->t / 8.0f + 0.1f, &r, &g, &b);
-    float l = s->life * (0.4f + SIG.env[s->t]);
-    cline(s->x0, s->y0, s->x1, s->y1, r * l * 0.6f, g * l * 0.6f, b * l * 0.6f);
-    cline(s->x0 + 1, s->y0, s->x1 + 1, s->y1, r * l * 0.2f, g * l * 0.2f, b * l * 0.2f);
-    if (s->life > 0.98f) for (int k = 0; k < 5; k++) splat(s->x1 + (rndf() - 0.5f) * 4, s->y1 + (rndf() - 0.5f) * 4, r, g, b);
-    s->life *= 0.996f;
+    float l = s->life * (0.5f + SIG.env[s->t] * 1.5f);
+    float sw0 = fsin(SIG.t * 0.4f + s->y0 * 0.02f) * (CH - s->y0) * (0.03f + SIG.bass * 0.08f), sw1 = fsin(SIG.t * 0.4f + s->y1 * 0.02f) * (CH - s->y1) * (0.03f + SIG.bass * 0.08f);
+    cline(s->x0 + sw0, s->y0, s->x1 + sw1, s->y1, r * l * 0.8f, g * l * 0.8f, b * l * 0.8f);
+    cline(s->x0 + sw0 + 1, s->y0, s->x1 + sw1 + 1, s->y1, r * l * 0.4f, g * l * 0.4f, b * l * 0.4f);
+    if (s->life > 0.98f) for (int k = 0; k < 12; k++) splat(s->x1 + sw1 + (rndf() - 0.5f) * 7, s->y1 + (rndf() - 0.5f) * 7, r, g, b);
+    s->life *= 0.998f;
   }
 }
 
