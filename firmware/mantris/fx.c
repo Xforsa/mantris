@@ -670,6 +670,7 @@ static float rvL[REV_MAX], rvR[REV_MAX]; static int rv_w; static float rv_pos, r
 
 static float tw_k = 0.002f;                  /* how fast TWIST comes in and goes: set from the tempo every block */
 static float gate_amt; static const uint8_t *gate_last;
+static int drop_style; static float drop_sw; static vd_svf dsL, dsR; static vd_svf_c dsC;   /* the way into the drop */
 static float gate_s = 1, lim_env, drop_s = 1, hp_s, riser_amp, boom_ph, boom_t = 99, lp_s, hpf_s;
 static vd_svf bhpL, bhpR, risF, plL, plR, phL, phR, wideF, pushF[2]; static vd_svf_c bhpC, risC, plC, phC, wideC, pushC;
 static vd_noise NZ2 = { 0x9E3779B9u };
@@ -797,7 +798,9 @@ void fx_master(float *kL, float *kR, float *dL, float *dR, float *mL, float *mR,
   if (dr != drop_seen) { drop_seen = dr; if (!drop_state) drop_state = 1; }
   if (!SEQ.playing) { build_on = 0; drop_state = 0; }
   if (build_on && tick >= build_start + build_len - (double)bar16() * (PPQ / 4) && !drop_state) drop_state = 1;
-  if (drop_state == 1) { double bar = 4.0 * PPQ; double b = (double)(long)(tick / bar) * bar; if (tick - b >= 3 * PPQ) { drop_state = 2; drop_at = b + bar; } }
+  if (drop_state == 1) { drop_style = (int)(SONG_DROP % NDROP); double bar = 4.0 * PPQ; double b = (double)(long)(tick / bar) * bar;
+    double from = drop_style == 1 ? 3.5 * PPQ : drop_style == 2 ? 2.0 * PPQ : 3.0 * PPQ;    /* CUT: half a beat; SWEEP: two beats */
+    if (tick - b >= from) { drop_state = 2; drop_at = b + bar; drop_sw = 0; } }
   if (drop_state == 2 && tick >= drop_at) { drop_state = 0; boom_t = 0; boom_ph = 0; build_on = 0; VZ.drops++; }
   float bp = build_on ? clampf((float)((tick - build_start) / build_len), 0, 1) : 0.0f;
 
@@ -876,10 +879,27 @@ void fx_master(float *kL, float *kR, float *dL, float *dR, float *mL, float *mR,
     gate_s += (gv - gate_s) * (1.0f / (0.0015f * SR));
     float oL = (tL + retL) * gate_s, oR = (tR + retR) * gate_s;
     /* the drop: one beat of nothing, then the boom */
-    drop_s += ((drop_state == 2 ? 0.0f : 1.0f) - drop_s) * (1.0f / (0.004f * SR));
+    int silent = drop_state == 2 && (drop_style == 0 || drop_style == 1 || drop_style == 3);
+    drop_s += ((silent ? 0.0f : 1.0f) - drop_s) * (1.0f / (0.004f * SR));
     float bm = 0;
-    if (boom_t < 1.2f) { float fq = 32.0f + 90.0f * vd_exp2(-boom_t * 9.0f); boom_ph += fq * ISR; boom_ph -= (float)(int)boom_ph;
-      bm = vd_tanh((vd_sin(boom_ph) * vd_exp2(-boom_t * 3.2f) + (boom_t < 0.01f ? vd_noise_next(&NZ2) * (1 - boom_t * 100) * 0.4f : 0)) * 2.0f) * 0.9f; boom_t += ISR; }
+    if (drop_state == 2 && drop_style == 2) {          /* SWEEP: the low end is drained away over two beats, then it all comes back */
+      drop_sw += 1.0f / (2.0f * step_sec * 4.0f * SR); if (drop_sw > 1) drop_sw = 1;
+      if ((f & 15) == 0) vd_svf_set(&dsC, 30.0f * vd_exp2(drop_sw * 7.0f), 1.4f, SR);
+      oL = vd_svf_tick(&dsL, &dsC, oL).hp; oR = vd_svf_tick(&dsR, &dsC, oR).hp; }
+    if (drop_state == 2 && drop_style == 3) {          /* DEEP: a swell of breath in the silence */
+      drop_sw += 1.0f / (step_sec * 4.0f * SR); if (drop_sw > 1) drop_sw = 1; bm += vd_noise_next(&NZ2) * drop_sw * drop_sw * 0.12f; }
+    if (boom_t < 2.0f) {
+      if (drop_style == 0 && boom_t < 1.2f) { float fq = 32.0f + 90.0f * vd_exp2(-boom_t * 9.0f); boom_ph += fq * ISR; boom_ph -= (float)(int)boom_ph;
+        bm = vd_tanh((vd_sin(boom_ph) * vd_exp2(-boom_t * 3.2f) + (boom_t < 0.01f ? vd_noise_next(&NZ2) * (1 - boom_t * 100) * 0.4f : 0)) * 2.0f) * 0.9f; }
+      else if (drop_style == 1 && boom_t < 0.2f) {       /* CUT: a snap, no sub */
+        boom_ph += 190.0f * ISR; boom_ph -= (float)(int)boom_ph;
+        bm = (vd_noise_next(&NZ2) * vd_exp2(-boom_t * 90.0f) * 0.7f + vd_sin(boom_ph) * vd_exp2(-boom_t * 40.0f) * 0.6f); }
+      else if (drop_style == 2 && boom_t < 1.5f) {       /* SWEEP: a wash of noise, like a crash */
+        float nz = vd_noise_next(&NZ2); boom_ph = boom_ph * 0.2f + nz * 0.8f; bm = (nz - boom_ph) * vd_exp2(-boom_t * 3.0f) * 0.35f; }
+      else if (drop_style == 3 && boom_t < 2.0f) {       /* DEEP: lower and longer than BOOM */
+        float fq = 24.0f + 62.0f * vd_exp2(-boom_t * 6.0f); boom_ph += fq * ISR; boom_ph -= (float)(int)boom_ph;
+        bm = vd_tanh(vd_sin(boom_ph) * vd_exp2(-boom_t * 1.6f) * 2.2f) * 0.95f; }
+      boom_t += ISR; }
     float Lx = (kL[f] + oL) * drop_s + ris + bm + retL * (1 - drop_s) * 0.8f;
     float Rx = (kR[f] + oR) * drop_s + ris * 0.9f + bm + retR * (1 - drop_s) * 0.8f;
     /* FREEZE ALL / DIVE / STUTTER */

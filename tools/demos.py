@@ -46,8 +46,9 @@ def bars(*b):
 
 
 class Demo:
-    def __init__(s, fn, title, bpm, key, scale, swing=0.0, bars=None, meter=0, tune=0, loop=1, fit=False):
+    def __init__(s, fn, title, bpm, key, scale, swing=0.0, bars=None, meter=0, tune=0, loop=1, fit=False, drop=0):
         s.fn, s.title, s.bpm, s.key, s.scale = fn, title, bpm, key, scale
+        s.drop = drop       # the way into the drop: 0 BOOM, 1 CUT, 2 SWEEP, 3 DEEP, 4 NONE
         s.bars, s.meter, s.tune, s.loop = (bars or BARS), meter, tune, loop
         s.custom = bars is not None
         s.bpb = METER_16[meter]
@@ -247,6 +248,7 @@ class Demo:
             s.fn, s.bpm, s.key, s.sc, s.swing)
         if s.meter: h += '  SONG_METER = %d;\n' % s.meter
         if s.tune: h += '  SONG_TUNE = %d;\n' % s.tune
+        if s.drop: h += '  SONG_DROP = %d;\n' % s.drop
         arr = '  arrange();\n' if not s.custom else '  { static const int B[%d] = { %s }; arrange_n(B, %d, %d); }\n' % (
             len(s.bars), ', '.join(str(x) for x in s.bars), len(s.bars), s.loop)
         return h + '\n'.join(s.out) + '\n' + arr + '}\n'
@@ -266,28 +268,28 @@ PERC = ['......x.......x.', '...x......x..x..', '.x....x..x....x.', '......x...x
         '.......x.x....x.', '..x.....x.x.....', '....x......x.x..']
 
 
-def drums(d, t, fl, clap=True, snare_roll=1, twist_hat='8T'):
+def drums(d, t, fl, clap=True, snare_roll=1, twist_hat='8T', kick='X...X...X...X...'):
     """the whole arrangement for a drum track; fl picks the flavour, snare_roll the build's roll row"""
     f = fl % 8
     # the percussion row as a low conga: the kits' blips and bells ring too high over a rolling bass
     d.c('drum_voice(SONG.trk[%d].p, 6, DT_TOM, 2, 0.40f, 0.40f, 0.45f, 0.60f, 0.50f, 0.55f)' % t)
     # INTRO: the kick alone, the hats come in
-    d.drum(t, INTRO, 0, R('X...', 28) + FILLS[f])
+    d.drum(t, INTRO, 0, R(kick, 7) + FILLS[f])
     d.drum(t, INTRO, 3, R('.' * 16, 4) + R(OHAT[f], 4))
     d.drum(t, INTRO, 7, 'X' + '.' * 127)
     # GROOVE
-    d.drum(t, GROOVE, 0, R('X...', 28) + FILLS[(f + 1) % 8])
+    d.drum(t, GROOVE, 0, R(kick, 7) + FILLS[(f + 1) % 8])
     d.drum(t, GROOVE, 3, R(OHAT[f], 8))
     d.drum(t, GROOVE, 2, R(CHAT[f], 32))
     d.drum(t, GROOVE, 6, R('.' * 16, 4) + R(PERC[f], 4))
     # BUILD: the kick thins out, the roll speeds up
     roll = 'o...' * 8 + 'x.x.' * 8 + 'xxxx' * 8 + '2222' * 4 + '4444' * 3 + '....'
-    d.drum(t, BUILD, 0, R('X...', 24) + 'X.......X.......' + '.' * 16)
+    d.drum(t, BUILD, 0, R(kick, 6) + 'X.......X.......' + '.' * 16)
     d.drum(t, BUILD, snare_roll, roll)
     d.drum(t, BUILD, 3, R(OHAT[f], 4) + '.' * 64)
     d.drum(t, BUILD, 7, 'X' + '.' * 127)
     # DROP
-    d.drum(t, DROP, 0, R('X...', 28) + FILLS[(f + 2) % 8])
+    d.drum(t, DROP, 0, R(kick, 7) + FILLS[(f + 2) % 8])
     d.drum(t, DROP, 3, R(OHAT[f], 8))
     d.drum(t, DROP, 2, R(CHAT[(f + 1) % 8], 32))
     if clap: d.drum(t, DROP, 4, R('....X.......X...', 8))
@@ -299,11 +301,11 @@ def drums(d, t, fl, clap=True, snare_roll=1, twist_hat='8T'):
     d.drum(t, BREAK, 7, 'X' + '.' * 127)
     # BUILD2: faster from the start
     roll2 = 'x.x.' * 8 + 'xxxx' * 12 + '2222' * 8 + '4444' * 3 + '....'
-    d.drum(t, BUILD2, 0, R('X...', 28) + '.' * 16)
+    d.drum(t, BUILD2, 0, R(kick, 7) + '.' * 16)
     d.drum(t, BUILD2, snare_roll, roll2)
     d.drum(t, BUILD2, 2, R(CHAT[f], 16) + '.' * 64)
     # DROP2: everything, the hats doubled at the turns
-    d.drum(t, DROP2, 0, R('X...', 12) + FILLS[(f + 3) % 8] + R('X...', 12) + FILLS[(f + 4) % 8])
+    d.drum(t, DROP2, 0, R(kick, 3) + FILLS[(f + 3) % 8] + R(kick, 3) + FILLS[(f + 4) % 8])
     d.drum(t, DROP2, 3, R(OHAT[(f + 1) % 8], 8))
     d.drum(t, DROP2, 2, R(R(CHAT[(f + 2) % 8], 3) + '2222', 8))
     if clap: d.drum(t, DROP2, 4, R('....X.......X...', 7) + '....X.......X.X2')
@@ -355,7 +357,7 @@ def arp(chords, shape=(0, 1, 2, 1)):
 # =================================================================================================================
 # 1. ELECTRIC MONK: E phrygian dominant, 145. A rolling bass, a snake of a sync lead, a monk who chants and talks,
 #    sitar arps, laser zaps, tablas.
-d = Demo('demo_monk', 'ELECTRIC MONK', 145, 4, 'PHRYG DOM')
+d = Demo('demo_monk', 'ELECTRIC MONK', 145, 4, 'PHRYG DOM', drop=0)
 d.roles = 'DBLVlPFK'
 d.kit(0, 1, 0.95, 'DRUMS')
 d.tk(1, 'BASS', 0, 0.80, 0.0, 0.0, 'ROLLER')
@@ -427,7 +429,7 @@ DEMOS.append(d)
 # =================================================================================================================
 # NIGHT DRIVE: D phrygian, 3/4, 145. Full speed on an empty road in three: a squelching bass rolls three sixteenths
 # after every kick, a screamer sings the hook, an acid line opens up, cut-up voices answer, a shout opens each drop.
-d = Demo('demo_drive', 'NIGHT DRIVE', 145, 2, 'PHRYGIAN', meter=1, tune=1, fit=True)
+d = Demo('demo_drive', 'NIGHT DRIVE', 145, 2, 'PHRYGIAN', meter=1, tune=1, fit=True, drop=1)
 d.roles = 'DBLVlPVX'
 d.kit(0, 2, 0.95, 'DRUMS')
 d.tk(1, 'BASS', 2, 0.80, 0.0, 0.0, 'SQUELCH')
@@ -444,20 +446,20 @@ d.fx(6, 0, 'FX_SPACE', 0.60, 0.50, 0.30, 0.20)            # the shout in a big r
 for t in (5,):
     d.p(t, 'SL_A1', 0.70); d.p(t, 'SL_R1', 0.86); d.p(t, 'SL_S1', 1.0)
 d.master('M_DLY_TIME', 0.25)
-drums(d, 0, 4)
+drums(d, 0, 4, kick='X.....X...X.....')
 for c in (DROP, DROP2): d.row(0, c, 2, group=1); d.row(0, c, 3, group=1)      # the open hat cuts the closed one
 for c in range(8): d.drum(0, c, 6, '.' * d.len(c))           # no percussion: the kit's perc rings too high here
 d.row(0, DROP2, 3, dir='BACK')
-# the bass: three sixteenths after every kick, three kicks a bar
+# the bass: in the gaps the broken kick leaves, a squelch that answers it
 B = 38
-RL = '.xxx.xxx.xxx'
+RL = '..xx.o..x.ox'
 d.roll(1, GROOVE, B, '00000000', pat=RL)
 d.lane(1, GROOVE, 0, 'SL_CUT', 0.15, 0.42)
 d.roll(1, BUILD, B, '00001111', pat=RL, last='.x.x.x......')
 d.lane(1, BUILD, 0, 'SL_CUT', 0.35, 0.70, 2)
 d.roll(1, DROP, B, '00001133', pat=RL, last='.xxx.xxo.ooo')
 d.roll(1, BUILD2, B, '11110000', pat=RL, last='.xxx........')
-d.roll(1, DROP2, B, '00001133', pat='.xxx.xxo.xxx', last='.xxx.xxx.uuu')
+d.roll(1, DROP2, B, '00001133', pat='..xx.ox.x.ox', last='..xx.ox.uuu.')
 d.roll(1, TWIST, B, '00000000', pat='x-.x..x.x-..')
 # the hook: the flat second pulls, the fifth screams
 L = 62
@@ -509,7 +511,7 @@ DEMOS.append(d)
 # =================================================================================================================
 # 8. NEON SPIDER: F minor, 144. A gallop of FM in triplets, an overblown flute ripping over it, a saw blade of a bow,
 #    a swarm of locusts in the build, a folded metal wavetable, the noise kit.
-d = Demo('demo_spider', 'NEON SPIDER', 144, 5, 'MINOR')
+d = Demo('demo_spider', 'NEON SPIDER', 144, 5, 'MINOR', drop=2)
 d.roles = 'DBllaPLK'
 d.kit(0, 10, 0.95, 'DRUMS')
 d.tk(1, 'BASS', 8, 0.80, 0.0, 0.0, 'FM THUMP')
@@ -522,13 +524,13 @@ d.kit(7, 14, 0.45, 'NOISE KIT', 0.2)
 d.p(6, 'SL_GLIDE', 0.2)
 d.fx(6, 0, 'FX_DIST', 0.2, 0, 0.7, 0.5)
 d.master('M_DLY_TIME', 0.25)
-drums(d, 0, 7)
+drums(d, 0, 7, kick='X..X..X...X.....')
 B = 29
-d.roll(1, GROOVE, B, '00000000', pat='.xx.xx.xx.xx.xx.')
+d.roll(1, GROOVE, B, '00000000', pat='.x.xx.ox..x.xxo.')
 d.roll(1, BUILD, B, '00006666', pat='.xx.xx.xx.xx.xx.', last='.x.x.x.x........')
-d.roll(1, DROP, B, '00005566', pat='.xx.xx.xx.xx.xx.', last='.xxx.xxx.xxx.ooo')
+d.roll(1, DROP, B, '00005566', pat='.x.xx.ox..x.xxo.', last='.x.xx.ox.xxx.ooo')
 d.roll(1, BUILD2, B, '55554444', last='.xxx.xxx........')
-d.roll(1, DROP2, B, '00005566', pat='.xxx.xxx.xxx.xxx', last='.xxx.xxx.xxx.uuu')
+d.roll(1, DROP2, B, '00005566', pat='.x.xx.ox.x.xx.ox', last='.x.xx.ox.xxx.uuu')
 d.roll(1, TWIST, B, '00000000', pat='x..x..x..x..xx..')
 d.mel(2, GROOVE, 65, R('0..2..4..2..0..5', 8))
 d.mel(2, DROP, 65, R('0..2..4..2..0..5', 4) + R('0..3..4..6..7..6', 4))
@@ -573,7 +575,7 @@ def every(d, c, pat):
 
 # SERPENT: A hungarian minor, 147. A growling bass rolls on the off beats, a bent lead snakes low through the scale,
 # marimbas answer, a choir opens the break, cut-up voices stutter on the drops, a gong lands every eight bars.
-d = Demo('demo_serpent', 'SERPENT', 147, 9, 'HUNGARIAN')
+d = Demo('demo_serpent', 'SERPENT', 147, 9, 'HUNGARIAN', drop=3)
 d.roles = 'DBLVlPMK'
 d.kit(0, 7, 0.95, 'DRUMS')
 d.tk(1, 'BASS', 4, 0.80, 0.0, 0.0, 'GROWLER')
@@ -641,7 +643,7 @@ d.mind(1, '0034', 'MC_TRIAD', '.mmmcc..')
 DEMOS.append(d)
 
 # ROTOR SERMON: C minor, 6/8, 100. An organ with its speaker spinning, a choir, piano answers, horns on the shout.
-d = Demo('demo_sermon', 'ROTOR SERMON', 100, 0, 'MINOR', bars=[4, 8, 8, 8, 8, 8, 4], meter=4, tune=3)
+d = Demo('demo_sermon', 'ROTOR SERMON', 100, 0, 'MINOR', bars=[4, 8, 8, 8, 8, 8, 4], meter=4, tune=3, drop=4)
 d.roles = 'DBOCKHLc'
 d.kit(0, 5, 0.85, 'DRUMS')
 d.tk(1, 'BASS', 1, 0.70, 0.0, 0.0, 'BASS')
@@ -702,7 +704,7 @@ DEMOS.append(d)
 # IRON LOTUS: D double harmonic, 138. A rubber bass that bounces around the kick, a driven organ that sings the
 # theme, a deep chant in the break, wooden mallets in fast patterns, a dark saw wall, clouds played backwards into
 # the drops, a wood kit.
-d = Demo('demo_lotus', 'IRON LOTUS', 138, 2, 'DOUBLE HARM', tune=2)
+d = Demo('demo_lotus', 'IRON LOTUS', 138, 2, 'DOUBLE HARM', tune=2, drop=1)
 d.roles = 'DBLVlPaK'
 d.kit(0, 11, 0.95, 'DRUMS')
 d.tk(1, 'BASS', 1, 0.80, 0.0, 0.0, 'RUBBER')
@@ -771,7 +773,7 @@ DEMOS.append(d)
 
 # VECTOR TIDE: E lydian, 5/4, 92. A vector synth drifts between its corners, emitters walk a canvas, felt piano,
 # a slow swell, bells that spiral up.
-d = Demo('demo_tide', 'VECTOR TIDE', 92, 4, 'LYDIAN', bars=[4, 8, 8, 4, 8, 8, 4], meter=2)
+d = Demo('demo_tide', 'VECTOR TIDE', 92, 4, 'LYDIAN', bars=[4, 8, 8, 4, 8, 8, 4], meter=2, drop=4)
 d.roles = 'DBVCFSbs'
 def tm(t, c, base, pat):
     """5/4: eight bars are 160 steps, more than a clip holds; slow parts go in eighths"""
@@ -830,7 +832,7 @@ DEMOS.append(d)
 # GOLDEN HOUR: C# minor, 136. Morning after a long night: a bass that rolls, chords chopped by a gate, a harp that
 # runs up and down the chords, a wide lead that sings the hook, a choir that answers it, a grand piano alone in the
 # break, fifths swelling up into the drops.
-d = Demo('demo_golden', 'GOLDEN HOUR', 136, 1, 'MINOR', tune=7)
+d = Demo('demo_golden', 'GOLDEN HOUR', 136, 1, 'MINOR', tune=7, drop=2)
 d.roles = 'DBclLVKa'
 d.kit(0, 0, 0.95, 'DRUMS')
 d.tk(1, 'BASS', 5, 0.80, 0.0, 0.0, 'PLASTIC')

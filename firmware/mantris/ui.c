@@ -304,8 +304,9 @@ static const bank B_HOME[4] = {
 };
 static const int MIXB[4] = { 0, 1, 2, 4 };   /* MIX: levels 1-4, 5-8, the track, the master (tempo and tuning moved to HOME) */
 static const bank B_MIND = { "MIND", { { "CHORD", K_MIND, F_INT, 0, 0, 0 }, { "DEGREE", K_MIND, F_INT, 1, 0, 0 }, { "COLOUR", K_MIND, F_INT, 2, 0, 0 }, { "EACH", K_MIND, F_INT, 3, 0, 0 } } };
+static const char *const DROP_NAMES[NDROP] = { "BOOM", "CUT", "SWEEP", "DEEP", "NONE" };
 static const bank B_FXM[3] = {
-  { "TRICKS", { MS("GATE DEPTH", M_GATE_DEPTH), MS("FREEZE GRN", M_FREEZE_SIZE), MS("TWIST GRN", M_TWIST_SIZE), MS("DRIVE", M_DRIVE) } },
+  { "TRICKS", { MS("GATE DEPTH", M_GATE_DEPTH), MS("FREEZE GRN", M_FREEZE_SIZE), MS("TWIST GRN", M_TWIST_SIZE), { "DROP", K_SONG, F_CH, 12, NDROP, DROP_NAMES } } },
   { "DELAY REVERB", { TK("DELAY", 2, -1, F_PCT), TK("REVERB", 3, -1, F_PCT), { "DELAY TIME", K_MAS, F_CH, M_DLY_TIME, 4, DLYT_C }, MS("REVERB SIZE", M_REV_SIZE) } },
   { "GATES", { { "GATE 1", K_SONG, F_CH, 8, NGATE, GATE_NAMES }, { "GATE 2", K_SONG, F_CH, 9, NGATE, GATE_NAMES }, { "GATE 3", K_SONG, F_CH, 10, NGATE, GATE_NAMES }, { "GATE 4", K_SONG, F_CH, 11, NGATE, GATE_NAMES } } },
 };
@@ -443,7 +444,8 @@ static float ctl_get(const ctl *c)
     return (float)v / (float)(c->n - 1); }
   case K_UI: return c->slot == 0 ? (float)UI.mslot / 7.0f : (float)(UI.fold != 0);
   case K_LFOF: return (float)(tr->spare[1] >> (8 * c->slot) & 255) / 255.0f;
-  case K_SONG: if (c->slot >= 8) return (float)(SONG.gate_sel[c->slot - 8] & (NGATE - 1)) / (NGATE - 1);
+  case K_SONG: if (c->slot == 12) return (float)(SONG_DROP % NDROP) / (NDROP - 1);
+    if (c->slot >= 8) return (float)(SONG.gate_sel[c->slot - 8] & (NGATE - 1)) / (NGATE - 1);
     if (c->slot == 6) return (float)(SONG_METER % NMETER) / (NMETER - 1); if (c->slot == 4) return (float)SONG_TUNE / (NTUNE - 1); if (c->slot == 5) return ((float)(int32_t)SONG_CENTS + 100.0f) / 200.0f;
     return c->slot == 0 ? SONG.bpm : c->slot == 1 ? SONG.swing : c->slot == 2 ? (float)SONG.key / 11.0f : (float)SONG.scale / (NSCALE - 1);
   }
@@ -642,6 +644,7 @@ static void ctl_turn(const ctl *c, float d)
     return;
   }
   if (c->kind == K_SONG) {
+    if (c->slot == 12) { SONG_DROP = (uint32_t)(((int)(SONG_DROP % NDROP) + id + NDROP) % NDROP); UI.dirty = 1; return; }
     if (c->slot == 0) param_set(0, clampf(SONG.bpm + (UI.shift ? 0.1f : 1.0f) * d, 60, 200));
     else if (c->slot == 1) param_set(1, clampf(SONG.swing + d * 0.01f, 0, 1));
     else if (c->slot == 6) {                 /* a new meter: rows a bar long (or two, or four) follow it */
