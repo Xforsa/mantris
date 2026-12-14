@@ -427,7 +427,7 @@ DEMOS.append(d)
 # after every kick, a screamer sings the hook, an acid line opens up, cut-up voices answer, a shout opens each drop.
 d = Demo('demo_drive', 'NIGHT DRIVE', 145, 2, 'PHRYGIAN', meter=1, tune=1, fit=True)
 d.roles = 'DBLVlPVX'
-d.kit(0, 3, 0.95, 'DRUMS')
+d.kit(0, 2, 0.95, 'DRUMS')
 d.tk(1, 'BASS', 2, 0.80, 0.0, 0.0, 'SQUELCH')
 d.tk(2, 'SAW7', 12, 0.42, 0.40, 0.30, 'SCREAMER')
 d.tk(3, 'CHOP', 1, 0.40, 0.35, 0.30, 'VOICE CUTS', -0.2)
