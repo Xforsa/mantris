@@ -1402,46 +1402,45 @@ void ui_event(const vibe_event *e)
 #define C_AMBER 0xFFB020
 static const uint32_t TCOL[NT] = { 0xFF2E88, 0xFFB020, 0xB8FF3C, 0x38E8FF, 0xA070FF, 0xFF6040, 0x40FFB0, 0xF0F0F0 };
 static const char *const HELP[PG_COUNT + 2][26] = {
-  { "KEYS / PADS", "play the track (drums: pads 1-8 pick the row)", "DATA", "next sound (drums: next kit)", "F1-F6", "the engine's banks of four knobs",
-    "ENC 1-4", "the four values shown below", "ENC A / ENC B", "track / drum sound", "SHIFT + F1 / F2", "engine back / forward",
-    "SHIFT + F6", "resample 4 bars of the mix into grains", "F1 / F2 AGAIN", "WAVE: second warp of osc A / B",
-    "SHIFT + F3", "WAVE: LAB, build a table from two", "ENTER", "save the song (SHIFT: load it back)",
-    "SHIFT + REC / STOP", "build / drop", "MENU", "clips and scenes", "RETURN", "undo (SHIFT: clear automation)" },
-  { "ENC 1-4", "the envelope's four values", "F1 / F2 / F3", "amp env, env 2, response", "SHIFT + F1-F3", "that bank back to the engine's own",
-    "DATA / ENC A", "track", "KEYS / PADS", "play", "ENTER", "save the song (SHIFT: load it back)",
-    "RETURN", "undo (SHIFT: clear automation)", "SHIFT + REC / STOP", "build / drop", "MENU", "clips and scenes" },
-  { "F1 / F2", "LFO 1 / LFO 2 (FADE IN: slow in after a rest)", "F3", "matrix: source, target, amount, slot", "F4", "four macros",
-    "DATA / ENC B", "matrix slot 1-8", "SHIFT + F1-F4", "that bank back to the engine's own", "ENC A", "track",
-    "STAGE > DRAW", "draw the LFO shapes", "ENTER", "save the song (SHIFT: load it back)", "RETURN", "undo (SHIFT: clear automation)",
-    "MENU", "clips and scenes" },
-  { "F1 / F2", "levels of tracks 1-4 / 5-8", "F3", "the track's level, pan, delay, space", "F4", "tuning, cents, key, scale",
-    "F5 / F6", "master / tempo, swing, meter, keys", "PADS 1-8 / 9-16", "mute / solo tracks", "DATA", "track",
-    "ENTER", "save the song (SHIFT: load it back)", "SHIFT + F6", "the start screen: demos, new song", "F6 AGAIN", "MIDI, CV, pedal, outputs",
-    "MENU", "clips and scenes", "RETURN", "undo (SHIFT: clear automation)" },
-  { "F1 / F2 / F3", "the track's three inserts", "DATA", "the insert's effect", "F4", "tricks: gate, freeze, twist, drive",
-    "F5 / F6", "delay and reverb / the four gate curves", "PADS", "hold a trick (SHIFT: latch it)", "REC + PADS", "record the trick into the clip",
-    "SHIFT + REC / STOP", "build / drop", "ENC A", "track", "ENTER", "save the song (SHIFT: load it back)" },
-  { "PADS", "tap: step on or off; hold + ENC: edit it", "HOLD + K1-K4", "turn a knob there: a lock (4 per step)", "HOLD + RETURN", "clear the step's locks",
-    "F1-F5", "step, timing, logic, row, row 2", "F6 TOOLS", "DATA picks a tool, ENTER tries it, again keeps",
-    "RETURN", "undo (SHIFT: clear automation)", "SHIFT + F1-F6", "copy, paste, double, dup row, solo row, clear",
-    "REC", "record keys and knobs", "SHIFT + PLAY", "fill", "ENC B / LEFT RIGHT", "row / page of 16 steps (goes round)", "STOP AGAIN", "back to scene 1",
-    "SHIFT + OCT-", "fold the keys to the scale", "SHIFT + MENU", "pads: steps, rows or slices" },
-  { "PADS 1-8", "launch scenes 1-8", "PADS 9-16", "mute tracks 1-8", "F1-F6 / DATA", "pick a clip", "ENTER", "launch the clip on this track",
-    "SHIFT + ENTER", "launch the scene", "ENC 1-3", "the clip's scene: then, after, empty tracks", "ENC A", "track",
-    "MENU", "MIND: the song's chords", "RETURN", "back to the page" },
+  { "K1-K6", "HOME, SEQ, SOUND, MOD, FX, MIX (or tap the tabs)", "PUSH / TAP NAME", "pick the instrument, or one of MY SOUNDS",
+    "DATA", "the instrument's presets (drums: kits)", "F1-F6", "banks of four knobs", "ENC 1-4", "the four values below",
+    "DRUMS", "tap a sound or pads 1-8; F1 TYPE: any sound in any slot", "ENC A / B", "track / drum sound",
+    "SHIFT + F6", "resample 4 bars of the mix into grains", "SHIFT + F3", "WAVE: LAB, a table made of two",
+    "SHIFT + PUSH", "quick save", "RETURN", "undo (SHIFT: clear automation)", "SHIFT + REC / STOP", "build / drop" },
+  { "F1 / F2", "amp envelope / env 2 (again: response)", "F3 / F4", "LFO 1 / LFO 2", "F5", "matrix: DATA picks a row",
+    "F6", "four macros", "DRUMS", "F1-F4 decay, level, tune, pan: again for sounds 5-8", "SHIFT + F", "that bank back to the engine's own",
+    "STAGE > DRAW", "draw the LFO shapes", "RETURN", "undo (SHIFT: clear automation)" },
+  { "F1 / F2", "amp envelope / env 2 (again: response)", "F3 / F4", "LFO 1 / LFO 2", "F5", "matrix: DATA picks a row",
+    "F6", "four macros", "DRUMS", "F1-F4 decay, level, tune, pan: again for sounds 5-8", "SHIFT + F", "that bank back to the engine's own",
+    "STAGE > DRAW", "draw the LFO shapes", "RETURN", "undo (SHIFT: clear automation)" },
+  { "F1 / F2", "levels of tracks 1-4 / 5-8", "F3", "this track: level, pan, delay, reverb", "F4", "master: wide, push, drive, level",
+    "PADS 1-8 / 9-16", "mute / solo tracks", "DATA", "track", "RETURN", "undo" },
+  { "F1-F3", "the track's three inserts: DATA picks the effect", "F4", "tricks: gate depth, grains, the DROP", "F5", "delay and reverb (again: more)",
+    "F6 GATES", "draw the four gates; PUT ON TRACK adds one as an insert", "PADS", "hold a trick (SHIFT: latch it)",
+    "REC + PADS", "record the trick into the clip", "SHIFT + REC / STOP", "build / drop", "ENC A", "track" },
+  { "ROWS ON THE LEFT", "tap one: the pads are its steps", "PADS / TAP A CELL", "a step on or off", "HOLD A PAD + ENC", "edit that step; on SOUND, MOD: a lock",
+    "DATA / PUSH", "move the cursor / step on or off", "F1-F4", "step, row (length, rate), timing, logic", "F5 / F6", "more / TOOLS (DATA picks, PUSH tries)",
+    "PAGE BOXES", "tap to see steps 17-32 ...", "SHIFT + F1-F6", "copy, paste, double, dup row, solo row, clear", "SHIFT + SEQ", "pads: steps, rows or slices",
+    "REC", "record keys and knobs", "SHIFT + PUSH", "clear the row", "RETURN", "undo" },
+  { "TAP A CELL", "edit that clip (the pages show it); again: play it", "TAP A SCENE", "play the whole row", "TAP A TRACK", "pick it; again: name it",
+    "COPY PASTE CLEAR", "the clip you edit", "DOUBLE / STOP", "twice as long / stop the track", "F1", "tempo, swing, key, scale",
+    "F2", "the scene: then, after, empty tracks, name", "F3 / F4", "tuning, meter, keys / MIDI, CV, pedal, outputs",
+    "F5 FILE", "save, load, new, demos, record, song name", "F6 MIND", "the song's chords", "PADS", "1-8 scenes, 9-16 mutes" },
+  { "PADS 1-8", "launch scenes 1-8", "PADS 9-16", "mute tracks 1-8", "RETURN", "back to the page" },
   { "F1", "MIND on or off", "ENC 1-4", "chord, its degree, colour, how long each", "ENC B", "how many chords (1-8)",
-    "DATA", "a style: drone, lament, lift, hope ...", "ENTER", "dice new chords that make sense", "PADS 1-8", "hold: that chord now",
+    "DATA", "a style: drone, lament, lift, hope ...", "PUSH", "dice new chords that make sense", "PADS 1-8", "hold: that chord now",
     "PADS 9-16", "track 1-8 follows: off, move, chord, bass", "F2 / F3", "this track's follow / all tracks", "F4 / F5", "dice / next style",
-    "MENU / RETURN", "back to the page" },
+    "RETURN", "back to the page" },
 };
 static int help_n(int pg) { int n = 0; while (n < 13 && HELP[pg][n * 2]) n++; return n; }
 static void draw_help(void)
 {
   int pg = UI.mind ? PG_COUNT + 1 : UI.clips ? PG_COUNT : UI.page, n = help_n(pg);
+  if (UI.over == OV_BROWSE) pg = PG_SOUND, n = help_n(pg);
   vg_clear(C_BG);
   vg_rect(0, 0, 480, 34, 0x14121C);
   cat_header(18, 18);
-  char t[40]; scpy(t, UI.mind ? "MIND" : UI.clips ? "CLIPS" : PAGE_NAMES[UI.page]); scat(t, ": CONTROLS");
+  char t[40]; scpy(t, UI.mind ? "MIND" : UI.clips ? "CLIPS" : KNAME[tab_of(UI.page)]); scat(t, ": CONTROLS");
   vg_text(t, 38, 9, VG_BOLD, C_MAG, 0);
   vg_text("HOME or RETURN closes", 472, 10, VG_SMALL, C_DIM, 2);
   int rh = n > 12 ? 21 : 22;
@@ -2104,7 +2103,7 @@ static void draw_seq(void)
   const char *nm = drum ? DTYPE_NAMES[drum_type(UI.track, UI.row)] : "NOTE ROW";
   int np = seq_pages();
   scpy(b, nm); scat(b, "  "); scat(b, vg_itoa(len, n)); scat(b, " STEPS  "); scat(b, RATE_NAMES[R_RATE(cl->row[UI.row]) % RT_COUNT]);
-  scat(b, "  CLIP: "); scat(b, scene_name(UI.sel_clip));
+  scat(b, "  "); scat(b, scene_name(UI.sel_clip));
   if (UI.layout) scat(b, UI.layout == 1 ? "  PADS: ROWS" : "  PADS: SLICES");
   vg_text(b, 4, 235, VG_SMALL, C_DIM, 0);
   for (int i = 0; i < np; i++) { int x = 470 - (np - 1 - i) * 24 - 20; vg_round(x, 234, 20, 11, 3, i == UI.step_page ? C_INK : 0x2A2436);
@@ -2440,7 +2439,7 @@ void vibe_on_draw(uint16_t *fb)
   draw_tabs();
   if (VZ.playing && !UI.held_step) {                 /* the pages edit the clip you hear: follow it when it changes */
     static int seen[NT] = { -1, -1, -1, -1, -1, -1, -1, -1 }; int c = VZ.cur_clip[UI.track];
-    if (c >= 0 && c != seen[UI.track]) { seen[UI.track] = c; UI.sel_clip = c; } }
+    if (c >= 0 && c != seen[UI.track]) { if (UI.sel_clip == seen[UI.track]) UI.sel_clip = c; seen[UI.track] = c; } }   /* only if you were on the one that played */
   if (UI.lab) draw_lab();
   else if (UI.mind) draw_mind();
   else if (UI.clips) draw_clips();

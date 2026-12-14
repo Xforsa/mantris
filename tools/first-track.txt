@@ -1,0 +1,109 @@
+# a song from nothing, with the VIBE's own controls: the screens for the guide's first track
+F 2
+WAIT 1
+K 1
+SHOT first-home
+F 5
+F 5
+TAP 261 130
+TAP 399 130
+TAP 353 162
+TAP 399 162
+TAP 445 162
+SHOT first-name
+F 6
+F 6
+ENC 1 -21
+ENC 3 5
+ENC 4 -2
+SHOT first-song
+# the drums: kick on the beats, a snare, the hats in between
+K 2
+PAD 1
+PAD 5
+PAD 9
+PAD 13
+TAP 20 102
+PAD 5
+PAD 13
+TAP 20 122
+PAD 3
+PAD 7
+PAD 11
+PAD 15
+SHOT first-drums
+# the second hat a shaker: its sound is a different type
+K 3
+TAP 420 120
+F 1
+ENC 1 2
+SHOT first-drum-sound
+# the clip copied to GROOVE, more there
+K 1
+TAP 85 110
+TAP 50 247
+TAP 85 127
+TAP 146 247
+SHOT first-copy
+K 2
+TAP 20 142
+PAD 4
+PAD 12
+SHOT first-groove
+# a bass on track 2: the instrument, a preset, notes
+K 1
+TAP 136 85
+K 3
+PUSH
+DATA 1
+SHOT first-browse
+DATA -1
+PUSH
+DATA 2
+SHOT first-bass
+K 2
+TAP 20 222
+PAD 1
+PAD 4
+PAD 7
+PAD 11
+TAP 20 202
+PAD 9
+PAD 14
+SHOT first-bass-seq
+# its name
+K 1
+TAP 136 85
+TAP 77 130
+TAP 31 130
+TAP 399 162
+TAP 399 162
+SHOT first-track-name
+F 6
+# its envelope and an LFO
+K 4
+ENC 4 -5
+SHOT first-env
+F 3
+ENC 2 10
+SHOT first-lfo
+# a drawn gate on it, some delay
+K 5
+F 5
+ENC 1 25
+F 6
+DRAG 20 110 230 220
+DRAG 240 220 460 110
+TAP 100 240
+SHOT first-gate
+# play it
+K 1
+TAP 30 110
+WAIT 4
+SHOT first-play
+TAP 30 127
+WAIT 4
+SHOT first-play-groove
+F 5
+F 1
+SHOT first-saved

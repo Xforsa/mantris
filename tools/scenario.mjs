@@ -3,7 +3,7 @@
 // a line: K n | F n | SHIFT <line> | PUSH | RETURN | HOME | PLAY | STOP | REC | OCT- | OCT+
 //         DATA n | ENC n d | A d | B d | PAD n | KEY n | TAP x y | DRAG x1 y1 x2 y2 | WAIT s | SHOT name | WAV name | # note
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-const [wasm, scen, outdir = 'build/scenario'] = process.argv.slice(2);
+const [wasm, scen, outdir = 'build/scenario', plain] = process.argv.slice(2);   // plain: shots by name only
 await mkdir(outdir, { recursive: true });
 const files = new Map();
 let mem;
@@ -83,7 +83,7 @@ async function line(s) {
     for (let i = 1; i <= st; i++) { const x = Math.round(n[0] + (n[2] - n[0]) * i / st), y = Math.round(n[1] + (n[3] - n[1]) * i / st); ev(16, 1, 1, y * 512 + x); run(0.02); }
     ev(16, 2, 0, n[3] * 512 + n[2]); run(0.1); return; }
   if (c === 'WAIT') return run(n[0]);
-  if (c === 'SHOT') { e.vibe_wasm_draw(); const p = `${outdir}/${String(++shot).padStart(2, '0')}-${w[1]}.png`; await png(p); console.log('shot', p); return; }
+  if (c === 'SHOT') { if (plain) run(1.8); e.vibe_wasm_draw(); const p = plain ? `${outdir}/${w[1]}.png` : `${outdir}/${String(++shot).padStart(2, '0')}-${w[1]}.png`; await png(p); console.log('shot', p); return; }
   if (c === 'WAV') { if (!rec) { rec = true; L.length = R.length = 0; return; } rec = null; const r = await wav(`${outdir}/${w[1]}.wav`); console.log('wav', w[1], r.secs.toFixed(1) + 's', 'peak', r.peak.toFixed(3), 'rms', r.rms.toFixed(4)); return; }
   throw new Error('unknown: ' + s);
 }

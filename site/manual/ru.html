@@ -16,27 +16,28 @@
 </header>
 <main>
 <h1>ИНСТРУКЦИЯ <span style="color:var(--lime)">@VERSION@</span></h1>
-<p class="lead">MANTRIS это грувбокс для VIBE FM: восемь дорожек, двадцать шесть звуковых движков, мозг аккордов, клипы и сцены, шаговый
-секвенсор с локами и условиями, шестнадцать приёмов на пэдах и второй экран с картинками, которые двигаются под
-музыку. Здесь всё по страницам. Все кнопки на одной странице собраны в <a href="../ru.html#cheat">шпаргалке</a>, а на
-самом устройстве <kbd>HOME</kbd> показывает кнопки той страницы, где ты сейчас.</p>
-
+<p class="lead">MANTRIS это грувбокс для VIBE FM: восемь дорожек, двадцать шесть инструментов, мозг аккордов, клипы и
+сцены, пошаговый секвенсор с локами и условиями, шестнадцать приёмов на пэдах и второй экран с визуалами, которые
+двигаются под музыку. Демо показывают, что он умеет; смысл в том, чтобы собирать свои киты, звуки и песни. Инструкция
+начинается с песни с нуля, дальше идёт по страницам. <a href="../ru.html#cheat">Шпаргалка</a> собирает все кнопки на
+одной странице, а на самом устройстве <kbd>HOME</kbd> показывает кнопки страницы, на которой ты сейчас.</p>
 <ol class="toc">
   <li><a href="#run">Как запустить</a></li>
-  <li><a href="#screen">Экран</a></li>
-  <li><a href="#tracks">Дорожки и движки</a></li>
+  <li><a href="#keys">Экран и кнопки</a></li>
+  <li><a href="#first">Первый трек</a></li>
+  <li><a href="#home">HOME: песня, клипы и сцены</a></li>
+  <li><a href="#tracks">Дорожки, инструменты, MY SOUNDS</a></li>
   <li><a href="#sound">SOUND</a></li>
-  <li><a href="#drums">Барабаны, киты и морф</a></li>
-  <li><a href="#env">ENV</a></li>
-  <li><a href="#mod">MOD: LFO, матрица, макросы</a></li>
-  <li><a href="#mix">MIX, строй, сохранение</a></li>
-  <li><a href="#fx">FX: инсерты и приёмы</a></li>
+  <li><a href="#drums">Барабаны</a></li>
+  <li><a href="#mod">MOD: огибающие, LFO, матрица, макросы</a></li>
+  <li><a href="#fx">FX: инсерты, дилей и реверб, гейты, приёмы</a></li>
   <li><a href="#build">BUILD и DROP</a></li>
   <li><a href="#seq">SEQ: шаги и ряды</a></li>
   <li><a href="#locks">Локи и кривые</a></li>
-  <li><a href="#tools">Инструменты</a></li>
+  <li><a href="#tools">Инструменты ряда</a></li>
   <li><a href="#layouts">Раскладки пэдов</a></li>
-  <li><a href="#clips">Клипы и сцены</a></li>
+  <li><a href="#mix">MIX</a></li>
+  <li><a href="#outside">Строй и внешний мир</a></li>
   <li><a href="#mind">MIND: мозг аккордов</a></li>
   <li><a href="#stage">Сцена</a></li>
   <li><a href="#demos">Демо-проекты</a></li>
@@ -47,53 +48,170 @@
   <li><b>В браузере:</b> открой <a href="https://play.thefirmwarehub.com/?fw=mantris">Playground</a>. Или открой
     <a href="https://play.thefirmwarehub.com/">Playground</a>, выбери <b>Load your own .wasm…</b> и укажи
     <code>mantris.wasm</code> из <a href="https://github.com/Xforsa/mantris/releases/latest">последнего релиза</a>.
-    Звук появится после первого клика.</li>
+    Звук пойдёт после первого клика.</li>
   <li><b>В DAW:</b> открой плагин VIBE FM (VST3, AU, CLAP) и перетащи <code>mantris.zip</code> на его окно.</li>
   <li><b>Сцена:</b> в Playground View &gt; Stage открывает второй экран (960 x 540).</li>
-  <li><b>Нет кнопки ENTER?</b> На панели Playground и плагина ENTER это клик по ручке <b>DATA</b> без поворота.</li>
+  <li><b>PUSH</b> в этой инструкции это нажатие на ручку <b>DATA</b> без поворота. На VIBE с кнопкой
+    <kbd>ENTER</kbd> она делает то же самое.</li>
 </ul>
-<p>При запуске открывается стартовый экран, и ничего не звучит, пока не выберешь. <kbd>DATA</kbd> двигает выбор,
-<kbd>ENTER</kbd> (или <kbd>PLAY</kbd>, или касание) берёт его; <kbd>F1</kbd>-<kbd>F4</kbd> работают как быстрые кнопки.</p>
 <div class="split">
-  <img class="screen" src="../shots/home.png" alt="Стартовый экран" width="480" height="320" loading="lazy">
+  <img class="screen" src="../shots/start.png" alt="Стартовый экран" width="480" height="320" loading="lazy">
+  <div>
+<p>Всё начинается со стартового экрана, тихо, пока ничего не выбрал. <kbd>DATA</kbd> двигает выбор, <kbd>PUSH</kbd>
+(или <kbd>PLAY</kbd>, или касание) берёт.</p>
+<ul>
+  <li><b>CONTINUE:</b> твоя песня, как ты её оставил, на стопе. Есть, если песня была.</li>
+  <li><b>NEW SONG:</b> восемь дорожек со звуками и пустые клипы: отсюда начинать своё.</li>
+  <li><b>DEMO:</b> восемь демо-проектов. Демо играет само, с приёмами и билдами, пока ничего не тронешь: тогда на
+    экране <b>YOUR TURN</b>, песня продолжает играть и она твоя.</li>
+  <li><b>HOW TO PLAY:</b> все кнопки на одном экране.</li>
+</ul>
+<p>Потом сюда ведёт HOME &gt; <kbd>F5</kbd> FILE &gt; <kbd>F3</kbd>. Работа ещё и сохраняется сама, пока играешь.</p>
+  </div>
+</div>
+
+<h2 id="keys"><span class="n">02</span>Экран и кнопки</h2>
+<div class="split">
+  <img class="screen" src="../shots/home.png" alt="HOME" width="480" height="320" loading="lazy">
   <div>
 <ul>
-  <li><b>CONTINUE:</b> твоя песня, как ты её оставил, на стопе. Есть, когда есть что продолжать.</li>
-  <li><b>NEW SONG:</b> звуки первого демо, все клипы пустые, сразу на SEQ.</li>
-  <li><b>DEMO:</b> восемь демо-проектов. Демо играет само, с трюками и билдами, пока ты ничего не тронешь. Потом на
-    экране <b>YOUR TURN</b>, песня продолжает играть, и она твоя.</li>
-  <li><b>HOW TO PLAY:</b> всё управление на одном экране.</li>
+  <li><b>Верхняя строка:</b> кот (реагирует на музыку), название песни, выбранная дорожка, темп, тональность и лад,
+    счётчик долей и play.</li>
+  <li><b>Вкладки:</b> HOME SEQ SOUND MOD FX MIX это кнопки <kbd>K1</kbd>-<kbd>K6</kbd>; можно и тапнуть по вкладке.
+    <kbd>LEFT</kbd> и <kbd>RIGHT</kbd> листают их, <kbd>MENU</kbd> ведёт на HOME.</li>
+  <li><b>Середина:</b> то, чему посвящена страница: клипы, шаги, картинка звука, инсерты. Почти всё там отвечает на касание.</li>
+  <li><b>Нижний ряд:</b> четыре значения под <kbd>ENC 1</kbd>-<kbd>ENC 4</kbd>. <kbd>F1</kbd>-<kbd>F6</kbd> переключают
+    банк из четырёх, его имя справа вверху. Та же F ещё раз открывает вторую страницу банка, где она есть.
+    Короткая строка над значениями подсказывает, что здесь делают <kbd>DATA</kbd>, <kbd>PUSH</kbd> и пэды.</li>
 </ul>
   </div>
 </div>
-<p>На MIX <kbd>SHIFT</kbd> + <kbd>F6</kbd> возвращает сюда. Сделанное сохраняется само, пока играешь.</p>
+<p>Одни и те же кнопки делают одно и то же везде:</p>
+<div class="tw"><table>
+<tr><td><kbd>ENC A</kbd></td><td>дорожка</td></tr>
+<tr><td><kbd>ENC B</kbd></td><td>ряд (на барабанах: звук кита)</td></tr>
+<tr><td><kbd>DATA</kbd></td><td>главный выбор страницы: клип на HOME, курсор на SEQ, пресеты на SOUND, эффект на FX</td></tr>
+<tr><td><kbd>PUSH</kbd></td><td>HOME: играть выбранную сцену. SEQ: шаг вкл/выкл. SOUND: инструменты. В остальных местах: FILE</td></tr>
+<tr><td><kbd>SHIFT</kbd> + <kbd>PUSH</kbd></td><td>быстрое сохранение в слот песни (на SEQ: очистить ряд)</td></tr>
+<tr><td><kbd>RETURN</kbd></td><td>отменить последнюю правку шагов или закрыть открытое (<kbd>SHIFT</kbd>: стереть записанную автоматизацию клипа)</td></tr>
+<tr><td><kbd>PLAY</kbd> / <kbd>STOP</kbd></td><td>старт и стоп; <kbd>STOP</kbd> на стопе возвращает к сцене 1</td></tr>
+<tr><td><kbd>HOME</kbd></td><td>что делает каждая кнопка на этой странице</td></tr>
+</table></div>
 
-<h2 id="screen"><span class="n">02</span>Экран</h2>
+<h2 id="first"><span class="n">03</span>Первый трек</h2>
+<p>Короткая песня из NEW SONG, только кнопками самого VIBE. Каждый экран ниже снят ровно на этих шагах.</p>
 <div class="split">
-  <img class="screen" src="../shots/start.png" alt="Экран после запуска" width="480" height="320" loading="lazy">
+  <img class="screen" src="../shots/first-name.png" alt="Название песни" width="480" height="320" loading="lazy">
   <div>
-    <ul>
-      <li><b>Верхняя строка:</b> кот (реагирует на музыку), выбранная дорожка и её движок, темп, тональность и лад,
-        счётчик долей и плей.</li>
-      <li><b>Вкладки:</b> SOUND ENV MOD MIX FX SEQ это кнопки <kbd>K1</kbd>-<kbd>K6</kbd>. <kbd>LEFT</kbd> и
-        <kbd>RIGHT</kbd> листают их (на SEQ листают страницы шагов).</li>
-      <li><b>Середина:</b> то, о чём страница: картинка звука, инсерты, шаги.</li>
-      <li><b>Нижний ряд:</b> четыре значения под энкодерами <kbd>ENC 1</kbd>-<kbd>ENC 4</kbd>. <kbd>F1</kbd>-<kbd>F6</kbd>
-        переключают банк из четырёх; имя банка справа вверху. Кнопка страницы ещё раз возвращает к её первому банку.</li>
-      <li><b>Позади всего:</b> одна из одиннадцати картинок, приглушённая, двигается под музыку. Страницы въезжают, значения плавно доезжают туда, куда крутишь, а тронутая ручка подсвечивается.</li>
-    </ul>
+<ol>
+  <li><b>Название.</b> <kbd>K1</kbd> HOME, <kbd>F5</kbd> FILE, <kbd>F5</kbd> NAME. Тапай буквы (или <kbd>DATA</kbd> и
+    <kbd>PUSH</kbd>); первая заменяет старое имя. <kbd>F6</kbd> DONE.</li>
+  <li><b>Темп и тональность.</b> На HOME <kbd>F1</kbd> SONG: <kbd>ENC 1</kbd> темп, <kbd>ENC 3</kbd> тональность,
+    <kbd>ENC 4</kbd> лад. Ноты, стоявшие на ладу, переезжают вместе с ним.</li>
+</ol>
   </div>
 </div>
-<p><kbd>ENC A</kbd> везде выбирает дорожку. <kbd>ENC B</kbd> выбирает ряд (на барабанах: звук барабана).
-<kbd>SHIFT</kbd> даёт большинству кнопок второе действие; все они в шпаргалке. <kbd>HOME</kbd> показывает, что
-делает каждый орган управления на текущей странице.</p>
-<p>Одни и те же кнопки делают одно и то же на всех страницах: <kbd>ENTER</kbd> сохраняет песню (<kbd>SHIFT</kbd>:
-загружает обратно, на SEQ ставит шаг), <kbd>RETURN</kbd> отменяет последнюю правку шагов (<kbd>SHIFT</kbd>: стирает
-записанную автоматизацию клипа), <kbd>STOP</kbd> на стопе возвращает к сцене 1.</p>
+<div class="split rev">
+  <img class="screen" src="../shots/first-drums.png" alt="Шаги барабанов" width="480" height="320" loading="lazy">
+  <div>
+<ol start="3">
+  <li><b>Барабаны.</b> <kbd>K2</kbd> SEQ. Ряды слева: тапни KICK и пэды 1, 5, 9, 13. Тапни SNARE, пэды 5 и 13.
+    Тапни HAT, слабые доли. Касание клетки сетки тоже работает.</li>
+  <li><b>Свой кит.</b> <kbd>K3</kbd> SOUND, тапни барабан, чтобы выбрать и услышать, <kbd>F1</kbd>: TYPE делает из
+    него любой другой звук (второй хэт в шейкер, в том). <kbd>DATA</kbd> грузит целые киты как отправную точку.</li>
+</ol>
+  </div>
+</div>
+<div class="split">
+  <img class="screen" src="../shots/first-copy.png" alt="Копия клипа" width="480" height="320" loading="lazy">
+  <div>
+<ol start="5">
+  <li><b>Второй клип.</b> <kbd>K1</kbd> HOME. Тапни клетку INTRO у барабанов: теперь правишь этот клип. COPY, тапни
+    клетку GROOVE, PASTE. На SEQ теперь GROOVE: добавь там ударов.</li>
+</ol>
+  </div>
+</div>
+<div class="split rev">
+  <img class="screen" src="../shots/first-browse.png" alt="Инструменты" width="480" height="320" loading="lazy">
+  <div>
+<ol start="6">
+  <li><b>Бас.</b> Тапни дорожку 2 на HOME, <kbd>K3</kbd> SOUND, <kbd>PUSH</kbd>: инструменты. <kbd>DATA</kbd> или
+    касание сразу ставит инструмент на дорожку, слышно с песней; <kbd>PUSH</kbd> или второе касание оставляет,
+    <kbd>RETURN</kbd> возвращает старый. Потом <kbd>DATA</kbd> на SOUND листает его пресеты.</li>
+  <li><b>Ноты.</b> <kbd>K2</kbd> SEQ: на мелодической дорожке каждый ряд это нота лада. Тапни ряд, тапай шаги.</li>
+  <li><b>Имя.</b> На HOME тапни плитку дорожки ещё раз и набери имя.</li>
+</ol>
+  </div>
+</div>
+<div class="split">
+  <img class="screen" src="../shots/first-env.png" alt="Огибающая" width="480" height="320" loading="lazy">
+  <div>
+<ol start="9">
+  <li><b>Форма.</b> <kbd>K4</kbd> MOD открывает AMP ENV: укороти release на <kbd>ENC 4</kbd>. <kbd>F3</kbd> LFO 1,
+    <kbd>F5</kbd> матрица отправляет его куда угодно.</li>
+  <li><b>Пространство.</b> <kbd>K5</kbd> FX, <kbd>F5</kbd> DELAY REVERB: посылы дорожки в дилей и реверб.</li>
+</ol>
+  </div>
+</div>
+<div class="split rev">
+  <img class="screen" src="../shots/first-gate.png" alt="Нарисованный гейт" width="480" height="320" loading="lazy">
+  <div>
+<ol start="11">
+  <li><b>Свой гейт.</b> FX <kbd>F6</kbd> GATES: нарисуй форму пальцем, PUT ON TRACK 2. Он входит за две доли и уходит
+    за одну, в темп песни.</li>
+  <li><b>Играть и сохранить.</b> <kbd>K1</kbd> HOME, тапни название сцены INTRO, потом GROOVE. <kbd>F5</kbd> FILE,
+    выбери слот, <kbd>F1</kbd> SAVE.</li>
+</ol>
+  </div>
+</div>
 
-<h2 id="tracks"><span class="n">03</span>Дорожки и движки</h2>
-<p>Восемь дорожек, у каждой свой цвет. Любой движок ставится на любую дорожку: на SOUND <kbd>SHIFT</kbd> +
-<kbd>F1</kbd> / <kbd>F2</kbd> меняет движок выбранной дорожки.</p>
+<h2 id="home"><span class="n">04</span>HOME: песня, клипы и сцены</h2>
+<div class="split">
+  <img class="screen" src="../shots/home.png" alt="HOME" width="480" height="320" loading="lazy">
+  <div>
+<p>HOME это песня: восемь дорожек поперёк, восемь сцен вниз. Каждая клетка это клип.</p>
+<ul>
+  <li><b>Тап по клетке:</b> этот клип правят SEQ, инструменты ряда и локи (всплывёт, какой). Ещё тап: он заиграет со
+    следующего такта. <kbd>DATA</kbd> двигает выбор, <kbd>PUSH</kbd> играет его сцену целиком.</li>
+  <li><b>Тап по названию сцены</b> слева: играет весь ряд. Пэды 1-8 делают то же, пэды 9-16 глушат дорожки.</li>
+  <li><b>Тап по дорожке</b> сверху: она выбрана. Ещё тап: дать ей имя.</li>
+  <li><b>COPY, PASTE, CLEAR, DOUBLE</b> работают с выбранным клипом: скопировать на другую дорожку или сцену, начать
+    вариацию с копии, сделать вдвое длиннее. <b>STOP TRACK</b> останавливает выбранную дорожку.</li>
+</ul>
+  </div>
+</div>
+<div class="tw"><table>
+<tr><td>F1 SONG</td><td>темп, свинг, тональность, лад</td></tr>
+<tr><td>F2 SCENE</td><td>для выбранной сцены: THEN (остаться или какая сцена дальше), AFTER (от 1 до 64 тактов), EMPTY TRACKS (играть дальше или остановить дорожки без клипа в сцене, чтобы брейк правда пустел), NAME. Сцены цепочкой играют песню сами</td></tr>
+<tr><td>F3 TUNING</td><td>строй, центы, размер, клавиши (см. <a href="#outside">строй</a>)</td></tr>
+<tr><td>F4 OUTSIDE</td><td>MIDI-выход, CV и гейт, педаль, выходы</td></tr>
+<tr><td>F5 FILE</td><td>песни, новая песня и демо, запись, название песни</td></tr>
+<tr><td>F6 MIND</td><td><a href="#mind">мозг аккордов</a></td></tr>
+</table></div>
+<div class="shots">
+  <figure><img src="../shots/file.png" alt="FILE" loading="lazy"><figcaption>FILE: восемь песен по именам. F1 SAVE (ещё раз: перезаписать), F2 LOAD (ещё раз: подтвердить), F3 NEW / DEMOS, F4 RECORD WAV, F5 NAME</figcaption></figure>
+  <figure><img src="../shots/first-name.png" alt="NAME" loading="lazy"><figcaption>NAME: тапай буквы или DATA и PUSH; F1 стереть, F2 пробел, F3 очистить, F6 готово</figcaption></figure>
+  <figure><img src="../shots/home-scene.png" alt="SCENE" loading="lazy"><figcaption>F2 SCENE: что выбранная сцена делает дальше</figcaption></figure>
+</div>
+<p>RECORD WAV пишет мастер в <code>mantris take.wav</code> на карту (хост с папкой для записи); в шапке красная точка
+и время. Ещё раз: стоп, файл сохранён. <kbd>PLAY</kbd> во время игры начинает снова со сцены 1.</p>
+
+<h2 id="tracks"><span class="n">05</span>Дорожки, инструменты, MY SOUNDS</h2>
+<p>Восемь дорожек, у каждой свой цвет. Любой инструмент на любую дорожку: на SOUND тапни
+название инструмента справа вверху или <kbd>PUSH</kbd>.</p>
+<div class="split">
+  <img class="screen" src="../shots/browse.png" alt="Инструменты" width="480" height="320" loading="lazy">
+  <div>
+<ul>
+  <li>Все двадцать шесть инструментов одной сеткой. <kbd>DATA</kbd> или касание сразу ставит инструмент на дорожку,
+    так что слышишь его с песней. <kbd>PUSH</kbd>, второе касание или <kbd>F5</kbd> KEEP оставляет;
+    <kbd>RETURN</kbd> или <kbd>F6</kbd> CANCEL возвращает старый звук.</li>
+  <li><b>MY SOUNDS:</b> восемь своих слотов в нижнем ряду. <kbd>F1</kbd> SAVE SOUND кладёт туда звук дорожки (на
+    барабанах весь кит). Его можно загрузить на любую дорожку любой песни: громкость, панорама, посылы и мьюты дорожки
+    остаются как были.</li>
+</ul>
+  </div>
+</div>
 <div class="tw"><table>
 <tr><th>Движок</th><th>Что это</th></tr>
 <tr><td>DRUM</td><td>восемь синтезированных звуков в ките (бочка, малый, римшот, хэт, клэп, том, перкуссия, тарелка, эффект), у каждого три модели</td></tr>
@@ -126,34 +244,31 @@
 <p>У всех синтов общий фильтр одиннадцати типов (LP 12, LP 24, BP, HP 12, HP 24, режекторный, лестничный, две гребёнки,
 формантный, выкл), две огибающие, два LFO, матрица модуляции на восемь слотов и четыре макроса.</p>
 
-<h2 id="sound"><span class="n">04</span>SOUND</h2>
+
+<h2 id="sound"><span class="n">06</span>SOUND</h2>
 <div class="split">
   <img class="screen" src="../shots/sound-wave.png" alt="SOUND дорожки WAVE" width="480" height="320" loading="lazy">
   <div>
-    <p><kbd>DATA</kbd> листает звуки движка: всего встроено 276, на каждый движок восемь и больше. <kbd>F1</kbd>-<kbd>F6</kbd> открывают банки движка
-    (у WAVE: OSC A, OSC B, UNISON, MIX, FILTER, VOICE; у BASS OSC, OSC B, SLIDE, FILTER и ACID: огибающая фильтра с её спадом,
-    акцент и слежение за нотой; у SAW7 OSC, OSC B, UNISON, PLAY, FILTER, VOICE), энкодеры крутят четыре значения.
-    Каждое значение стоит только в одном банке страницы. У движка без огибающих и LFO (OBJECTS) на ENV и MOD тоже
-    открывается предмет; его банк OUT это громкость, панорама и посылы. У FM4 спад оператора, который
-    слышно напрямую, показан как CARRIER: его форму задаёт огибающая громкости.</p>
-    <p>В середине нарисовано, что делают ручки под пальцами: волновая таблица и её кадры, копии унисона, кривая
-    фильтра, гласные, струна, гранулы.</p>
+<p><kbd>DATA</kbd> листает звуки инструмента: встроено 276, у каждого восемь и больше. <kbd>F1</kbd>-<kbd>F6</kbd>
+открывают его банки (у WAVE: OSC A, OSC B, UNISON, MIX, FILTER, VOICE; у BASS OSC, OSC B, SLIDE, FILTER и ACID),
+энкодеры крутят четыре значения. <kbd>SHIFT</kbd> + <kbd>F1</kbd> / <kbd>F2</kbd> переключают на предыдущий или
+следующий инструмент без сетки.</p>
+<p>В середине нарисовано то, что делают ручки под пальцами: таблица и её кадры, копии унисона, кривая фильтра,
+гласные, струна, гранулы, планеты.</p>
   </div>
 </div>
 <div class="shots">
-  <figure><img src="../shots/sound-filter.png" alt="Банк FILTER" loading="lazy"><figcaption>FILTER: кривая следует за срезом и резонансом</figcaption></figure>
-  <figure><img src="../shots/sound-grain.png" alt="GRAIN" loading="lazy"><figcaption>GRAIN: источник, окно и летящие гранулы</figcaption></figure>
-  <figure><img src="../shots/sound-pluck.png" alt="PLUCK" loading="lazy"><figcaption>PLUCK: струна и место удара</figcaption></figure>
+  <figure><img src="../shots/sound-grain.png" alt="GRAIN" loading="lazy"><figcaption>GRAIN: источник, окно и гранулы в полёте</figcaption></figure>
+  <figure><img src="../shots/sound-orbit.png" alt="ORBIT" loading="lazy"><figcaption>ORBIT: планеты пересекают луч</figcaption></figure>
+  <figure><img src="../shots/sound-compass.png" alt="COMPASS" loading="lazy"><figcaption>COMPASS: четыре спектра и точка между ними</figcaption></figure>
 </div>
 <ul>
-  <li><b>Играть:</b> клавиши играют выбранную дорожку, пэды играют её в ладу песни. <kbd>OCT-</kbd> /
-    <kbd>OCT+</kbd> сдвигают клавиатуру на октаву.</li>
-  <li><b>Ресэмпл:</b> <kbd>SHIFT</kbd> + <kbd>F6</kbd> пишет четыре такта всего микса в дорожку как источник GRAIN
-    (дорожка станет GRAIN, если не была). Дальше облако играет твою же песню гранулами.</li>
-  <li><b>Сохранить:</b> <kbd>ENTER</kbd> сохраняет песню, <kbd>SHIFT</kbd> + <kbd>ENTER</kbd> загружает обратно.</li>
-  <li><b>Два варпа:</b> на дорожке WAVE нажми <kbd>F1</kbd> (OSC A) или <kbd>F2</kbd> (OSC B) второй раз, и откроется
-    второй варп этого осциллятора. Первый гнёт то, как читается таблица, второй работает поверх: SYNC в BEND, MIRROR в
-    FM, QUANTIZE в RING.</li>
+  <li><b>Игра:</b> клавиши играют выбранную дорожку, пэды играют её в ладу песни. <kbd>OCT-</kbd> / <kbd>OCT+</kbd>
+    сдвигают клавиатуру на октаву.</li>
+  <li><b>Ресэмплинг:</b> <kbd>SHIFT</kbd> + <kbd>F6</kbd> записывает четыре такта всего микса в дорожку как источник
+    GRAIN (дорожка станет GRAIN, если не была). Потом облако играет твою же песню гранулами.</li>
+  <li><b>Два варпа:</b> на дорожке WAVE нажми <kbd>F1</kbd> (OSC A) или <kbd>F2</kbd> (OSC B) второй раз, это второй
+    варп осциллятора: SYNC в BEND, MIRROR в FM, QUANTIZE в RING.</li>
 </ul>
 <h3>LAB: свои волновые таблицы</h3>
 <div class="split">
@@ -170,96 +285,65 @@
         только чётные), SMOOTH (мягкий верх), SHIFT (все гармоники вверх).</li>
       <li><kbd>F3</kbd> SHAPE: FOLD, CRUSH, PHASE (перемешивает фазы: спектр тот же, волна другая) и SWEEP: какой шаг
         растёт по кадрам (FRAMES, LAYER, FOLD, SMOOTH, SHIFT, CRUSH), так что ручка POSITION его играет.</li>
-      <li><kbd>F4</kbd> / <kbd>F5</kbd> ставят таблицу на OSC A / B, <kbd>ENTER</kbd> тоже (на A), <kbd>F6</kbd>
+      <li><kbd>F4</kbd> / <kbd>F5</kbd> ставят таблицу на OSC A / B, <kbd>PUSH</kbd> тоже (на A), <kbd>F6</kbd>
         возвращает исходный рецепт, <kbd>RETURN</kbd> закрывает LAB. Таблица пересобирается, пока крутишь.</li>
     </ul>
   </div>
 </div>
 
-<h2 id="drums"><span class="n">05</span>Барабаны, киты и морф</h2>
-<div class="split rev">
-  <img class="screen" src="../shots/sound-morph.png" alt="Барабаны, банк MORPH" width="480" height="320" loading="lazy">
-  <div>
-    <p>На барабанной дорожке в середине восемь звуков кита с их затуханием. <kbd>ENC B</kbd> или пэды 1-8 выбирают
-    звук; <kbd>F1</kbd> SOUND (тип, модель, строй, затухание) и <kbd>F2</kbd> SHAPE (окраска, щелчок, громкость,
-    панорама) его правят. <kbd>DATA</kbd> загружает следующий из 16 китов: MAIN, HEAVY, TIGHT, METAL, DUSTY, ROOM,
-    CLICK, FAT, BROKEN, TRIBAL, MINI, DEEP, SHINY, TOY, NOISE, WOOD.</p>
-    <p><kbd>F3</kbd> MORPH смешивает кит со вторым китом B:</p>
-    <ul>
-      <li><b>KIT B:</b> к какому киту двигаться.</li>
-      <li><b>MORPH:</b> постоянная доля B.</li>
-      <li><b>HARD HIT&gt;B:</b> чем сильнее удар, тем ближе к B. Акценты звучат другим китом.</li>
-      <li><b>WANDER:</b> каждый удар немного уходит к B, ни разу одинаково.</li>
-    </ul>
-  </div>
-</div>
 
-<h2 id="env"><span class="n">06</span>ENV</h2>
+<h2 id="drums"><span class="n">07</span>Барабаны</h2>
 <div class="split">
-  <img class="screen" src="../shots/env.png" alt="Страница ENV" width="480" height="320" loading="lazy">
-  <p><kbd>F1</kbd> AMP ENV и <kbd>F2</kbd> ENV 2: атака, спад, уровень, затухание, обе нарисованы. ENV 2 через матрицу
-  ведётся куда угодно. <kbd>F3</kbd> RESPONSE: насколько ENV 2 открывает фильтр, чувствительность к силе, акцент и
-  глайд. <kbd>SHIFT</kbd> + <kbd>F1</kbd>-<kbd>F3</kbd> возвращает этот банк к значениям движка (на MOD тоже).</p>
-</div>
-
-<h2 id="mod"><span class="n">07</span>MOD: LFO, матрица, макросы</h2>
-<div class="split rev">
-  <img class="screen" src="../shots/mod.png" alt="MOD, матрица" width="480" height="320" loading="lazy">
+  <img class="screen" src="../shots/sound-drum.png" alt="Барабаны на SOUND" width="480" height="320" loading="lazy">
   <div>
-    <ul>
-      <li><b>F1 / F2 LFO 1 / LFO 2:</b> форма (синус, треугольник, пилы, меандр, S&amp;H, плавный случайный или та, что
-        нарисована на сцене), скорость, синхронизация от свободной и 8 тактов до 1/16T и FADE IN: после паузы LFO входит медленно
-        с первой нотой, до восьми секунд.</li>
-      <li><b>F3 MATRIX:</b> восемь слотов, слот выбирает четвёртая ручка, <kbd>DATA</kbd> или <kbd>ENC B</kbd>. Источники: ENV 1, ENV 2,
-        оба LFO, сила, нота, случайность, четыре макроса, колесо модуляции, огибающая громкости. Цели: высота, срез,
-        резонанс, драйв, громкость, панорама, скорости LFO и любое значение самого движка, оно подписано именем своей ручки.</li>
-      <li><b>F4 MACROS:</b> TONE, DIRT, MOTION, SPACE. Что они двигают, задаёт каждый звук; вид VISION на сцене кладёт
-        их под пальцы.</li>
-    </ul>
-  </div>
-</div>
-
-<h2 id="mix"><span class="n">08</span>MIX, строй, сохранение</h2>
-<div class="split">
-  <img class="screen" src="../shots/mix.png" alt="Страница MIX" width="480" height="320" loading="lazy">
-  <div>
-    <p>Восемь фейдеров. <kbd>F1</kbd> / <kbd>F2</kbd> громкости дорожек 1-4 и 5-8, <kbd>F3</kbd> громкость, панорама,
-    посылы на дилей и пространство выбранной дорожки, <kbd>F5</kbd> мастер (ширина, напор, драйв, уровень),
-    <kbd>F6</kbd> темп, свинг, размер и KEYS: клавиши играют все ноты или складываются в лад песни. Пэды 1-8 мьют, пэды 9-16 соло.</p>
-    <p>METER: 4/4, 3/4, 5/4, 7/8, 6/8, 7/4 или 9/8. За ним идут такт, счётчик долей, длины сцен, BUILD и сцена. Ряды и клипы длиной в один, два или четыре такта пересчитываются под новый такт.</p>
-    <p><kbd>ENTER</kbd> сохраняет песню, <kbd>SHIFT</kbd> + <kbd>ENTER</kbd> загружает. Кроме того, MANTRIS сам
-    хранит сделанное и возвращает его при следующем запуске. <kbd>SHIFT</kbd> + <kbd>F6</kbd> открывает стартовый
-    экран: демо и новая песня.</p>
-  </div>
-</div>
-<h3>Наружу: MIDI, CV, педаль, выходы, запись</h3>
-<p><kbd>F6</kbd>, нажатая второй раз, открывает OUTSIDE. Эти настройки принадлежат устройству, а не песне.</p>
+<p>Барабанная дорожка показывает свои восемь звуков плитками. Тап по плитке (или пэды 1-8, или <kbd>ENC B</kbd>) выбирает и играет звук.</p>
 <ul>
-  <li><b>MIDI OUT:</b> OFF, NOTES (каждая дорожка на своём канале, 1-8; ряды барабанов на привычных нотах 36, 38, 42,
-    46, 39, 45, 37, 49) или NOTES+CLOCK (плюс клок 24 PPQ и старт / стоп, чтобы другие машины шли за MANTRIS).</li>
-  <li><b>CV GATE:</b> ноты одной дорожки на CV OUT (1 В на октаву от C2) и GATE OUT.</li>
-  <li><b>PEDAL:</b> переключатель делает PLAY (старт / стоп), BUILD (нажал разгон, отпустил дроп), STUTTER (пока
-    держишь) или FILL (пока держишь). Педаль экспрессии крутит первый макрос выбранной дорожки.</li>
-  <li><b>OUTPUTS:</b> PER TRACK выводит каждую дорожку ещё и на свою пару, если у хоста больше выходов (OUT 3/4
-    дорожка 1, OUT 5/6 дорожка 2 ...). Микс остаётся на OUT L / R.</li>
+  <li><kbd>F1</kbd> SOUND: TYPE (любой звук в любом слоте: бочка, малый, рим, хэт, хлопок, том, перкуссия, тарелка,
+    эффект), MODEL, TUNE, DECAY. <kbd>F2</kbd> SHAPE: окраска, щелчок, громкость, панорама.</li>
+  <li><kbd>DATA</kbd> грузит один из 16 китов как отправную точку: MAIN, HEAVY, TIGHT, METAL, DUSTY, ROOM, CLICK, FAT,
+    BROKEN, TRIBAL, MINI, DEEP, SHINY, TOY, NOISE, WOOD. Поменяй его и сохрани в MY SOUNDS.</li>
+  <li><kbd>F3</kbd> MORPH смешивает со вторым китом B: постоянная доля (MORPH), сильные удары ближе к B
+    (HARD HIT&gt;B) или каждый удар чуть уплывает (WANDER).</li>
 </ul>
-<p><kbd>SHIFT</kbd> + <kbd>F5</kbd> пишет мастер в <code>mantris take.wav</code> на карту (если у хоста есть папка
-для записи); в шапке красная точка и время. Ещё раз, и запись остановится, файл останется.</p>
-<div class="split rev">
-  <img class="screen" src="../shots/tuning.png" alt="MIX, банк TUNING" width="480" height="320" loading="lazy">
-  <div>
-    <p><kbd>F4</kbd> TUNING перестраивает всю песню вокруг её тоники: EQUAL (равномерный), JUST (чистый),
-    PYTHAGOREAN, MEANTONE, QUARTER 3 7 (терция и септима на четверть тона ниже), SLENDRO, PELOG, STRETCHED
-    (растянутый). CENTS сдвигает всё до полутона в любую сторону, чтобы попасть в запись или другой инструмент.</p>
   </div>
 </div>
+<p>На SEQ ряды барабанов называются по своим звукам; два одинаковых нумеруются (HAT, HAT 2).</p>
 
-<h2 id="fx"><span class="n">09</span>FX: инсерты и приёмы</h2>
+<h2 id="mod"><span class="n">08</span>MOD: огибающие, LFO, матрица, макросы</h2>
+<div class="split">
+  <img class="screen" src="../shots/env.png" alt="AMP ENV" width="480" height="320" loading="lazy">
+  <div>
+<p><kbd>K4</kbd> MOD это всё, что двигает звук. Открывается там, где оставил, в первый раз на AMP ENV.</p>
+<ul>
+  <li><kbd>F1</kbd> AMP ENV, <kbd>F2</kbd> ENV 2 (ещё раз: RESPONSE, насколько ENV 2 открывает фильтр, сила, акцент и
+    глайд). Атака, спад, сустейн, затухание, нарисованы.</li>
+  <li><kbd>F3</kbd> / <kbd>F4</kbd> LFO 1 / LFO 2: форма (синус, треугольник, пилы, меандр, S&amp;H, плавный случай
+    или нарисованная на сцене), скорость, синхро от свободного и 8 тактов до 1/16T, FADE IN после паузы.</li>
+  <li><kbd>F5</kbd> MATRIX: восемь слотов, <kbd>DATA</kbd> выбирает слот. Источники: ENV 1, ENV 2, оба LFO, сила,
+    нота, случай, четыре макроса, колесо модуляции, follow. Цели: высота, срез, резонанс, драйв, громкость, панорама,
+    скорости LFO и любое значение самого инструмента.</li>
+  <li><kbd>F6</kbd> MACROS: TONE, DIRT, MOTION, SPACE. Каждый звук сам решает, что они двигают.</li>
+  <li><kbd>SHIFT</kbd> + F возвращает этот банк к значениям инструмента.</li>
+  <li>На барабанах MOD это <kbd>F1</kbd>-<kbd>F4</kbd> DECAY, LEVEL, TUNE, PAN четырёх звуков сразу, ещё раз: звуки 5-8.</li>
+</ul>
+  </div>
+</div>
+<div class="shots">
+  <figure><img src="../shots/mod.png" alt="LFO" loading="lazy"><figcaption>LFO 1 и LFO 2</figcaption></figure>
+  <figure><img src="../shots/matrix.png" alt="MATRIX" loading="lazy"><figcaption>MATRIX</figcaption></figure>
+  <figure><img src="../shots/macros.png" alt="MACROS" loading="lazy"><figcaption>MACROS</figcaption></figure>
+</div>
+
+<h2 id="fx"><span class="n">09</span>FX: инсерты, дилей и реверб, гейты, приёмы</h2>
 <div class="split">
   <img class="screen" src="../shots/fx.png" alt="Страница FX" width="480" height="320" loading="lazy">
   <div>
-    <p>У каждой дорожки три инсерта. <kbd>F1</kbd>-<kbd>F3</kbd> выбирают слот, <kbd>DATA</kbd> эффект, энкодеры
-    его четыре значения. Тридцать эффектов. Основа: DIST (warm, hard, fold, tube, rectify, sine), CRUSH, EQ, CHORUS,
+<p>У каждой дорожки три инсерта. <kbd>F1</kbd>-<kbd>F3</kbd> выбирают слот, <kbd>DATA</kbd> эффект, энкодеры
+его четыре значения.</p>
+  </div>
+</div>
+<div>
+    <p>Тридцать эффектов. Основа: DIST (warm, hard, fold, tube, rectify, sine), CRUSH, EQ, CHORUS,
     PHASER, FLANGER, SHIFT, COMP, DELAY, FREEZE, TWIST, GATE, WIDE, PUSH, SPACE и PUMP (приседает под бочку, а с FROM
     под то, что играет другая дорожка). Три со своим голосом:
     RESONATE (шесть струн, настроенных в тональность песни, звенят вместе с дорожкой: CHORD выбирает расположение,
@@ -271,18 +355,32 @@
     (A E I O U в темп), TREMOLO (плавное, рубленое или гармоническое), AMP (преамп, темброблок, кабинет), BLUR (звук
     размазан в дымку) и CATCH: он всё время слушает, а когда переводишь CATCH в LOOP, зацикливает последние 1/8, 1/4,
     1/2 или целый такт, задом наперёд, вдвое медленнее, как есть или вдвое быстрее.</p>
-    <p><kbd>F4</kbd> TRICKS задаёт глубину гейта, размер гранул для FREEZE и TWIST и драйв, <kbd>F5</kbd> SPACE общий
-    дилей и реверб, <kbd>F6</kbd> GATES ритм каждого из четырёх пэдов гейта: 16THS, RAMPS, 3 OF 4, TRIPLETS, 5 OF 8,
-    HALF CHOP, STEPS DOWN, BROKEN, CLAVE, 8THS, WAVE, SIXES, TAIL CHOP, NO ONE, SHORT 8THS, SCATTER.</p>
+</div>
+<div class="split rev">
+  <img class="screen" src="../shots/fx-space.png" alt="DELAY REVERB" width="480" height="320" loading="lazy">
+  <div>
+<p><kbd>F5</kbd> DELAY REVERB: посылы дорожки в дилей и реверб, время дилея и размер реверба. Ещё раз: DLY REV MORE,
+обратная связь дилея и демпфирование реверба. Посылы есть и на MIX <kbd>F3</kbd>.</p>
+  </div>
+</div>
+<div class="split">
+  <img class="screen" src="../shots/gates.png" alt="GATES" width="480" height="320" loading="lazy">
+  <div>
+<p><kbd>F6</kbd> GATES: четыре ритмических гейта, которые рисуешь сам. Тап по вкладке выбирает гейт, пальцем рисуешь
+его шестнадцать шагов. PUT ON TRACK ставит его выбранной дорожке инсертом (или снимает); точки под вкладками
+показывают, у каких дорожек он стоит. Эти же четыре на пэдах GATE. Гейт входит за две доли и уходит за одну, поэтому
+звучит как часть музыки, а не как выключатель.</p>
   </div>
 </div>
 <div class="split rev">
   <img class="screen" src="../shots/fx-trick.png" alt="Зажат FREEZE" width="480" height="320" loading="lazy">
   <div>
-    <p>На FX шестнадцать пэдов это приёмы: держишь, работает, отпустил, кончилось. <kbd>SHIFT</kbd> + пэд фиксирует.
-    Если включён <kbd>REC</kbd> и песня играет, зажатый приём пишется в автоматизацию клипа, шаг за шагом, и потом
-    играет вместе с клипом. <kbd>SHIFT</kbd> + <kbd>RETURN</kbd> на SEQ стирает его. Приём, который играет клип,
-    светится голубым; нажмёшь любой пэд приёма, и приёмы клипа встают на паузу, пока клип не начнётся снова.</p>
+<p>На FX шестнадцать пэдов это приёмы: держишь, работает, отпустил, кончилось. <kbd>SHIFT</kbd> + пэд фиксирует.
+Если включён <kbd>REC</kbd> и песня играет, зажатый приём пишется в клип и играет вместе с ним. <kbd>SHIFT</kbd> +
+<kbd>RETURN</kbd> стирает. Фильтры и TWIST въезжают и уходят плавно, в темп.</p>
+<p><kbd>F4</kbd> TRICKS: глубина гейта, размер гранул FREEZE и TWIST и DROP песни.</p>
+  </div>
+</div>
     <div class="tw"><table>
       <tr><td>FREEZE</td><td>мелодические дорожки застывают в петле из гранул, барабаны идут дальше; клавиши играют застывший звук на других высотах</td></tr>
       <tr><td>FRZ ALL</td><td>застывает весь микс</td></tr>
@@ -291,64 +389,76 @@
       <tr><td>ALT</td><td>октава вверх и вниз на каждую восьмую</td></tr>
       <tr><td>UP / DOWN</td><td>всё, кроме бочки, на октаву выше или ниже, гранулами</td></tr>
       <tr><td>TALK</td><td>гласные поверх микса, в такт</td></tr>
-      <tr><td>GATE 1-4</td><td>четыре ритмических гейта, их ритмы на F6</td></tr>
+      <tr><td>GATE 1-4</td><td>четыре гейта, которые рисуешь на F6</td></tr>
       <tr><td>LOW P / HIGH P</td><td>микс через фильтр низких или высоких</td></tr>
       <tr><td>REVERSE / TAPE</td><td>задом наперёд / остановка ленты</td></tr>
     </table></div>
-  </div>
-</div>
+
 
 <h2 id="build"><span class="n">10</span>BUILD и DROP</h2>
-<p><kbd>SHIFT</kbd> + <kbd>REC</kbd> запускает подъём: восемь тактов микс худеет снизу и растёт райзер. В конце
-дроп случается сам: одна доля тишины, потом всё возвращается с ударом. Нажмёшь ещё раз во время подъёма, он станет
-длиннее; <kbd>SHIFT</kbd> + <kbd>STOP</kbd> роняет на следующем такте. Кот следит за обоими. Длинные подъёмы он не
-любит.</p>
+<p><kbd>SHIFT</kbd> + <kbd>REC</kbd> запускает билд: восемь тактов микс худеет снизу и растёт райзер. В конце он
+сам падает в дроп. Нажмёшь ещё раз во время билда, билд станет длиннее; <kbd>SHIFT</kbd> + <kbd>STOP</kbd> роняет в
+дроп на следующем такте. Кот следит за обоими. Длинные билды он не любит.</p>
+<p>Каким будет дроп, выбирает песня, FX <kbd>F4</kbd> DROP:</p>
+<div class="tw"><table>
+<tr><td>BOOM</td><td>доля тишины, потом всё возвращается с низким ударом</td></tr>
+<tr><td>CUT</td><td>пауза в полдоли в самом конце, возврат на коротком щелчке</td></tr>
+<tr><td>SWEEP</td><td>две доли музыка поднимается через фильтр высоких и падает на шумовую волну</td></tr>
+<tr><td>DEEP</td><td>вдох в паузе, потом удар ниже и длиннее</td></tr>
+<tr><td>NONE</td><td>ни паузы, ни удара: билд просто раскрывается</td></tr>
+</table></div>
 
 <h2 id="seq"><span class="n">11</span>SEQ: шаги и ряды</h2>
 <div class="split">
   <img class="screen" src="../shots/seq.png" alt="Страница SEQ" width="480" height="320" loading="lazy">
   <div>
-    <p>В клипе восемь рядов до 128 шагов. На барабанах ряд это звук, на мелодической дорожке ряд это высота. У
-    каждого ряда своя длина, скорость, направление и свинг, так что ряды могут идти друг против друга.</p>
-    <ul>
-      <li><b>Пэды:</b> 16 шагов выбранного ряда. Тап: вкл или выкл. Держи и крути энкодер: правка этого шага.</li>
-      <li><kbd>ENC B</kbd> ряд, <kbd>LEFT</kbd> / <kbd>RIGHT</kbd> страница из 16 шагов (по кругу в длине ряда), <kbd>DATA</kbd> курсор,
-        <kbd>ENTER</kbd> шаг под курсором вкл или выкл (<kbd>SHIFT</kbd>: очистить ряд).</li>
-    </ul>
+<p>В клипе восемь рядов до 128 шагов. На барабанах ряд это звук; на мелодической дорожке ряд это нота лада. У
+каждого ряда своя длина, скорость, направление и свинг, так что ряды могут идти друг против друга.</p>
+<ul>
+  <li><b>Ряды слева:</b> тап выбирает ряд (или <kbd>ENC B</kbd>).</li>
+  <li><b>Пэды или тап по сетке:</b> шаг вкл/выкл. Держишь пэд и крутишь энкодер: правишь этот шаг.</li>
+  <li><b>Страницы:</b> у ряда длиннее 16 шагов справа внизу квадратики; тап открывает его шаги.</li>
+  <li><kbd>DATA</kbd> двигает курсор, <kbd>PUSH</kbd> ставит шаг.</li>
+  <li>Строка внизу: какой ряд, какой длины, какая страница и какой клип ты правишь. Другой клип выбирается на HOME.</li>
+</ul>
   </div>
 </div>
 <div class="tw"><table>
 <tr><th>Банк</th><th>Значения</th></tr>
 <tr><td>F1 STEP</td><td>сила, длина (верхнее значение, TIE, держит ноту до следующей ноты ряда), высота, вероятность</td></tr>
-<tr><td>F2 TIMING</td><td>сдвиг (микротайминг), повторы, рампа повторов, человечность</td></tr>
-<tr><td>F3 LOGIC</td><td>условие: всегда, от 1:2 до 4:4 (играть на n-м из m проходов), fill, not fill, first, not first, prev, not prev; локи шага: какой, на какой ручке, значение</td></tr>
-<tr><td>F4 ROW</td><td>длина, скорость (от 1/32 до 1/1, триоли), направление (вперёд, назад, туда-обратно, случайно, маятник: туда-обратно с повтором крайних шагов, блуждание: шаг вперёд или назад наугад), свинг</td></tr>
-<tr><td>F5 ROW 2</td><td>нота ряда; PICK ONE: ряды одной группы (A, B или C) играют по очереди, где они совпадают, звучит один; ряд играет или заглушён; ALL ROWS: всем рядам эту длину</td></tr>
+<tr><td>F2 ROW</td><td>длина, скорость (от 1/32 до 1/1, триоли), направление (вперёд, назад, туда-обратно, случайно, маятник: туда-обратно с повтором крайних шагов, блуждание: шаг вперёд или назад наугад), свинг</td></tr>
+<tr><td>F3 TIMING</td><td>сдвиг (микротайминг), повторы, рампа повторов, человечность</td></tr>
+<tr><td>F4 LOGIC</td><td>условие: всегда, от 1:2 до 4:4 (играть на n-м из m проходов), fill, not fill, first, not first, prev, not prev; локи шага: какой, на какой ручке, значение</td></tr>
+<tr><td>F5 MORE</td><td>нота ряда; PICK ONE: ряды одной группы (A, B или C) играют по очереди, где они совпадают, звучит один; ряд играет или заглушён; ALL ROWS: всем рядам эту длину</td></tr>
 <tr><td>F6 TOOLS</td><td>генераторы и преобразования, ниже</td></tr>
 </table></div>
+<div class="shots">
+  <figure><img src="../shots/seq-row.png" alt="ROW" loading="lazy"><figcaption>F2 ROW: длина до 128, скорость, направление, свинг</figcaption></figure>
+  <figure><img src="../shots/seq-synth.png" alt="Ряды баса" loading="lazy"><figcaption>мелодическая дорожка: каждый ряд нота</figcaption></figure>
+  <figure><img src="../shots/first-drums.png" alt="Барабаны" loading="lazy"><figcaption>свой барабанный рисунок</figcaption></figure>
+</div>
 <ul>
-  <li><b>Правка:</b> <kbd>SHIFT</kbd> + <kbd>F1</kbd>-<kbd>F6</kbd>: копировать страницу, вставить, удвоить клип,
-    дублировать ряд, соло ряда, очистить клип. <kbd>RETURN</kbd> отменяет.</li>
-  <li><b>Запись:</b> <kbd>REC</kbd> пишет в играющий клип то, что играешь на клавишах, и как крутишь ручки.
-    <kbd>SHIFT</kbd> + <kbd>OCT-</kbd> притягивает клавиши к ладу. <kbd>SHIFT</kbd> + <kbd>RETURN</kbd> стирает
-    записанную автоматизацию. Ручка, которую двигает клип, показывает голубую метку AUTO, и её полоска идёт за клипом.
-    Повернёшь её, и она твоя: движение клипа встаёт на паузу, пока клип не начнётся снова.</li>
+  <li><b>Правка:</b> <kbd>SHIFT</kbd> + <kbd>F1</kbd>-<kbd>F6</kbd>: скопировать страницу, вставить, удвоить клип,
+    продублировать ряд, соло ряда, очистить клип. <kbd>RETURN</kbd> отменяет.</li>
+  <li><b>Запись:</b> <kbd>REC</kbd> пишет, что играешь на клавишах и как крутишь ручки, в играющий клип.
+    <kbd>SHIFT</kbd> + <kbd>OCT-</kbd> загоняет клавиши в лад. У ручки, которую двигает клип, голубая метка AUTO.
+    Покрутишь её, и она твоя, пока клип не начнётся снова.</li>
   <li><b>Fill:</b> <kbd>SHIFT</kbd> + <kbd>PLAY</kbd> во время игры: шаги с FILL играют, с NOT FILL молчат.</li>
 </ul>
 
 <h2 id="locks"><span class="n">12</span>Локи и кривые</h2>
 <p>Любой шаг может поменять до четырёх значений звука только для себя. Держи пэд шага на SEQ, нажми кнопку страницы
-(<kbd>K1</kbd> SOUND, <kbd>K2</kbd> ENV …) и покрути там ручку: значение станет янтарным, шаг залочен на него.
-<kbd>HOLD</kbd> + <kbd>RETURN</kbd> снимает локи шага.</p>
-<p>Быстрее для многих шагов: покрути ручку звука, потом на сцене в виде DRAW нарисуй кривую под CURVE OVER STEPS.
-Каждый звучащий шаг этой страницы получит лок этой ручки на нарисованной высоте.</p>
+(<kbd>K3</kbd> SOUND, <kbd>K4</kbd> MOD …) и крути там ручку: значение станет янтарным, шаг залочен. Держи шаг и нажми
+<kbd>RETURN</kbd>, чтобы стереть его локи.</p>
+<p>Быстрее для многих шагов: покрути ручку звука, потом на сцене в DRAW нарисуй кривую под CURVE OVER STEPS. Каждый
+шаг, что играет на этой странице, получит лок этой ручки на нарисованной высоте.</p>
 
-<h2 id="tools"><span class="n">13</span>Инструменты</h2>
+<h2 id="tools"><span class="n">13</span>Инструменты ряда</h2>
 <div class="split rev">
-  <img class="screen" src="../shots/seq-tools.png" alt="TOOLS, EUCLID на басу" width="480" height="320" loading="lazy">
+  <img class="screen" src="../shots/seq-tools.png" alt="TOOLS" width="480" height="320" loading="lazy">
   <div>
-    <p><kbd>F6</kbd> TOOLS переписывают выбранный ряд. <kbd>DATA</kbd> выбирает инструмент, <kbd>ENTER</kbd> пробует,
-    энкодеры меняют его, пока слушаешь, <kbd>ENTER</kbd> ещё раз оставляет. <kbd>RETURN</kbd> возвращает как было.</p>
+<p><kbd>F6</kbd> TOOLS переписывают выбранный ряд. <kbd>DATA</kbd> выбирает инструмент, <kbd>PUSH</kbd> пробует,
+энкодеры меняют его, пока слушаешь, <kbd>PUSH</kbd> ещё раз оставляет. <kbd>RETURN</kbd> возвращает как было.</p>
   </div>
 </div>
 <div class="tw"><table>
@@ -358,84 +468,85 @@
 <tr><td>Весь клип</td><td>FOLD SCALE, REVERSE, HUMANIZE</td></tr>
 </table></div>
 
+
 <h2 id="layouts"><span class="n">14</span>Раскладки пэдов</h2>
+<p><kbd>SHIFT</kbd> + <kbd>K2</kbd> переключает, чем будут пэды на SEQ:</p>
+<ul>
+  <li><b>STEPS:</b> 16 шагов ряда (как выше).</li>
+  <li><b>ROWS:</b> верхние восемь пэдов выбирают и играют ряды, нижние восемь это восемь шагов этого ряда.
+    <kbd>LEFT</kbd> / <kbd>RIGHT</kbd> двигают окно из восьми.</li>
+  <li><b>SLICES:</b> на GRAIN и волновых таблицах пэды это 16 мест в звуке: каждый пэд прыгает туда и играет.</li>
+</ul>
+
+<h2 id="mix"><span class="n">15</span>MIX</h2>
 <div class="split">
-  <img class="screen" src="../shots/seq-rows.png" alt="Раскладка ROWS" width="480" height="320" loading="lazy">
+  <img class="screen" src="../shots/mix.png" alt="Страница MIX" width="480" height="320" loading="lazy">
   <div>
-    <p><kbd>SHIFT</kbd> + <kbd>MENU</kbd> меняет, чем служат пэды:</p>
-    <ul>
-      <li><b>STEPS:</b> 16 шагов ряда (как выше).</li>
-      <li><b>ROWS:</b> верхние восемь пэдов выбирают и играют ряды, нижние восемь это восемь шагов этого ряда.
-        <kbd>LEFT</kbd> / <kbd>RIGHT</kbd> двигают окно из восьми (салатовая рамка).</li>
-      <li><b>SLICES:</b> на дорожках GRAIN и волновых таблиц пэды это 16 мест в звуке: пэд переносит туда позицию
-        гранул или таблицы и играет.</li>
-    </ul>
+<p>Восемь фейдеров. <kbd>F1</kbd> / <kbd>F2</kbd> громкости дорожек 1-4 и 5-8, <kbd>F3</kbd> громкость, панорама,
+посылы в дилей и реверб выбранной дорожки, <kbd>F4</kbd> мастер: ширина, push, драйв, громкость. Пэды 1-8 глушат,
+пэды 9-16 соло.</p>
   </div>
 </div>
 
-<h2 id="clips"><span class="n">15</span>Клипы и сцены</h2>
+
+<h2 id="outside"><span class="n">16</span>Строй и внешний мир</h2>
 <div class="split rev">
-  <img class="screen" src="../shots/clips.png" alt="Клипы" width="480" height="320" loading="lazy">
+  <img class="screen" src="../shots/tuning.png" alt="TUNING" width="480" height="320" loading="lazy">
   <div>
-    <p><kbd>MENU</kbd> открывает клипы: восемь дорожек на восемь клипов, играющие отмечены. Строки это сцены.</p>
-    <ul>
-      <li>Пэды 1-8 запускают сцены 1-8 со следующего такта, пэды 9-16 мьютят дорожки 1-8.</li>
-      <li><kbd>F1</kbd>-<kbd>F6</kbd> или <kbd>DATA</kbd> выбирают клип, <kbd>ENTER</kbd> запускает его на выбранной
-        дорожке, <kbd>SHIFT</kbd> + <kbd>ENTER</kbd> запускает всю его сцену.</li>
-      <li>Энкодеры задают сцену выбранного клипа: <kbd>ENC 1</kbd> THEN (остаться или какая сцена дальше),
-        <kbd>ENC 2</kbd> AFTER (от 1 до 64 тактов), <kbd>ENC 3</kbd> EMPTY TRACKS (PLAY ON или STOP: остановить дорожки,
-        для которых у сцены нет клипа, чтобы брейк действительно опустел). Сцены в цепочке играют песню сами.</li>
-      <li><kbd>PLAY</kbd> во время игры начинает снова со сцены 1.</li>
-      <li><kbd>MENU</kbd> ещё раз открывает <a href="#mind">MIND</a>.</li>
-    </ul>
+<p>HOME <kbd>F3</kbd> TUNING перестраивает всю песню от её тоники: EQUAL, JUST, PYTHAGOREAN, MEANTONE, QUARTER 3 7,
+SLENDRO, PELOG, STRETCHED. CENTS сдвигает всё до полутона в любую сторону. METER: 4/4, 3/4, 5/4, 7/8, 6/8, 7/4 или
+9/8; такт, сцены, BUILD и сцена-экран идут за ним. KEYS: клавиши играют все ноты или только лад.</p>
   </div>
 </div>
+<p>HOME <kbd>F4</kbd> OUTSIDE. Эти настройки принадлежат устройству, а не песне.</p>
+<ul>
+  <li><b>MIDI OUT:</b> OFF, NOTES (каждая дорожка на своём канале, 1-8; ряды барабанов на обычных барабанных нотах)
+    или NOTES+CLOCK (плюс клок 24 PPQ и старт / стоп).</li>
+  <li><b>CV GATE:</b> ноты одной дорожки на CV OUT (1 В на октаву от C2) и GATE OUT.</li>
+  <li><b>PEDAL:</b> кнопка делает PLAY, BUILD (вниз билд, вверх дроп), STUTTER или FILL. Педаль экспрессии крутит
+    первый макрос выбранной дорожки.</li>
+  <li><b>OUTPUTS:</b> PER TRACK выводит каждую дорожку ещё и на свою пару, если у хоста больше выходов.</li>
+</ul>
 
-<h2 id="mind"><span class="n">16</span>MIND: мозг аккордов</h2>
+<h2 id="mind"><span class="n">17</span>MIND: мозг аккордов</h2>
 <div class="split">
   <img class="screen" src="../shots/mind.png" alt="MIND" width="480" height="320" loading="lazy">
   <div>
-    <p><kbd>MENU</kbd> дважды открывает MIND: до восьми аккордов идут под всей песней, а дорожки следуют за ними.
-    <kbd>F1</kbd> включает. Сверху стиль и длина каждого аккорда, в клетках аккорды ступенью и названием, играющий
-    подсвечен.</p>
-    <ul>
-      <li><kbd>DATA</kbd> выбирает стиль: DRONE, LAMENT, LIFT, HOPE, SHADOW, FLOAT, CIRCLE, TENSION. <kbd>ENTER</kbd>
-        бросает новые аккорды в этом стиле, которые ведут друг в друга. Если поменять аккорд руками, в заголовке
-        будет OWN CHORDS.</li>
-      <li><kbd>ENC B</kbd> задаёт число аккордов (1-8). <kbd>ENC 1</kbd> выбирает аккорд, <kbd>ENC 2</kbd> его ступень в
-        ладу, <kbd>ENC 3</kbd> окраску (TRIAD, SEVENTH, SUS2, SUS4, POWER, ADD9), <kbd>ENC 4</kbd> сколько длится каждый
-        (1/2 BAR, 1 BAR, 2 BARS, 4 BARS).</li>
-      <li>Пэды 1-8: держи, и этот аккорд звучит прямо сейчас; отпусти, и всё вернётся в свой ход.</li>
-      <li>Пэды 9-16 задают, как дорожки 1-8 следуют: OFF, MOVE (мелодия сдвигается по ладу вместе с аккордом), CHORD
-        (каждая нота уходит к ближайшему звуку аккорда), BASS (каждая нота становится корнем). <kbd>F2</kbd> для текущей
-        дорожки, <kbd>F3</kbd> для всех.</li>
-      <li><kbd>MENU</kbd> ещё раз или <kbd>RETURN</kbd> закрывает. MIND сохраняется с песней.</li>
-    </ul>
+<p>HOME <kbd>F6</kbd> открывает MIND: до восьми аккордов, которые идут под всей песней, а дорожки следуют за ними.
+<kbd>F1</kbd> включает.</p>
+<ul>
+  <li><kbd>DATA</kbd> выбирает стиль: DRONE, LAMENT, LIFT, HOPE, SHADOW, FLOAT, CIRCLE, TENSION. <kbd>PUSH</kbd>
+    выкидывает новые аккорды в этом стиле, которые ведут друг в друга.</li>
+  <li><kbd>ENC B</kbd> сколько аккордов. <kbd>ENC 1</kbd> выбирает аккорд, <kbd>ENC 2</kbd> его ступень,
+    <kbd>ENC 3</kbd> окраску (TRIAD, SEVENTH, SUS2, SUS4, POWER, ADD9), <kbd>ENC 4</kbd> сколько длится каждый.</li>
+  <li>Пэды 1-8: держи, и этот аккорд звучит сейчас. Пэды 9-16: как следуют дорожки 1-8: OFF, MOVE, CHORD, BASS.
+    <kbd>F2</kbd> для текущей дорожки, <kbd>F3</kbd> для всех.</li>
+  <li><kbd>RETURN</kbd> закрывает. MIND хранится в песне.</li>
+</ul>
   </div>
 </div>
 
-<h2 id="stage"><span class="n">17</span>Сцена</h2>
-<p>Второй экран, 960 x 540. Клик по заголовку переключает виды, колесо меняет картинку, <kbd>SHIFT</kbd> + колесо её
-цвета (NEON, ACID, EMBER, ICE, TABBY, PRISM).</p>
-<div class="shots two">
-  <figure><img src="../shots/stage-canvas.png" alt="CANVAS" loading="lazy"><figcaption>CANVAS: звук каждой дорожки, как он проходит. Тронь полосу, чтобы сыграть: слева направо вверх по ладу, сверху вниз от громкого к тихому, веди пальцем для глайда</figcaption></figure>
-  <figure><img src="../shots/stage-vision.png" alt="VISION" loading="lazy"><figcaption>VISION: картинка, а под пальцами клипы, четыре макроса и шестнадцать приёмов</figcaption></figure>
-  <figure><img src="../shots/stage-draw.png" alt="DRAW" loading="lazy"><figcaption>DRAW: нарисуй волновую таблицу, две формы LFO и кривую по шагам</figcaption></figure>
-  <figure><img src="../shots/stage-picture.png" alt="PICTURE" loading="lazy"><figcaption>PICTURE: шоу для проектора, которым управляет музыка</figcaption></figure>
-</div>
-<p>Одиннадцать картинок: WARP, SKIN, SMOKE, SWARM, SILK, JULIA, MIRROR, SCOPE, TERRAIN, CELLS, VINE. Они слушают
-бочку, бас, верха и подъём и меняются со сценами.</p>
-<p><b>PICTURE это шоу в три слоя.</b> Сзади одна из одиннадцати картинок. Поверх неё взгляд: PLAIN, MIRROR, QUAD,
-KALEIDO 6, KALEIDO 8, TUNNEL, SPLIT, MOSAIC. Спереди движущаяся фигура из линий: TUNNEL, STARS, HORIZON, SOLIDS,
-ORBITS, SCOPE, RIDGES, MANDALA, RAIN (туда падает каждая нота каждой дорожки). Само по себе шоу меняет один слой каждые
-восемь тактов, на дропе и новой сцене режет со вспышкой и большим словом, а в конце подъёма мигает стробом. Колесо
-забирает управление и листает фигуры (в заголовке HAND), клик меняет взгляд, а клик в режиме HAND отдаёт шоу обратно
-музыке (AUTO).</p>
 
-<h2 id="demos"><span class="n">18</span>Демо-проекты</h2>
-<p>Восемь, у каждого свой стиль, темп, размер и строй. Они на стартовом экране (на MIX его открывает <kbd>SHIFT</kbd> + <kbd>F6</kbd>). Каждый это
-полный набор клипов и сцен, можно разбирать. Вместе они используют большинство движков, размеров, строёв и стилей MIND
-и каждый приём секвенсора: что бы вы ни хотели изучить, в каком-то из них это уже играет.</p>
+<h2 id="stage"><span class="n">18</span>Сцена</h2>
+<p>Второй экран, 960 x 540, четыре вида: тапни PLAY, PERFORM, DRAW или SHOW сверху. Там всё работает касанием,
+так что в Playground лишние ручки не нужны.</p>
+<div class="shots two">
+  <figure><img src="../shots/stage-play.png" alt="PLAY" loading="lazy"><figcaption>PLAY: звук каждой дорожки, пока он идёт. Коснись полосы, чтобы сыграть: слева направо вверх по ладу, сверху вниз от громкого к тихому</figcaption></figure>
+  <figure><img src="../shots/stage-perform.png" alt="PERFORM" loading="lazy"><figcaption>PERFORM: сцены, четыре макроса и шестнадцать приёмов под пальцами. Стрелки меняют визуал, тап в середину его цвета</figcaption></figure>
+  <figure><img src="../shots/stage-draw.png" alt="DRAW" loading="lazy"><figcaption>DRAW: нарисовать волновую таблицу, две формы LFO и кривую по шагам</figcaption></figure>
+  <figure><img src="../shots/stage-show.png" alt="SHOW" loading="lazy"><figcaption>SHOW: шоу для проектора, его ведёт музыка; панель внизу выбирает фигуру, вид и цвета</figcaption></figure>
+</div>
+<p>Одиннадцать визуалов: WARP, SKIN, SMOKE, SWARM, SILK, JULIA, MIRROR, SCOPE, TERRAIN, CELLS, VINE. Каждый это
+маленькая симуляция, которую двигают дорожки: бочка, бас, верха и ноты каждой дорожки, а сцены его меняют. Колесо
+тоже меняет визуал, <kbd>SHIFT</kbd> + колесо его цвета (NEON, ACID, EMBER, ICE, TABBY, PRISM).</p>
+<p><b>SHOW это шоу в три слоя.</b> Сзади один из визуалов. Поверх вид: PLAIN, MIRROR, QUAD, KALEIDO 6, KALEIDO 8,
+TUNNEL, SPLIT, MOSAIC. Спереди движущаяся фигура из линий: TUNNEL, STARS, HORIZON, SOLIDS, ORBITS, SCOPE, RIDGES,
+MANDALA, RAIN. Само по себе (AUTO) оно меняет один слой каждые восемь тактов и режет на дропах и новых сценах.
+Стрелки SHAPE забирают управление в руки; AUTO отдаёт его музыке.</p>
+
+<h2 id="demos"><span class="n">19</span>Демо-проекты</h2>
+<p>Восемь примеров, у каждого свой стиль, темп, размер, строй и дроп. Они на стартовом экране (HOME &gt; FILE &gt;
+NEW / DEMOS). Разбирай их, забирай кит или звук в MY SOUNDS, потом делай своё.</p>
 <div class="tw"><table>
 <tr><td>ELECTRIC MONK</td><td>145, ми фригийский доминантовый, 4/4: катящийся бас через COMP, нарезанный распев, пробежки ситара, FM-зипы, PAD в MOTION, табла через TRANSIENT. Ноты табла на 1:2, 2:2, 1:4 и 3:4, закрытые хэты в PING-PONG, каждый второй клэп чуть позже</td></tr>
 <tr><td>NIGHT DRIVE</td><td>145, ре фригийский, 3/4, JUST: бас SQUELCH, три шестнадцатых после каждой бочки, скример SAW7 с темой и залоченными яркими нотами, кислотная линия ACID LINE с открывающимся фильтром, нарезка голоса CHOP, выкрик VOICE на входе в каждый дроп, PWM-пэд через WIDE в интро и брейке, шумовые всплески CHIP в конце каждого подъёма (в твисте на 1/16T). Открытый и закрытый хэт в одной группе, ряд задом наперёд (BACKWARD), хэты на 1/32 перед вторым дропом, открытые хэты на WALK, дробь, которую играет только филл (FILL), и тарелка, которая его ждёт (NOT FILL), разброс громкости хэтов. MIND: LAMENT, бас и кислота спускаются вниз</td></tr>
@@ -447,9 +558,11 @@ ORBITS, SCOPE, RIDGES, MANDALA, RAIN (туда падает каждая нот�
 <tr><td>NEON SPIDER</td><td>144, фа минор, 4/4, EQUAL: FM-удар вместо баса, FM-щипки галопом, смычковое полотно пилы, рой саранчи SWARM в подъёмах, сложенный лид WAVE, передутая флейта, кит из шума</td></tr>
 </table></div>
 <div class="split">
-  <img class="screen" src="../shots/help-sound.png" alt="HOME на SOUND" width="480" height="320" loading="lazy">
-  <p>Запутался? <kbd>HOME</kbd> на любой странице показывает, что там делает каждая кнопка; <kbd>HOME</kbd> ещё раз
-  или <kbd>RETURN</kbd> закрывает. В клипах показывает кнопки клипов.</p>
+  <img class="screen" src="../shots/help.png" alt="HOME на HOME" width="480" height="320" loading="lazy">
+  <div>
+<p>Потерялся? <kbd>HOME</kbd> на любой странице показывает, что там делает каждая кнопка; <kbd>HOME</kbd> ещё раз
+или <kbd>RETURN</kbd> закрывает.</p>
+  </div>
 </div>
 </main>
 <footer>MANTRIS @VERSION@, Григорий Безбородов · MIT · <a href="https://github.com/Xforsa/mantris">исходники на GitHub</a></footer>

@@ -1,0 +1,308 @@
+# the screens for the guide and the site, with the first demo playing
+SHOT start
+PUSH
+WAIT 6
+K 1
+SHOT home
+F 5
+SHOT file
+F 6
+F 1
+SHOT home-song
+F 2
+SHOT home-scene
+K 2
+SHOT seq
+TAP 20 122
+SHOT seq-hat
+F 2
+SHOT seq-row
+F 6
+SHOT seq-tools
+F 1
+K 3
+SHOT sound-drum
+F 2
+SHOT sound-shape
+F 1
+A 2
+K 3
+SHOT sound-wave
+PUSH
+SHOT browse
+RETURN
+SHIFT F 3
+KEY 12
+KEY 16
+WAIT 0.5
+SHOT lab
+RETURN
+K 4
+F 1
+SHOT env
+F 3
+SHOT mod
+F 5
+SHOT matrix
+F 6
+SHOT macros
+K 5
+SHOT fx
+PAD 1
+SHOT fx-trick
+F 4
+SHOT fx-tricks
+F 5
+SHOT fx-space
+F 6
+SHOT gates
+F 1
+K 6
+SHOT mix
+F 4
+SHOT master
+K 2
+SHOT seq-synth
+K 1
+HOME
+SHOT help
+HOME
+K 2
+HOME
+SHOT help-seq
+HOME
+K 1
+F 6
+SHOT mind
+RETURN
+K 1
+F 3
+SHOT tuning
+F 4
+SHOT outside
+F 1
+K 3
+PUSH
+TAP 144 98
+TAP 144 98
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-bass
+K 3
+PUSH
+TAP 240 98
+TAP 240 98
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-wave
+K 3
+PUSH
+TAP 336 98
+TAP 336 98
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-saw7
+K 3
+PUSH
+TAP 432 98
+TAP 432 98
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-fm4
+K 3
+PUSH
+TAP 48 119
+TAP 48 119
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-voice
+K 3
+PUSH
+TAP 144 119
+TAP 144 119
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-pluck
+K 3
+PUSH
+TAP 240 119
+TAP 240 119
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-pad
+K 3
+PUSH
+TAP 336 119
+TAP 336 119
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-grain
+K 3
+PUSH
+TAP 432 119
+TAP 432 119
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-objects
+K 3
+PUSH
+TAP 48 140
+TAP 48 140
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-swarm
+K 3
+PUSH
+TAP 144 140
+TAP 144 140
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-orbit
+K 3
+PUSH
+TAP 240 140
+TAP 240 140
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-rain
+K 3
+PUSH
+TAP 336 140
+TAP 336 140
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-insect
+K 3
+PUSH
+TAP 432 140
+TAP 432 140
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-bow
+K 3
+PUSH
+TAP 48 161
+TAP 48 161
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-blow
+K 3
+PUSH
+TAP 144 161
+TAP 144 161
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-chaos
+K 3
+PUSH
+TAP 240 161
+TAP 240 161
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-byte
+K 3
+PUSH
+TAP 336 161
+TAP 336 161
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-keys
+K 3
+PUSH
+TAP 432 161
+TAP 432 161
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-organ
+K 3
+PUSH
+TAP 48 182
+TAP 48 182
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-strings
+K 3
+PUSH
+TAP 144 182
+TAP 144 182
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-chip
+K 3
+PUSH
+TAP 240 182
+TAP 240 182
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-metal
+K 3
+PUSH
+TAP 336 182
+TAP 336 182
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-chop
+K 3
+PUSH
+TAP 432 182
+TAP 432 182
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-canvas
+K 3
+PUSH
+TAP 48 203
+TAP 48 203
+KEY 12
+KEY 16
+KEY 19
+WAIT 0.6
+SHOT sound-compass
