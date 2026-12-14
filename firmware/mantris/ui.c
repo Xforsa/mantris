@@ -20,6 +20,9 @@ ui_state UI;
 #define HS_Y 102
 #define HS_H 17
 #define HB_Y 240
+#define BR_Y 88
+#define BR_H 21
+#define MS_Y 230
 #define SQ_X 54
 #define SQ_Y 72
 #define SQ_W 26
@@ -810,7 +813,7 @@ static void labels(void)
     const char *s = "";
     if (UI.over == OV_FILE) { static const char *const FL[6] = { "SAVE", "LOAD", "NEW / DEMOS", "RECORD WAV", "NAME", "BACK" }; s = FL[i]; }
     else if (UI.over == OV_NAME) { static const char *const NL[6] = { "DELETE", "SPACE", "CLEAR", "", "", "DONE" }; s = NL[i]; }
-    else if (UI.over == OV_BROWSE) { static const char *const BL[6] = { "", "", "", "", "KEEP", "CANCEL" }; s = BL[i]; }
+    else if (UI.over == OV_BROWSE) { static const char *const BL[6] = { "SAVE SOUND", "", "", "", "KEEP", "CANCEL" }; s = BL[i]; }
     else if (UI.start) { static const char *const ST_[6] = { "CONTINUE", "NEW SONG", "DEMO", "HOW TO", "", "" }; s = i == 0 && !UI.start_has ? "" : ST_[i]; }
     else if (UI.lab) { static const char *const LB_[6] = { "LAYER", "SPECTRUM", "SHAPE", "ON OSC A", "ON OSC B", "RESET" }; s = LB_[i]; }
     else if (UI.mind) { static const char *const MB_[6] = { "ON / OFF", "FOLLOW", "ALL TRACKS", "DICE", "STYLE", "BACK" }; s = MB_[i]; }
@@ -1061,6 +1064,7 @@ static void bank_reset(int k)
 /* screens over the page: FILE (save, load, new), NAME (letters), the instruments                                    */
 /* ================================================================================================================ */
 static char SLOTN[NSLOT][12]; static int SLOTU[NSLOT];
+static char SNDN[NSND][12]; static int SNDU[NSND];
 static track_t BROWSE_BAK;
 static const char NCH[41] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -.&";
 static char *name_target(void) { return UI.browse_from ? SONG_NAME : SONG.trk[UI.track].name; }
@@ -1070,14 +1074,19 @@ static void over_open(int o)
   UI.over = o; UI.over_arm = 0;
   if (o == OV_FILE) { for (int i = 0; i < NSLOT; i++) SLOTU[i] = song_peek(i, SLOTN[i], 12); UI.over_sel = UI.slot; }
   if (o == OV_NAME) { UI.over_sel = 0; UI.name_pos = slen(name_target()); UI.over_arm = 9; }
-  if (o == OV_BROWSE) { BROWSE_BAK = SONG.trk[UI.track]; UI.over_sel = (int)SONG.trk[UI.track].engine; }
+  if (o == OV_BROWSE) { BROWSE_BAK = SONG.trk[UI.track]; UI.over_sel = (int)SONG.trk[UI.track].engine; for (int i = 0; i < NSND; i++) SNDU[i] = sound_peek(i, SNDN[i], 12); }
   labels();
 }
 static void over_close(void) { UI.over = 0; UI.over_arm = 0; labels(); }
 static void browse_pick(int e)                           /* hear it at once; the name follows unless you named the track */
 {
   track_t *tr = &SONG.trk[UI.track]; int old = (int)tr->engine;
-  e = (e + E_COUNT) % E_COUNT; UI.over_sel = e; if (e == old) return;
+  e = (e + E_COUNT + NSND) % (E_COUNT + NSND); UI.over_sel = e; UI.over_arm = 0;
+  if (e >= E_COUNT) {                                     /* one of MY SOUNDS: hear it, or say how to fill it */
+    if (SNDU[e - E_COUNT]) { sound_load(e - E_COUNT, tr); params_from_song(); UI.dirty = 1; ui_toast(SNDN[e - E_COUNT][0] ? SNDN[e - E_COUNT] : "MY SOUND"); }
+    else ui_toast("EMPTY: F1 SAVES THIS SOUND HERE");
+    return; }
+  if (e == old) return;
   int own = tr->name[0] && !streq_(tr->name, ENGINE_NAMES[old]);
   track_engine(UI.track, e);
   if (!own) { int i = 0; for (; ENGINE_NAMES[e][i] && i < 11; i++) tr->name[i] = ENGINE_NAMES[e][i]; tr->name[i] = 0; }
@@ -1114,6 +1123,12 @@ static void over_f(int k)
     return;
   }
   if (UI.over == OV_BROWSE) {
+    if (k == 0) {                                         /* SAVE: into the MY SOUNDS slot picked, or the first empty one */
+      int s = UI.over_sel >= E_COUNT ? UI.over_sel - E_COUNT : -1;
+      if (s < 0) { for (s = 0; s < NSND && SNDU[s]; s++) ; if (s == NSND) { ui_toast("ALL FULL: PICK ONE TO WRITE OVER"); return; } }
+      if (SNDU[s] && UI.over_arm != 3) { UI.over_arm = 3; UI.over_sel = E_COUNT + s; ui_toast("F1 AGAIN: WRITE OVER IT"); return; }
+      sound_save(s, &SONG.trk[UI.track]); SNDU[s] = sound_peek(s, SNDN[s], 12); UI.over_arm = 0; UI.over_sel = E_COUNT + s;
+      BROWSE_BAK = SONG.trk[UI.track]; ui_toast("SAVED TO MY SOUNDS"); return; }
     if (k == 4) { over_close(); ui_toast(ENGINE_NAMES[SONG.trk[UI.track].engine]); }
     else if (k == 5) { SONG.trk[UI.track] = BROWSE_BAK; over_close(); ui_toast("AS IT WAS"); }
   }
@@ -1134,7 +1149,11 @@ static void over_touch(int x, int y)
 {
   if (UI.over == OV_FILE) { if (y >= 104 && y < 104 + 4 * 34) { int s = (y - 104) / 34 + (x >= 240 ? 4 : 0); if (s != UI.over_sel) UI.over_arm = 0; UI.over_sel = s; } return; }
   if (UI.over == OV_NAME) { if (y >= 116 && y < 116 + 4 * 32 && x >= 10 && x < 470) { int c = (y - 116) / 32 * 10 + (x - 10) / 46; if (c >= 0 && c < 40) { UI.over_sel = c; name_type(NCH[c]); } } return; }
-  if (UI.over == OV_BROWSE) { if (y >= 92 && y < 92 + 7 * 23) { int e = (y - 92) / 23 + (x / 120) * 7; if (e < E_COUNT) { if (e == UI.over_sel) over_f(4); else browse_pick(e); } } }
+  if (UI.over == OV_BROWSE) {
+    int e = -1;
+    if (y >= BR_Y && y < BR_Y + 6 * BR_H) e = (y - BR_Y) / BR_H * 5 + clampi(x / 96, 0, 4);
+    else if (y >= MS_Y && y < MS_Y + 22) e = E_COUNT + clampi(x / 60, 0, NSND - 1);
+    if (e >= 0 && (e < E_COUNT || e >= E_COUNT)) { if (e == UI.over_sel && (e < E_COUNT || SNDU[e - E_COUNT])) over_f(4); else browse_pick(e); } }
 }
 
 /* ---- touching the page ------------------------------------------------------------------------------------------ */
@@ -2361,9 +2380,14 @@ static void draw_over(void)
   if (UI.over == OV_BROWSE) {
     char t[32]; scpy(t, "TRACK "); scat(t, vg_itoa(UI.track + 1, n)); scat(t, ": PICK ITS INSTRUMENT");
     vg_text(t, 10, 74, VG_SMALL, C_DIM, 0);
-    for (int e = 0; e < E_COUNT; e++) { int x = (e / 7) * 120, y = 92 + (e % 7) * 23, sel = e == UI.over_sel;
-      vg_round(x + 4, y, 112, 21, 4, sel ? TCOL[UI.track] : 0x1A1722);
-      vg_text(ENGINE_NAMES[e], x + 10, y + 4, VG_SMALL, sel ? C_BG : C_INK, 0); }
+    for (int e = 0; e < E_COUNT; e++) { int x = (e % 5) * 96, y = BR_Y + (e / 5) * BR_H, sel = e == UI.over_sel;
+      vg_round(x + 3, y, 90, BR_H - 2, 4, sel ? TCOL[UI.track] : 0x1A1722);
+      vg_text(ENGINE_NAMES[e], x + 9, y + 3, VG_SMALL, sel ? C_BG : C_INK, 0); }
+    vg_text("MY SOUNDS", 6, MS_Y - 13, VG_SMALL, C_DIM, 0);
+    for (int s = 0; s < NSND; s++) { int x = s * 60, sel = E_COUNT + s == UI.over_sel;
+      vg_round(x + 3, MS_Y, 56, 20, 4, sel ? TCOL[UI.track] : SNDU[s] ? 0x2A2238 : 0x121018);
+      char nm[8]; int i = 0; for (; i < 6 && SNDN[s][i]; i++) nm[i] = SNDN[s][i]; nm[i] = 0;
+      vg_text(SNDU[s] ? (nm[0] ? nm : "MINE") : vg_itoa(s + 1, n), x + 31, MS_Y + 4, VG_SMALL, sel ? C_BG : SNDU[s] ? C_INK : 0x4A4458, 1); }
   }
 }
 
@@ -2373,7 +2397,7 @@ static void draw_hint(void)
   const char *h = 0;
   if (UI.over == OV_FILE) h = "F1 SAVE   F2 LOAD   F3 NEW / DEMOS   F5 SONG NAME";
   else if (UI.over == OV_NAME) h = "TAP LETTERS OR DATA + PUSH   F6 DONE";
-  else if (UI.over == OV_BROWSE) h = "DATA: TRY ONE   PUSH: KEEP   RETURN: AS IT WAS";
+  else if (UI.over == OV_BROWSE) return;
   else if (UI.mind || UI.lab || UI.clips) return;
   else switch (UI.page) {
     case PG_HOME: return;

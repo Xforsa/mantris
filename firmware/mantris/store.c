@@ -72,6 +72,34 @@ int song_load(int slot)
   return 1;
 }
 
+/* MY SOUNDS: a track's sound (its instrument or kit, every knob, its inserts, its drawn LFOs, its name) in snd1..snd8.
+   The mix (level, pan, sends) stays with the song */
+typedef struct { uint32_t magic, version; track_t t; } sound_file;
+static sound_file SF;
+static void snd_file(int slot, char *b) { const char *p = "snd1.mts"; int i = 0; for (; p[i]; i++) b[i] = p[i]; b[i] = 0; b[3] = (char)('1' + slot); }
+int sound_save(int slot, const track_t *t)
+{
+  SF.magic = 0x314E534Du; SF.version = SONG_VERSION; SF.t = *t;
+  char f[16]; snd_file(slot, f); return vibe_store_write(f, &SF, (int)sizeof SF);
+}
+int sound_load(int slot, track_t *t)
+{
+  char f[16]; snd_file(slot, f);
+  int b = vibe_store_read(f, &SF, (int)sizeof SF);
+  if (b < 16 || SF.magic != 0x314E534Du) return 0;
+  float lv = t->level, pn = t->pan, sd = t->send_dly, sr = t->send_rev; uint32_t mu = t->mute, so = t->solo;
+  *t = SF.t; t->level = lv; t->pan = pn; t->send_dly = sd; t->send_rev = sr; t->mute = mu; t->solo = so;
+  return 1;
+}
+int sound_peek(int slot, char *name, int n)
+{
+  char f[16]; snd_file(slot, f); name[0] = 0;
+  int b = vibe_store_read(f, &SF, (int)sizeof SF);
+  if (b < 16 || SF.magic != 0x314E534Du) return 0;
+  int i = 0; for (; i < n - 1 && i < 11 && SF.t.name[i]; i++) name[i] = SF.t.name[i]; name[i] = 0;
+  return 1;
+}
+
 /* a slot's song name, for the FILE list: read and unpacked into TMP, SONG untouched. 0 = empty slot */
 int song_peek(int slot, char *name, int n)
 {
