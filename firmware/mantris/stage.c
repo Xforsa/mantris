@@ -92,15 +92,18 @@ static void panel_touch(int x, int y, int down)
   }
   if (down == 2) {                                   /* a drag: the macro under the finger */
     if (t_mac >= 0) { float d = (t_my - (float)y) / 150.0f; t_my = (float)y;
-      track_t *tr = &SONG.trk[UI.track]; float v = clampf(tr->p[SL_MAC0 + t_mac] + d, 0, 1);
-      tr->p[SL_MAC0 + t_mac] = v; vibe_param_set(P_MAC0 + UI.track * 4 + t_mac, v); viz_touch(VT_OTHER, v, d * 20.0f); }
+      track_t *tr = &SONG.trk[UI.track]; float v = clampf(tr->p[SL_MAC0 + t_mac] + d, 0, 1); ui_take_knob(UI.track, SL_MAC0 + t_mac);
+      tr->p[SL_MAC0 + t_mac] = v; vibe_param_set(P_MAC0 + UI.track * 4 + t_mac, v); mac_route(tr, t_mac); viz_touch(VT_OTHER, v, d * 20.0f); }
     return;
   }
   if (y >= 78 && y < 78 + 4 * 28 && x >= PX + 10) {  /* the scenes: 2 columns x 4 rows */
     int c = (y - 78) / 28 * 2 + ((x - PX - 10) >= 146); if (c >= 0 && c < NCLIP) ui_scene(c);
     return;
   }
-  if (y >= 210 && y < 290) { int m = (x - PX - 8) / 76; if (m >= 0 && m < 4) { t_mac = m; t_my = (float)y; } return; }
+  if (y >= 196 && y < 214) {                         /* the track the macros play: tap for the next synth track */
+    for (int i = 1; i <= NT; i++) { int t = (UI.track + i) % NT; if (SONG.trk[t].engine != E_DRUM && SONG.trk[t].engine != E_OBJ) { ui_track(t); break; } }
+    return; }
+  if (y >= 214 && y < 300) { int m = (x - PX - 8) / 76; if (m >= 0 && m < 4) { t_mac = m; t_my = (float)y; } return; }
   if (y >= 312 && y < 358) {                          /* the visual: arrows round it, the middle changes the colours */
     if (x < PX + 70) { viz_auto = 0; viz_mode = (viz_mode + NVIZ - 1) % NVIZ; }
     else if (x > SW - 70) { viz_auto = 0; viz_mode = (viz_mode + 1) % NVIZ; }
@@ -225,9 +228,9 @@ static void title(void)
   char b[48], n[12];
   cat_draw(30, 24, 17, 1);
   vg_text("MANTRIS", 58, 8, VG_BIG, 0xFF2E88, 0);
-  /* (the mantis stays on the device: the stage header holds the view tabs) */
   (void)n; vg_text(scene_name(VZ.scene), 592, 14, VG_MED, 0xC8C0D8, 0);
   tabs();
+  { int mx = cat_mantis_x(); if (mx > 0) mantis_draw((float)mx * 2.0f, 42.0f, 1.3f, VZ.beat16); }   /* the mantis runs over the tabs, drawn last */
   { char *d = b; const char *s = KEY_NAMES[SONG.key % 12]; while (*s) *d++ = *s++; *d++ = ' '; s = SCALE_NAMES[SONG.scale % NSCALE]; while (*s) *d++ = *s++; *d = 0; }
   vg_text(b, 880, 18, VG_SMALL, 0xA098B0, 2);
   vg_text(vg_itoa((int)(SONG.bpm + 0.5f), n), 944, 6, VG_BIG, 0x38E8FF, 2);
@@ -303,6 +306,7 @@ static void vision(int panel)
   cat_draw(30, 24, 17, 1);
   vg_text("MANTRIS", 58, 8, VG_BIG, 0xFF2E88, 0);
   tabs();
+  { int mx = cat_mantis_x(); if (mx > 0) mantis_draw((float)mx * 2.0f, 42.0f, 1.3f, VZ.beat16); }   /* the mantis runs over the tabs, drawn last */
   { int nb = bar16(), w = 384 / nb; for (int i = 0; i < nb; i++) vg_rect(190 + i * w, 40, w - 3, 3, i == VZ.beat16 ? 0xFFFFFF : 0x4A4060); }
   char n[12];
   vg_text(scene_name(VZ.scene), PX + 12, 12, VG_MED, 0xFFFFFF, 0);
@@ -314,10 +318,13 @@ static void vision(int panel)
     vg_rect(x, y, 140, 24, pl ? 0xFF2E88 : any ? 0x2A2238 : 0x16131E);
     if ((REQ.scene_req & 0xFF) == (uint32_t)(c + 1) && !pl) vg_frame(x, y, 140, 24, 1, 0xFF2E88);
     vg_text(scene_name(c), x + 70, y + 5, VG_SMALL, pl ? 0x0B0A10 : any ? 0xE8E0F0 : 0x5A5070, 1); }
-  vg_text("MACROS", PX + 12, 204, VG_SMALL, 0x6A6080, 0);
-  static const uint32_t MC[4] = { 0xFF2E88, 0x38E8FF, 0xB8FF3C, 0xFFB020 };
-  static const char *const MN[4] = { "MACRO 1", "MACRO 2", "MACRO 3", "MACRO 4" };
-  for (int m = 0; m < 4; m++) { float cx = (float)(PX + 46 + m * 76); arc(cx, 254, 26, SONG.trk[UI.track].p[SL_MAC0 + m], MC[m]); vg_text(MN[m], (int)cx, 288, VG_SMALL, MC[m], 1); }
+  { const track_t *mt = &SONG.trk[UI.track]; int none = mt->engine == E_DRUM || mt->engine == E_OBJ;
+    char b[40]; st_cpy(b, "MACROS: "); st_cat(b, mt->name); vg_text(b, PX + 12, 200, VG_SMALL, 0xC8C0D8, 0);
+    vg_text(none ? "NONE HERE: TAP FOR A SYNTH" : "TAP: NEXT TRACK", SW - 12, 200, VG_SMALL, none ? 0xFFB020 : 0x6A6080, 2);
+    static const uint32_t MC[4] = { 0xFF2E88, 0x38E8FF, 0xB8FF3C, 0xFFB020 };
+    static const char *const MN[4] = { "TONE", "DIRT", "MOTION", "SPACE" };
+    for (int m = 0; m < 4; m++) { float cx = (float)(PX + 46 + m * 76); arc(cx, 250, 24, mt->p[SL_MAC0 + m], none ? 0x3A3448 : MC[m]);
+      vg_text(MN[m], (int)cx, 278, VG_SMALL, none ? 0x4A4458 : MC[m], 1); vg_text(mac_target(mt, m), (int)cx, 292, VG_SMALL, 0x8A80A0, 1); } }
   /* what is happening, big */
   vg_rect(PX + 10, 312, SW - PX - 20, 46, 0x163A44);
   char b[48]; int bi = 0; uint32_t tr_ = REQ.trick;

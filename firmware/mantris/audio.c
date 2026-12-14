@@ -8,6 +8,7 @@
 #include "synth.h"
 #include "xeng.h"
 #include "io.h"
+#include "ui.h"
 float TRING[NT][TRN];
 
 void synth_note_on(int t, int note, float vel, int row, uint32_t lock, int legato);
@@ -103,6 +104,7 @@ void audio_render(const float *in, float *outL, float *outR, int n)
     float lv = tr->level * 0.5f * track_trim(tr), p = clampf(tr->pan, -1, 1);   /* headroom: eight tracks into one bus */
     float gl = lv * (p > 0 ? 1 - p : 1), gr = lv * (p < 0 ? 1 + p : 1);
     float sdl = tr->send_dly, srv = tr->send_rev;
+    if (tr->p[SL_MAC0 + 3] > 0.001f && tr->engine != E_DRUM && tr->engine != E_OBJ && !mac_linked(tr, 3)) srv = clampf(srv + tr->p[SL_MAC0 + 3] * 0.7f, 0, 1);   /* SPACE, unsent: the reverb */
     int drum = tr->engine == E_DRUM, groove = drum || tr->engine == E_BASS;
     float *bl = groove ? dL : mL, *br = groove ? dR : mR;
     float *L = TL_[t], *R = TR_[t], *K = TK_[t];

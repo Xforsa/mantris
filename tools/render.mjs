@@ -19,7 +19,7 @@ for (let b = 0; b < blocks; b++) {
   e.vibe_wasm_audio(block, 0);
   const io = new Float32Array(e.memory.buffer, e.vibe_wasm_io(), 256 * 3);
   L.set(io.subarray(256, 256 + block), b * block); R.set(io.subarray(512, 512 + block), b * block);
-  if (b % 6 === 0) e.vibe_wasm_draw();
+  if (b % 6 === 0) { e.vibe_wasm_draw(); if (e.vibe_wasm_stage_draw) e.vibe_wasm_stage_draw(); }   // the stage too: its touches count only while it is shown
 }
 const buf = Buffer.alloc(44 + N * 4);
 buf.write('RIFF', 0); buf.writeUInt32LE(36 + N * 4, 4); buf.write('WAVEfmt ', 8); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(2, 22);

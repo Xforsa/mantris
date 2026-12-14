@@ -670,7 +670,7 @@ static void ctl_turn(const ctl *c, float d)
   track_t *tr = &SONG.trk[UI.track];
   switch (c->kind) {
   case K_TP: { int s = tp_slot(c); tr->p[s] = v;
-               viz_touch(s == SL_CUT || s == SL_RES ? VT_FILTER : s == SL_A_POS || s == SL_B_POS ? VT_TABLE : s == SL_DRIVE ? VT_DRIVE : VT_OTHER, v, d); if (s >= SL_MAC0 && s < SL_MAC0 + 4) vibe_param_set(P_MAC0 + UI.track * 4 + s - SL_MAC0, v);
+               viz_touch(s == SL_CUT || s == SL_RES ? VT_FILTER : s == SL_A_POS || s == SL_B_POS ? VT_TABLE : s == SL_DRIVE ? VT_DRIVE : VT_OTHER, v, d); if (s >= SL_MAC0 && s < SL_MAC0 + 4) { vibe_param_set(P_MAC0 + UI.track * 4 + s - SL_MAC0, v); mac_route(tr, s - SL_MAC0); }
                if (tr->engine == E_GRAIN && s == G_SRC) grain_texture(UI.track, choice(v, 4) == 3 ? 0 : choice(v, 4)); break; }
   case K_DP: tr->p[UI.row * DSLOTS + c->slot] = v; break;
   case K_UI: if (c->slot == 0) UI.mslot = choice(v, 8); else { UI.fold = v > 0.5f; } break;
@@ -884,6 +884,7 @@ static int aut_take(int t, int slot)
   AUT_HOLD[t] = (lanes | 1u << k) | n << 8;
   return 1;
 }
+void ui_take_knob(int t, int slot) { demo_stop(); aut_take(t, slot); }   /* a knob moved from the stage: the hand wins too */
 static void trick_pad(int pad, int down)
 {
   if (down) { int any = 0; for (int t = 0; t < NT; t++) any |= aut_take(t, AUT_TRICKS); if (any) ui_toast("CLIP TRICKS PAUSED TILL IT STARTS AGAIN"); }
@@ -978,6 +979,32 @@ static void pad_event(int pad, int down, float vel)
   }
 }
 
+/* a macro turned that moves nothing gets the obvious target: TONE the cutoff, DIRT the drive, MOTION the speed of
+   LFO 1 (sent to the cutoff if it goes nowhere), SPACE the reverb send (audio.c adds it while it is unlinked) */
+int mac_linked(const track_t *tr, int m)
+{
+  for (int k = 0; k < 8; k++) if (choice(tr->p[SL_MSRC0 + k], NMSRC) == 7 + m && choice(tr->p[SL_MDST0 + k], NMDST) && vd_absf(tr->p[SL_MAMT0 + k] * 2 - 1) > 0.02f) return k + 1;
+  return 0;
+}
+static int mat_free(track_t *tr) { for (int k = 0; k < 8; k++) if (!choice(tr->p[SL_MSRC0 + k], NMSRC) || !choice(tr->p[SL_MDST0 + k], NMDST)) return k; return -1; }
+static void mat_put(track_t *tr, int src, int dst, float amt) { int k = mat_free(tr); if (k < 0) return;
+  tr->p[SL_MSRC0 + k] = choice_v(src, NMSRC); tr->p[SL_MDST0 + k] = choice_v(dst, NMDST); tr->p[SL_MAMT0 + k] = 0.5f + amt * 0.5f; }
+void mac_route(track_t *tr, int m)
+{
+  if (tr->engine == E_DRUM || tr->engine == E_OBJ || m == 3 || mac_linked(tr, m)) return;
+  static const int DST[3] = { D_CUT, D_DRIVE, D_L1R };
+  if (m == 2) { int lf = 0; for (int k = 0; k < 8; k++) if (choice(tr->p[SL_MSRC0 + k], NMSRC) == 2 && choice(tr->p[SL_MDST0 + k], NMDST)) lf = 1;
+    if (!lf) mat_put(tr, 2, D_CUT, 0.4f); }
+  mat_put(tr, 7 + m, DST[m], m == 0 ? 0.7f : 0.8f);
+}
+const char *mac_target(const track_t *tr, int m)
+{
+  if (tr->engine == E_DRUM || tr->engine == E_OBJ) return "-";
+  int k = mac_linked(tr, m); if (!k) return m == 3 ? "REVERB" : m == 0 ? "CUTOFF" : m == 1 ? "DRIVE" : "LFO1 RATE";
+  int d = choice(tr->p[SL_MDST0 + k - 1], NMDST);
+  if (d >= D_SLOT0) { const char *n = slot_name(d - D_SLOT0); return n ? n : "-"; }
+  return MDST_NAMES[d];
+}
 static int PRE_AT[NT] = { -1, -1, -1, -1, -1, -1, -1, -1 }, PRE_ENG[NT];   /* the preset DATA last put on each track */
 static void preset_turn(int d)
 {
@@ -2128,9 +2155,9 @@ static void pic_macros(const track_t *tr)
     int row = 0;
     for (int k = 0; k < 8 && row < 3; k++) { int src = choice(tr->p[SL_MSRC0 + k], NMSRC), dst = choice(tr->p[SL_MDST0 + k], NMDST);
       if (src != 7 + m || !dst) continue; vg_text(mdst_label(dst), (int)cx, PY0 + 92 + row * 16, VG_SMALL, TCOL[UI.track], 1); row++; }
-    if (!row) vg_text("MOVES NOTHING", (int)cx, PY0 + 92, VG_SMALL, 0x4A4458, 1);
+    if (!row) vg_text(mac_target(tr, m), (int)cx, PY0 + 92, VG_SMALL, 0x6A6480, 1);
   }
-  vg_text("A MACRO MOVES WHAT THE MATRIX SENDS IT TO", PX0 + PW / 2, PY0 + PH - 16, VG_SMALL, C_DIM, 1);
+  vg_text("THE MATRIX SENDS A MACRO ANYWHERE; UNSENT, IT MOVES WHAT IS GREY", PX0 + PW / 2, PY0 + PH - 16, VG_SMALL, C_DIM, 1);
 }
 /* drums on ENV and MOD: all eight sounds as bars, the four on the knobs lit, a hit flashes */
 static void pic_drumbars(const track_t *tr)
