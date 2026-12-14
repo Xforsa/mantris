@@ -424,21 +424,23 @@ DEMOS.append(d)
 
 # =================================================================================================================
 # NIGHT DRIVE: D phrygian, 3/4, 145. Full speed on an empty road in three: a squelching bass rolls three sixteenths
-# after every kick, a screamer sings the hook, an acid line opens up, cut-up voices answer, lasers fire into the drops.
+# after every kick, a screamer sings the hook, an acid line opens up, cut-up voices answer, a shout opens each drop.
 d = Demo('demo_drive', 'NIGHT DRIVE', 145, 2, 'PHRYGIAN', meter=1, tune=1, fit=True)
-d.roles = 'DBLVlPsX'
+d.roles = 'DBLVlPVX'
 d.kit(0, 3, 0.95, 'DRUMS')
 d.tk(1, 'BASS', 2, 0.80, 0.0, 0.0, 'SQUELCH')
 d.tk(2, 'SAW7', 12, 0.42, 0.40, 0.30, 'SCREAMER')
 d.tk(3, 'CHOP', 1, 0.40, 0.35, 0.30, 'VOICE CUTS', -0.2)
 d.tk(4, 'BASS', 6, 0.40, 0.30, 0.20, 'ACID LINE', 0.25)
-d.tk(5, 'ORBIT', 5, 0.34, 0.30, 0.60, 'FALLING STARS')
-d.tk(6, 'INSECT', 6, 0.30, 0.35, 0.30, 'MACHINE CRICKET', -0.3)
-d.tk(7, 'CHIP', 7, 0.30, 0.40, 0.45, 'LASERS', 0.3)
+d.tk(5, 'PAD', 6, 0.36, 0.10, 0.60, 'PWM PAD')
+d.tk(6, 'VOICE', 6, 0.40, 0.30, 0.45, 'SHOUT', -0.15)
+d.tk(7, 'CHIP', 4, 0.30, 0.20, 0.40, 'NOISE HITS', 0.3)
 d.p(2, 'SL_VMODE', 1.0); d.p(2, 'SL_GLIDE', 0.15)
 d.fx(2, 0, 'FX_DELAY', 0.25, 0.35, 0.22, 1.0)
-d.fxd(5, 0, 'FX_WIDE')                                    # the stars around the listener
-d.fx(7, 0, 'FX_SPACE', 0.60, 0.50, 0.30, 0.20)            # the lasers fly off
+d.fxd(5, 0, 'FX_WIDE')                                    # the pad around the listener
+d.fx(6, 0, 'FX_SPACE', 0.60, 0.50, 0.30, 0.20)            # the shout in a big room
+for t in (5,):
+    d.p(t, 'SL_A1', 0.70); d.p(t, 'SL_R1', 0.86); d.p(t, 'SL_S1', 1.0)
 d.master('M_DLY_TIME', 0.25)
 drums(d, 0, 4)
 for c in (DROP, DROP2): d.row(0, c, 2, group=1); d.row(0, c, 3, group=1)      # the open hat cuts the closed one
@@ -474,15 +476,14 @@ d.mel(4, GROOVE, 50, R('0.00.1.0.30.', 8))
 d.wave(4, GROOVE, 0, 'SL_CUT', 0.15, 0.65, 24)
 d.mel(4, DROP2, 50, R('0.00.1.0.30.', 4) + R('0.00.4.3.10.', 4))
 d.mel(4, TWIST, 50, R('0..0..1..0..', 8))
-# falling stars over the drone in the intro and the break
-d.mel(5, INTRO, 62, '0' + '-' * 95)
-d.mel(5, BREAK, 62, '0' + '-' * 47 + '1' + '-' * 47)
-# the cricket: a machine that ticks into the drops and through the twist
-for c in (BUILD, BUILD2): d.mel(6, c, 74, R('....0.......', 4) + R('..0...0...0.', 2) + R('0.0.0.0.0.0.', 2))
-d.mel(6, TWIST, 74, R('..0.....0.0.', 8))
-# lasers into the drops
-for c in (DROP, DROP2): d.mel(7, c, 74, '0' + '.' * 47 + '0' + '.' * 47)
-d.mel(7, BUILD2, 74, '.' * 84 + '0.0.0.0.0.0.')
+# the pad holds the drone in the intro and the break
+d.mel(5, INTRO, 50, '0' + '-' * 95)
+d.mel(5, BREAK, 50, '0' + '-' * 47 + '1' + '-' * 47)
+# a shout opens each drop
+for c in (DROP, DROP2): d.mel(6, c, 50, '0' + '.' * 95)
+# noise hits: a sweep up the end of each build, a stutter in the twist
+for c in (BUILD, BUILD2): d.mel(7, c, 50, '.' * 74 + '0.....0...0.0.0.0.0000')
+d.mel(7, TWIST, 50, R('.' * 20 + '0.0.', 4))
 # tricks right on the beat
 d.tricks(0, DROP, '.' * 44 + 'SSSS' + '.' * 44 + 'PPPP')
 d.tricks(0, BUILD, 'B' + '.' * 95)
@@ -491,7 +492,7 @@ d.tricks(0, BREAK, '.' * 84 + 'RRRRRRRR' + 'FFFF')
 d.tricks(0, DROP2, '.' * 20 + 'SSSS' + '.' * 20 + 'LLLL' + '.' * 20 + 'DDDD' + '.' * 16 + 'UUUUUUUU')
 d.tricks(0, TWIST, '.' * 40 + 'TTTTTTTT' + '.' * 40 + 'PPPPPPPP')
 d.row(0, BUILD2, 2, rate='32')                             # the hats run in thirty-seconds into the drop
-d.row(6, TWIST, 0, rate='16T')                              # the cricket ticks in triplets
+d.row(7, TWIST, 0, rate='16T')                              # the noise stutters in triplets
 d.row(0, GROOVE, 6, dir='WALK')
 d.steps_mod(0, DROP, 6, dev=45)
 d.conds(0, DROP2, 6, 'C_NOFILL', 'C_FILL')                # a fill swaps the percussion
@@ -775,7 +776,7 @@ d.kit(0, 6, 0.70, 'DRUMS')
 d.tk(1, 'COMPASS', 4, 0.60, 0.0, 0.05, 'BASS')
 d.tk(2, 'COMPASS', 0, 0.36, 0.20, 0.45, 'VECTOR')
 d.tk(3, 'CANVAS', 3, 0.34, 0.10, 0.55, 'CANVAS')
-d.tk(4, 'KEYS', 4, 0.40, 0.25, 0.40, 'FELT', -0.2)
+d.tk(4, 'ORBIT', 3, 0.40, 0.25, 0.40, 'GOLDEN DRIFT', -0.2)
 d.tk(5, 'STRINGS', 7, 0.30, 0.10, 0.60, 'SWELL')
 d.tk(6, 'RAIN', 3, 0.30, 0.40, 0.45, 'GLASS HOUSE', 0.3)
 d.tk(7, 'CHAOS', 8, 0.28, 0.20, 0.60, 'CALM ATTRACTOR')
