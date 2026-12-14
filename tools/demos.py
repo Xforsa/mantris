@@ -444,7 +444,8 @@ for t in (5,):
 d.master('M_DLY_TIME', 0.25)
 drums(d, 0, 4)
 for c in (DROP, DROP2): d.row(0, c, 2, group=1); d.row(0, c, 3, group=1)      # the open hat cuts the closed one
-d.row(0, DROP2, 6, dir='BACK')
+for c in range(8): d.drum(0, c, 6, '.' * d.len(c))           # no percussion: the kit's perc rings too high here
+d.row(0, DROP2, 3, dir='BACK')
 # the bass: three sixteenths after every kick, three kicks a bar
 B = 38
 RL = '.xxx.xxx.xxx'
@@ -493,9 +494,11 @@ d.tricks(0, DROP2, '.' * 20 + 'SSSS' + '.' * 20 + 'LLLL' + '.' * 20 + 'DDDD' + '
 d.tricks(0, TWIST, '.' * 40 + 'TTTTTTTT' + '.' * 40 + 'PPPPPPPP')
 d.row(0, BUILD2, 2, rate='32')                             # the hats run in thirty-seconds into the drop
 d.row(7, TWIST, 0, rate='16T')                              # the noise stutters in triplets
-d.row(0, GROOVE, 6, dir='WALK')
-d.steps_mod(0, DROP, 6, dev=45)
-d.conds(0, DROP2, 6, 'C_NOFILL', 'C_FILL')                # a fill swaps the percussion
+d.row(0, GROOVE, 3, dir='WALK')
+d.steps_mod(0, DROP, 2, dev=45)
+d.drum(0, DROP2, 5, '.' * 72 + 'x.x.x.x.xxxx' + 'xxxx2222xxxx')   # a roll that only a fill plays
+d.conds(0, DROP2, 5, 'C_FILL')
+d.conds(0, DROP2, 7, 'C_NOFILL')                           # the crash waits while you fill
 d.lock_notes(2, DROP, 0, 'SL_CUT', 0.85, every=4, start=2)  # every fourth lead note brighter
 d.gates(1, 3, 5, 7)
 d.mind(1, '0654', 'MC_TRIAD', '.m..m...', style=1)         # the bass and the acid walk down: D, C, Bb, A
