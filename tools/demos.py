@@ -71,7 +71,7 @@ class Demo:
         """a part in bars of 16 into this meter: 12 or 14 steps cut the bar short, 18, 20, 28 play its start again"""
         if not s.fit or s.bpb == 16: return pat
         t = s.tok(pat)
-        if len(t) % 16: return pat
+        if len(t) % 16 or (c is not None and len(t) == s.len(c)): return pat     # written in the meter already
         out = []
         for b in range(len(t) // 16):
             bar = t[b * 16:(b + 1) * 16]
@@ -423,99 +423,98 @@ d.mind(1, '0054', 'MC_TRIAD', '.mmmcc..', style=7)
 DEMOS.append(d)
 
 # =================================================================================================================
-# NIGHT DRIVE: D minor, 100. Neon on wet tarmac: an octave bass, an arp in dotted echoes, a pad that swells, a big
-# detuned lead with a harmony in bells, a drum machine with a huge snare.
-d = Demo('demo_drive', 'NIGHT DRIVE', 100, 2, 'MINOR', bars=[4, 8, 4, 16, 8, 16, 4], tune=1)
-d.roles = 'DBaPLlKc'
-d.kit(0, 7, 0.90, 'DRUMS')
-d.tk(1, 'BASS', 5, 0.75, 0.0, 0.05, 'OCTAVE BASS')
-d.tk(2, 'CHIP', 2, 0.40, 0.45, 0.25, 'ARP', -0.25)
-d.tk(3, 'PAD', 6, 0.40, 0.10, 0.50, 'PWM PAD')
-d.tk(4, 'SAW7', 4, 0.42, 0.35, 0.35, 'LEAD')
-d.tk(5, 'ORBIT', 6, 0.32, 0.45, 0.45, 'BELLS', 0.3)
-d.tk(6, 'FM4', 0, 0.40, 0.25, 0.40, 'E PIANO')
-d.tk(7, 'STRINGS', 0, 0.34, 0.10, 0.55, 'STRING MACHINE')
-d.fx(2, 0, 'FX_DELAY', 0.34, 0.45, 0.30, 1.0)
-d.fx(4, 0, 'FX_CHORUS', 0.30, 0.50, 0.35, 0.9)
-d.fx(3, 0, 'FX_CHORUS', 0.20, 0.60, 0.45, 1.0)
-for t in (3, 7):
+# NIGHT DRIVE: D phrygian, 3/4, 145. Full speed on an empty road in three: the bass rolls three sixteenths after every
+# kick, a sync lead screams the hook, cut-up voices answer, cicadas rise into the drops, a music box rings in the break.
+d = Demo('demo_drive', 'NIGHT DRIVE', 145, 2, 'PHRYGIAN', meter=1, tune=1, fit=True)
+d.roles = 'DBLVaPsK'
+d.kit(0, 3, 0.95, 'DRUMS')
+d.tk(1, 'BASS', 0, 0.80, 0.0, 0.0, 'ROLLER')
+d.tk(2, 'CHIP', 5, 0.42, 0.40, 0.30, 'SYNC LEAD')
+d.tk(3, 'CHOP', 1, 0.40, 0.35, 0.30, 'VOICE CUTS', -0.2)
+d.tk(4, 'ORBIT', 6, 0.34, 0.45, 0.45, 'MUSIC BOX', 0.3)
+d.tk(5, 'PAD', 6, 0.36, 0.10, 0.60, 'PWM PAD')
+d.tk(6, 'INSECT', 8, 0.32, 0.20, 0.50, 'CICADAS')
+d.kit(7, 9, 0.50, 'TRIBAL', 0.25)
+d.p(2, 'SL_VMODE', 1.0); d.p(2, 'SL_GLIDE', 0.15)
+d.fx(2, 0, 'FX_DIST', 0.30, 0, 0.60, 0.45)
+d.fx(2, 1, 'FX_DELAY', 0.25, 0.35, 0.22, 1.0)
+d.fxd(5, 0, 'FX_WIDE')                                    # the pad around the listener
+d.fx(4, 0, 'FX_SPACE', 0.60, 0.50, 0.30, 0.20)            # the music box far away
+for t in (5, 6):
     d.p(t, 'SL_A1', 0.70); d.p(t, 'SL_R1', 0.86); d.p(t, 'SL_S1', 1.0)
-d.master('M_DLY_TIME', 0.34)
-DM, BB, FM, CM = (7, 9, 11), (7, 9, 12), (6, 9, 11), (6, 8, 10)      # Dm, Bb, F, C, voice-led
-PROG = [DM, BB, FM, CM]
-INTRO_, VERSE, RISE, CHORUS, BRK, CHORUS2, OUTRO = range(7)
-for c in (INTRO_, RISE, OUTRO): voiced(d, 3, c, 36, PROG)
-for c in (VERSE, CHORUS, BRK, CHORUS2): voiced(d, 3, c, 36, PROG * 2)
-voiced(d, 7, CHORUS2, 48, PROG * 2); voiced(d, 7, OUTRO, 48, PROG)
-# the arp: up and back through each chord, the filter opens over the intro
-for c in (INTRO_, RISE, OUTRO): d.mel(2, c, 60, arp(PROG))
-for c in (VERSE, CHORUS, CHORUS2): d.mel(2, c, 60, arp(PROG * 2, (0, 1, 2, 1, 2, 0, 1, 2)))
-d.lane(2, INTRO_, 0, 'SL_CUT', 0.12, 0.55, 2)
-d.lane(2, RISE, 0, 'SL_CUT', 0.40, 0.85, 2)
-# the bass: roots in octaves, eighths, then sixteenths in the chorus
-ROOTS = '7596'
-d.roll(1, VERSE, 24, ROOTS * 2, pat='x.o.x.o.x.o.x.o.')
-d.roll(1, RISE, 24, ROOTS, pat='x.x.x.x.x.x.x.x.', last='x.x.x.x.........')
-d.roll(1, CHORUS, 24, ROOTS * 2, pat='xxoxxxoxxxoxxxox')
-d.roll(1, CHORUS2, 24, ROOTS * 2, pat='xxoxxxoxxxoxxxox', last='xxoxxxoxxxox.ooo')
-d.roll(1, BRK, 24, ROOTS * 2, pat='x---------------')
-d.roll(1, OUTRO, 24, ROOTS, pat='x---------------')
-# the lead: the hook, twice; in the second chorus bells play it a third higher
-HOOK = d.bar('4---4-5-4---2---', '2-------0-----2-', '4---4-5-7---5---', '6-------4---1---',
-             '4---4-5-4---2---', '2-------0---2-4-', '5---4---2---4---', '1-------0-------')
-d.mel(4, CHORUS, 60, HOOK)
-d.mel(4, CHORUS2, 60, HOOK)
-d.mel(5, CHORUS2, 72, ''.join(deg_ch(deg_of(ch) + 2) if ch not in '.-' else ch for ch in HOOK))
-d.mel(5, BRK, 72, d.bar('4---------------', '2---------------', '4-------5-------', '6---------------',
-                        '4---------------', '2-------0-------', '5-------4-------', '1---------------'))
-# the break: an electric piano on the chords
-voiced(d, 6, BRK, 48, PROG * 2, rhythm='x-------x-----x-')
-voiced(d, 6, VERSE, 48, PROG * 2, rhythm='......x.......x.')
-# drums
-K4 = 'X.......X.......' * 3 + 'X.......X.....X.'
-d.drum(0, INTRO_, 1, '.' * 48 + '........x.x.xx22')
-d.drum(0, VERSE, 0, K4 * 2)
-d.drum(0, VERSE, 1, '....X.......X...' * 7 + '....X.......X.X2')
-d.drum(0, VERSE, 2, 'x.x.x.x.x.x.x.x.' * 8)
-d.drum(0, VERSE, 5, '.' * 112 + '..........x.x.xx')
-d.drum(0, VERSE, 7, 'X' + '.' * 127)
-d.drum(0, RISE, 0, 'X...' * 12 + '.' * 16)
-d.drum(0, RISE, 1, 'x...' * 4 + 'x.x.' * 4 + 'xxxx' * 4 + '2222' * 2 + '4444' + '....')
-d.tricks(0, RISE, 'B' + '.' * 63)
-for c in (CHORUS, CHORUS2):
-    d.drum(0, c, 0, 'X...' * 32)
-    d.drum(0, c, 1, '....X.......X...' * 8)
-    d.drum(0, c, 4, '....X.......X...' * 8)
-    d.drum(0, c, 2, 'x.x.x.x.x.x.x.x.' * 8)
-    d.drum(0, c, 3, '..x...x...x...x.' * 8)
-    d.drum(0, c, 5, '.' * 120 + 'x.x.xx22')
-    d.drum(0, c, 7, 'X' + '.' * 63 + 'X' + '.' * 63)
-d.drum(0, CHORUS2, 6, '......x.......x.' * 8)
-d.drum(0, BRK, 1, '.' * 112 + 'x...x...x.x.xxxx')
-d.drum(0, OUTRO, 0, 'X.......X.......' * 3 + 'X' + '.' * 15)
-d.drum(0, OUTRO, 7, 'X' + '.' * 63)
-d.tricks(0, CHORUS, '.' * 124 + 'SSSS')
-d.tricks(0, BRK, '.' * 120 + 'RRRRRRRR')
-d.tricks(0, CHORUS2, '.' * 120 + 'PPPPPPPP')
-d.fxd(3, 1, 'FX_WIDE')                                    # the pad around the listener
-d.fx(7, 0, 'FX_SPACE', 0.60, 0.50, 0.25, 0.20)            # the string machine far back
-for c in (CHORUS, CHORUS2): d.row(0, c, 2, group=1); d.row(0, c, 3, group=1)      # the open hat cuts the closed one
-d.row(0, CHORUS2, 6, dir='BACK')
+d.master('M_DLY_TIME', 0.25)
+drums(d, 0, 4)
+for c in (DROP, DROP2): d.row(0, c, 2, group=1); d.row(0, c, 3, group=1)      # the open hat cuts the closed one
+d.row(0, DROP2, 6, dir='BACK')
+# the bass: three sixteenths after every kick, three kicks a bar
+B = 38
+RL = '.xxx.xxx.xxx'
+d.roll(1, GROOVE, B, '00000000', pat=RL)
+d.lane(1, GROOVE, 0, 'SL_CUT', 0.15, 0.42)
+d.roll(1, BUILD, B, '00001111', pat=RL, last='.x.x.x......')
+d.lane(1, BUILD, 0, 'SL_CUT', 0.35, 0.70, 2)
+d.roll(1, DROP, B, '00001133', pat=RL, last='.xxx.xxo.ooo')
+d.roll(1, BUILD2, B, '11110000', pat=RL, last='.xxx........')
+d.roll(1, DROP2, B, '00001133', pat='.xxx.xxo.xxx', last='.xxx.xxx.uuu')
+d.roll(1, TWIST, B, '00000000', pat='x-.x..x.x-..')
+# the hook: the flat second pulls, the fifth screams
+L = 62
+HOOK = d.bar('4---3-4-1---', '0-------1-0-', '4---3-4-6---', '7-----6-4-3-',
+             '4---3-4-1---', '0-------1-3-', '4-6-7-6-4-3-', '1-----0-----')
+d.mel(2, DROP, L, HOOK)
+d.mel(2, DROP2, L, d.bar('765476547654', '3-2-1-0-----', '765476547654', '1-0-1-3-4---',
+                         '4.4.4.6.7.6.', '4-3-1-0-----', '^0-7-6-4-3-1-', '0-----------'))
+d.mel(2, BREAK, L, d.bar('4-----------', '3-----1-----', '0-----------', '1-----------',
+                         '4-----------', '6-----7-----', '4-----------', '3-----1-----'))
+d.mel(2, TWIST, L, R('4---..1-0---', 4) + R('6---..4-3---', 4))
+# the voices: cut up, answering the kick
+d.slices(3, GROOVE, {0: R('x' + '.' * 23, 4)})
+d.slices(3, DROP, {0: R('x' + '.' * 23, 4), 1: R('.' * 14 + 'x.' + '.' * 8, 4), 2: R('.' * 20 + 'x.x.', 4)})
+d.slices(3, DROP2, {0: R('x.....x.' + '.' * 16, 4), 2: R('.' * 12 + 'x...' + '.' * 8, 4), 3: R('.' * 18 + 'x.x.x.', 4)})
+d.slices(3, TWIST, {1: R('x' + '.' * 47, 2), 3: R('.' * 30 + 'x' + '.' * 17, 2)})
+# the music box: up and down the drone in the break, a few notes on the drop
+d.mel(4, BREAK, 74, R('0.4.7.4.1.4.', 4) + R('0.3.6.3.1.3.', 4))
+d.mel(4, INTRO, 74, R('0.......4...', 4) + R('1.......0...', 4))
+d.mel(4, DROP2, 86, R('..........4.', 4) + R('..........1.', 4))
+# the pad holds the drone, the cicadas rise into the drops
+d.mel(5, INTRO, 50, '0' + '-' * 95)
+d.mel(5, BREAK, 50, '0' + '-' * 47 + '1' + '-' * 47)
+for c in (BUILD, BUILD2): d.mel(6, c, 62, '0' + '-' * 95)
+# tribal percussion
+d.drum(7, GROOVE, 6, R('..x..x..x.x.', 8))
+d.drum(7, DROP, 5, R('...x.....x..', 8))
+d.drum(7, DROP, 6, R('..x.x..x..x.', 8))
+d.drum(7, BREAK, 6, R('x..x..x.....', 8))
+d.drum(7, DROP2, 6, R('..x..x.xx..x', 8))
+d.drum(7, TWIST, 5, R('x..x..', 16))
+# tricks right on the beat
+d.tricks(0, DROP, '.' * 44 + 'SSSS' + '.' * 44 + 'PPPP')
+d.tricks(0, BUILD, 'B' + '.' * 95)
+d.tricks(0, BUILD2, 'B' + '.' * 95)
+d.tricks(0, BREAK, '.' * 84 + 'RRRRRRRR' + 'FFFF')
+d.tricks(0, DROP2, '.' * 20 + 'SSSS' + '.' * 20 + 'LLLL' + '.' * 20 + 'DDDD' + '.' * 16 + 'UUUUUUUU')
+d.tricks(0, TWIST, '.' * 40 + 'TTTTTTTT' + '.' * 40 + 'PPPPPPPP')
+d.row(0, BUILD2, 2, rate='32')                             # the hats run in thirty-seconds into the drop
+d.row(7, TWIST, 5, rate='16T')
+d.row(7, GROOVE, 6, dir='WALK')
+d.steps_mod(7, DROP, 6, dev=45)
+d.conds(7, DROP, 5, 'C_NOFILL', 'C_FILL')                 # a fill swaps the percussion
+d.lock_notes(2, DROP, 0, 'SL_CUT', 0.85, every=4, start=2)  # every fourth lead note brighter
 d.gates(1, 3, 5, 7)
-d.mind(0, '0', 'MC_TRIAD', '........', style=0)
+d.mind(1, '0654', 'MC_TRIAD', '.m......', style=1)         # the bass walks down: D, C, Bb, A
 DEMOS.append(d)
 
 # =================================================================================================================
 # 8. NEON SPIDER: F minor, 144. A gallop of FM in triplets, an overblown flute ripping over it, a saw blade of a bow,
 #    a swarm of locusts in the build, a folded metal wavetable, the noise kit.
-d = Demo('demo_spider', 'NEON SPIDER', 144, 5, 'MINOR', meter=1, fit=True)
+d = Demo('demo_spider', 'NEON SPIDER', 144, 5, 'MINOR')
 d.roles = 'DBllaPLK'
 d.kit(0, 10, 0.95, 'DRUMS')
 d.tk(1, 'BASS', 8, 0.80, 0.0, 0.0, 'FM THUMP')
 d.tk(2, 'FM4', 3, 0.36, 0.45, 0.25, 'FM PLUCK', -0.25)
 d.tk(3, 'BOW', 4, 0.36, 0.30, 0.30, 'SAW BLADE', 0.25)
 d.tk(4, 'WAVE', 12, 0.32, 0.40, 0.25, 'METAL FOLD')
-d.tk(5, 'INSECT', 8, 0.34, 0.20, 0.50, 'CICADAS')
+d.tk(5, 'SWARM', 7, 0.34, 0.20, 0.50, 'LOCUSTS')
 d.tk(6, 'BLOW', 6, 0.44, 0.40, 0.35, 'FLUTE')
 d.kit(7, 14, 0.45, 'NOISE KIT', 0.2)
 d.p(6, 'SL_GLIDE', 0.2)
@@ -556,14 +555,8 @@ d.tricks(0, BUILD2, 'B' + '.' * 127)
 d.tricks(0, BREAK, '.' * 112 + 'RRRRRRRRFFFFFFFF')
 d.tricks(0, DROP2, '.' * 28 + 'SSSS' + '.' * 28 + 'LLLL' + '.' * 28 + 'TTTTTTTT' + '.' * 20 + 'UUUUSSSS')
 d.tricks(0, TWIST, '.' * 24 + 'SSSSSSSS' + '.' * 24 + 'RRRRRRRR' + '.' * 24 + 'DDDDDDDD' + '.' * 24 + 'PPPPPPPP')
-d.row(0, DROP2, 2, rate='32')                              # hats in thirty-seconds
-d.row(7, TWIST, 2, rate='16T')
-d.row(7, DROP, 6, dir='WALK')
-d.steps_mod(7, DROP2, 6, dev=45)
-d.conds(0, DROP, 4, 'C_NOFILL', 'C_ALWAYS', 'C_FILL', 'C_ALWAYS')
-d.lock_notes(6, DROP, 0, 'SL_CUT', 0.85, every=4)          # every fourth flute note brighter
 d.gates(8, 9, 10, 11)
-d.mind(1, '0654', 'MC_TRIAD', '.mm.mm..', style=1)
+d.mind(1, '0056', 'MC_TRIAD', '.mm.mm..')
 DEMOS.append(d)
 
 

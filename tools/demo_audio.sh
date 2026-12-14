@@ -25,10 +25,10 @@ k=0; while read name; do
   len=$(sed -n "$((k+1))p" build/demos/list | cut -d' ' -f4)
   python3 - build/demos/full$k.wav build/demos/cut$k.wav $k <<'P'
 import sys, wave, struct, json
-# the site plays about 45 seconds: whole bars that end eight bars into the first drop (scene 4), faded in and out
+# the site plays up to 45 seconds: whole bars from after the intro to eight bars into the first drop, faded in and out
 src, dst, k = sys.argv[1], sys.argv[2], int(sys.argv[3])
 r = json.load(open('build/demo_roles.json'))[k]; sc = r['scenes']; bar = 240.0 / r['bpm'] * r['bpb'] / 16
-end = sum(sc[:3]) + min(8, sc[3]); start = max(0, end - max(4, round(45.0 / bar / 4) * 4))
+end = sum(sc[:3]) + min(8, sc[3]); start = max(sc[0], end - max(4, round(45.0 / bar / 4) * 4))     # never the intro
 w = wave.open(src); sr = w.getframerate()
 a, b = int((0.05 + start * bar) * sr), int((0.05 + end * bar + 1.5) * sr); b = min(b, w.getnframes()); w.setpos(a); n = b - a
 d = list(struct.unpack('<%dh' % (n * 2), w.readframes(n))); f, fi = int(3.0 * sr), int((0.6 if start else 0.0) * sr)
