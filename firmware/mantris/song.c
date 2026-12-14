@@ -47,11 +47,9 @@ static void kit_default(float *p)
   drum_voice(p, 7, DT_FX, 0, 0.5f, 0.35f, 0.5f, 0.5f, 0.4f, 0.5f);
 }
 
-void track_engine(int t, int e)
+/* the engine's default sound into p (side: the texture an engine needs too) */
+static void defaults_into(int t, int e, float *p, int side)
 {
-  track_t *tr = &SONG.trk[t];
-  tr->engine = (uint32_t)e;
-  float *p = tr->p;
   if (e == E_DRUM) { kit_default(p); return; }
   synth_defaults(p);
   switch (e) {
@@ -104,16 +102,23 @@ void track_engine(int t, int e)
     if (e == E_KEYS) p[SL_R1] = 0.35f;
     if (e == E_COMPASS) { p[SL_A1] = 0.05f; p[SL_R1] = 0.45f; p[SL_CUT] = 0.85f; }
     if (e == E_ORGAN || e == E_CHIP) p[SL_R1] = 0.12f;
-    if (e == E_CANVAS) { p[SL_A1] = 0.25f; p[SL_R1] = 0.6f; if (GKIND[t] < 200) canvas_texture(t, 0); }
-    if (e == E_CHOP) { p[SL_R1] = 0.08f; if (GKIND[t] < 100 && GKIND[t] != 3) chop_texture(t, 0); }
+    if (e == E_CANVAS) { p[SL_A1] = 0.25f; p[SL_R1] = 0.6f; if (side) { if (GKIND[t] < 200) canvas_texture(t, 0); } }
+    if (e == E_CHOP) { p[SL_R1] = 0.08f; if (side) { if (GKIND[t] < 100 && GKIND[t] != 3) chop_texture(t, 0); } }
     break;
   case E_GRAIN:
     p[G_POS] = 0.3f; p[G_SPRAY] = 0.3f; p[G_SIZE] = 0.45f; p[G_DENS] = 0.4f; p[G_PRAND] = 0.1f; p[G_REV] = 0.2f; p[G_SPREAD] = 0.6f;
     p[G_SRC] = 0; p[G_SCAN] = 0.55f; p[G_EMIT] = choice_v(1, 4); p[SL_FTYPE] = choice_v(0, NFTYPE); p[SL_CUT] = 0.8f;
     p[SL_A1] = 0.4f; p[SL_R1] = 0.6f; p[SL_S1] = 0.9f; p[SL_MDST0 + 2] = choice_v(D_SLOT0 + G_POS, NMDST);
-    if (GLEN[t] < 1000) grain_texture(t, 0); break;
+    if (side) { if (GLEN[t] < 1000) grain_texture(t, 0); } break;
   }
 }
+void track_engine(int t, int e)
+{
+  track_t *tr = &SONG.trk[t];
+  tr->engine = (uint32_t)e;
+  defaults_into(t, e, tr->p, 1);
+}
+void engine_defaults(int t, int e, float *p) { defaults_into(t, e, p, 0); }
 
 /* ---- presets: changes over the engine's default, as (slot, value 0..255) pairs ------------------------------------- */
 typedef struct { const char *name; uint8_t engine; uint8_t n; uint8_t kv[40]; } preset_def;
@@ -704,3 +709,11 @@ static void arrange_n(const int *b, int n, int loop)
 
 void demo_build(int i) { DEMO_FN[i % NDEMO](); }
 void song_default(void) { demo_build(0); }
+/* a new song: the first demo's sounds and mix, every clip empty, no scene following */
+void song_new(void)
+{
+  demo_build(0);
+  for (int t = 0; t < NT; t++) for (int c = 0; c < NCLIP; c++) {
+    clip_t *cl = &SONG.clip[t][c]; for (int i = 0; i < (int)sizeof *cl / 4; i++) ((uint32_t *)cl)[i] = 0; clip_clear(t, c); }
+  for (int s = 0; s < NCLIP; s++) SONG.scene_follow[s] = 0;
+}

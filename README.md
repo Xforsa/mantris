@@ -49,7 +49,7 @@ Twenty-six engines, any engine on any track:
 
 LAB (SHIFT + F3 on a WAVE track) builds a wavetable out of two others. Layer them in eight ways (stack, morph, spectral blend, ring, FM, vocode, splice, max), then fold and crush, then shape the spectrum (tilt, odd against even, smooth, shift, phase), and sweep any one step across the 16 frames. The recipes live in the song; four LAB tables per song.
 
-Every synth track has eleven filter types, two envelopes, two LFOs (with a shape you draw), an eight-slot mod matrix and four macros. 276 sounds come built in, at least eight per engine.
+Every synth track has eleven filter types, two envelopes, two LFOs (with a shape you draw and a fade in), an eight-slot mod matrix and four macros. 276 sounds come built in, at least eight per engine.
 
 MIND, the chord brain (MENU twice): up to eight chords walk under the song, picked by hand or rolled in one of eight styles. Each track follows its own way: MOVE shifts the melody along the scale, CHORD pulls notes to the nearest chord tone, BASS plays the root. Hold pads 1-8 to jump to a chord live.
 
@@ -76,7 +76,7 @@ Eight tunings around the song's key: equal, just, Pythagorean, meantone, quarter
 
 ## Performance
 
-Sixteen tricks on the pads of the FX page (freeze, stutter, dive, gates, filters, reverse, tape stop and more), BUILD and DROP (SHIFT + REC, SHIFT + STOP), and a clip view where the top pads launch scenes and the bottom pads mute tracks.
+Sixteen tricks on the pads of the FX page (freeze, stutter, dive, four gates with sixteen rhythms to pick from, filters, reverse, tape stop and more), BUILD and DROP (SHIFT + REC, SHIFT + STOP), and a clip view where the top pads launch scenes and the bottom pads mute tracks.
 
 ## Outside
 
@@ -101,7 +101,9 @@ Eleven pictures react to the music: WARP, SKIN, SMOKE, SWARM, SILK, JULIA, MIRRO
 
 ## Demos
 
-Eight demo projects in eight styles: ELECTRIC MONK, NIGHT DRIVE, SERPENT, ROTOR SERMON (6/8), IRON LOTUS, VECTOR TIDE (5/4), GOLDEN HOUR, NEON SPIDER. On MIX, SHIFT + F6 loads the next one.
+Eight demo projects in eight styles: ELECTRIC MONK, NIGHT DRIVE, SERPENT, ROTOR SERMON (6/8), IRON LOTUS, VECTOR TIDE (5/4), GOLDEN HOUR, NEON SPIDER.
+
+It opens on a start screen and stays quiet until you pick: CONTINUE (your saved song), NEW SONG, one of the demos (it plays by itself until you touch anything) or HOW TO PLAY. On MIX, SHIFT + F6 comes back to it.
 
 ## Controls
 

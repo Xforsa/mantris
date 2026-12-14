@@ -224,6 +224,8 @@ void fx_init(float sr);
 void seq_init(float sr);
 void song_default(void);
 void track_engine(int t, int engine);      /* sets the engine and its default sound */
+void engine_defaults(int t, int engine, float *p);
+void song_new(void);                       /* the sounds of demo 1, nothing written */   /* only the default sound, into p */
 void audio_render(const float *in, float *l, float *r, int n);
 
 /* the sound as it plays this block: the song's values with the clip's automation (audio flow) */

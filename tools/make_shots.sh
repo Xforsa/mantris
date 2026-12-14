@@ -3,8 +3,11 @@
 set -e
 cd "$(dirname "$0")/.."
 W=build/mantris.wasm; O=docs/shots; mkdir -p $O
-d() { /opt/homebrew/opt/node/bin/node tools/screen-shot.mjs $W $O/$1.png $2 "$3" >/dev/null; }
-s() { /opt/homebrew/opt/node/bin/node tools/stage-shot.mjs $W $O/$1.png $2 "$3" >/dev/null; }
+P="0.2,3,2,1,1;0.25,3,2,0,1"   # F3 on the start screen: the first demo plays
+d() { /opt/homebrew/opt/node/bin/node tools/screen-shot.mjs $W $O/$1.png $2 "$P${3:+;$3}" >/dev/null; }
+s() { /opt/homebrew/opt/node/bin/node tools/stage-shot.mjs $W $O/$1.png $2 "$P${3:+;$3}" >/dev/null; }
+/opt/homebrew/opt/node/bin/node tools/screen-shot.mjs $W $O/home.png 2 >/dev/null
+/opt/homebrew/opt/node/bin/node tools/screen-shot.mjs $W $O/howto.png 2 "1,3,3,1,1;1.1,3,3,0,1" >/dev/null
 A="4,4,4,1,1"            # ENC A one track on
 d start 6
 d sound-wave 7 "5,4,4,1,1;5.1,4,4,1,1;5.2,4,4,1,1"

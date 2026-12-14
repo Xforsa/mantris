@@ -53,8 +53,21 @@ and on the device <kbd>HOME</kbd> shows the controls of the page you are on.</p>
   <li><b>No ENTER key?</b> On the Playground's and the plugin's panel a click on the <b>DATA</b> knob, without turning it,
     is ENTER.</li>
 </ul>
-<p>It plays a demo from the first second. Touch anything and the demo hands over: the display says
-<b>YOUR TURN</b>, the song keeps playing and everything is yours. Your work is saved by itself while you play.</p>
+<p>It starts on the start screen, quiet until you pick something. <kbd>DATA</kbd> moves the choice, <kbd>ENTER</kbd>
+(or <kbd>PLAY</kbd>, or a tap) takes it; <kbd>F1</kbd>-<kbd>F4</kbd> are the shortcuts.</p>
+<div class="split">
+  <img class="screen" src="../shots/home.png" alt="The start screen" width="480" height="320" loading="lazy">
+  <div>
+<ul>
+  <li><b>CONTINUE:</b> your song as you left it, stopped. Shown when there is one.</li>
+  <li><b>NEW SONG:</b> the sounds of the first demo, every clip empty, on SEQ.</li>
+  <li><b>DEMO:</b> eight demo projects. One plays by itself, with tricks and builds, until you touch anything: then
+    the display says <b>YOUR TURN</b>, the song keeps playing and it is yours.</li>
+  <li><b>HOW TO PLAY:</b> the controls on one screen.</li>
+</ul>
+  </div>
+</div>
+<p>On MIX, <kbd>SHIFT</kbd> + <kbd>F6</kbd> comes back here. Your work is saved by itself while you play.</p>
 
 <h2 id="screen"><span class="n">02</span>The display</h2>
 <div class="split">
@@ -67,13 +80,17 @@ and on the device <kbd>HOME</kbd> shows the controls of the page you are on.</p>
         <kbd>RIGHT</kbd> step through them (on SEQ they turn the step pages).</li>
       <li><b>The middle:</b> what the page is about: a picture of the sound, the inserts, the steps.</li>
       <li><b>Bottom row:</b> the four values under encoders <kbd>ENC 1</kbd>-<kbd>ENC 4</kbd>. <kbd>F1</kbd>-<kbd>F6</kbd>
-        switch the bank of four; the bank's name is shown at the top right.</li>
+        switch the bank of four; the bank's name is shown at the top right. The page's key again goes back to its first bank.</li>
       <li><b>Behind everything:</b> one of eleven pictures, dimmed, moving with the music. Pages slide in, values glide to where you turn them and the knob you touch lights up.</li>
     </ul>
   </div>
 </div>
 <p><kbd>ENC A</kbd> picks the track everywhere. <kbd>ENC B</kbd> picks the row (on drums: the drum sound).
-<kbd>SHIFT</kbd> gives most keys a second job; the cheat sheet lists them all.</p>
+<kbd>SHIFT</kbd> gives most keys a second job; the cheat sheet lists them all. <kbd>HOME</kbd> shows what every
+control does on the page you are on.</p>
+<p>The same keys do the same thing on every page: <kbd>ENTER</kbd> saves the song (<kbd>SHIFT</kbd>: loads it back,
+on SEQ it writes the step), <kbd>RETURN</kbd> undoes the last step edit (<kbd>SHIFT</kbd>: clears the clip's recorded
+automation), <kbd>STOP</kbd> while stopped goes back to scene 1.</p>
 
 <h2 id="tracks"><span class="n">03</span>Tracks and engines</h2>
 <p>Eight tracks, each with its own colour. Any engine goes on any track: on SOUND, <kbd>SHIFT</kbd> +
@@ -115,8 +132,10 @@ formant, off), two envelopes, two LFOs, an eight-slot mod matrix and four macros
   <img class="screen" src="../shots/sound-wave.png" alt="SOUND page of a WAVE track" width="480" height="320" loading="lazy">
   <div>
     <p><kbd>DATA</kbd> steps through the sounds of the engine: 276 sounds are built in, eight or more for every engine. <kbd>F1</kbd>-<kbd>F6</kbd>
-    open the engine's banks (for WAVE: OSC A, OSC B, UNISON, MIX, FILTER, VOICE; BASS has OSC, OSC B, SLIDE instead of the first three, SAW7 OSC, OSC B, UNISON),
-    the encoders turn the four values. An engine without envelopes or LFOs (OBJECTS) shows the object on ENV and MOD too. On FM4 the decay of an
+    open the engine's banks (for WAVE: OSC A, OSC B, UNISON, MIX, FILTER, VOICE; BASS has OSC, OSC B, SLIDE, FILTER and ACID, the filter envelope
+    with its decay, accent and key tracking; SAW7 OSC, OSC B, UNISON, PLAY, FILTER, VOICE), the encoders turn the four
+    values. Every value sits on one bank of the page only. An engine without envelopes or LFOs (OBJECTS) shows the object on ENV and MOD too; its OUT bank
+    is the level, pan and sends. An engine without envelopes or LFOs (OBJECTS) shows the object on ENV and MOD too. On FM4 the decay of an
     operator the ear hears reads CARRIER: the amp envelope shapes it.</p>
     <p>The middle draws what the knobs under your fingers do: the wavetable and its frames, the unison copies, the
     filter's curve, the vowels, the string, the grains.</p>
@@ -180,7 +199,8 @@ formant, off), two envelopes, two LFOs, an eight-slot mod matrix and four macros
 <div class="split">
   <img class="screen" src="../shots/env.png" alt="ENV page" width="480" height="320" loading="lazy">
   <p><kbd>F1</kbd> AMP ENV and <kbd>F2</kbd> ENV 2: attack, decay, sustain, release, both drawn. ENV 2 goes anywhere
-  through the matrix. <kbd>F3</kbd> RESPONSE: how much ENV 2 opens the filter, velocity, accent and glide.</p>
+  through the matrix. <kbd>F3</kbd> RESPONSE: how much ENV 2 opens the filter, velocity, accent and glide.
+  <kbd>SHIFT</kbd> + <kbd>F1</kbd>-<kbd>F3</kbd> puts that bank back to the engine's own values (on MOD too).</p>
 </div>
 
 <h2 id="mod"><span class="n">07</span>MOD: LFOs, matrix, macros</h2>
@@ -189,10 +209,11 @@ formant, off), two envelopes, two LFOs, an eight-slot mod matrix and four macros
   <div>
     <ul>
       <li><b>F1 / F2 LFO 1 / LFO 2:</b> shape (sine, triangle, saws, square, S&amp;H, smooth or the one you draw on the
-        stage), rate, and sync from free to 8 bars down to 1/16T.</li>
-      <li><b>F3 MATRIX:</b> eight slots, <kbd>DATA</kbd> or <kbd>ENC B</kbd> picks the slot. Sources: ENV 1, ENV 2, both
+        stage), rate, sync from free to 8 bars down to 1/16T, and FADE IN: after a rest the LFO comes in slowly with
+        the first note, up to about eight seconds.</li>
+      <li><b>F3 MATRIX:</b> eight slots, the fourth knob, <kbd>DATA</kbd> or <kbd>ENC B</kbd> picks the slot. Sources: ENV 1, ENV 2, both
         LFOs, velocity, note, random, the four macros, mod wheel, follow. Targets: pitch, cutoff, resonance, drive, amp,
-        pan, the LFO rates, and any of the engine's own values.</li>
+        pan, the LFO rates, and any of the engine's own values, shown by its knob's name.</li>
       <li><b>F4 MACROS:</b> TONE, DIRT, MOTION, SPACE. Each sound sets what they move; the stage's VISION view puts them
         under your fingers.</li>
     </ul>
@@ -205,10 +226,11 @@ formant, off), two envelopes, two LFOs, an eight-slot mod matrix and four macros
   <div>
     <p>Eight faders. <kbd>F1</kbd> / <kbd>F2</kbd> levels of tracks 1-4 and 5-8, <kbd>F3</kbd> the selected track's
     level, pan, delay and space sends, <kbd>F5</kbd> the master (wide, push, drive, level), <kbd>F6</kbd> tempo,
-    swing, meter and key. Pads 1-8 mute, pads 9-16 solo.</p>
+    swing, meter and KEYS: whether the keys play every note or fold to the song's scale. Pads 1-8 mute, pads 9-16 solo.</p>
     <p>METER: 4/4, 3/4, 5/4, 7/8, 6/8, 7/4 or 9/8. The bar, the beat counter, the scene lengths, BUILD and the stage all follow it. Rows and clips that were one, two or four bars long are rescaled to the new bar.</p>
     <p><kbd>ENTER</kbd> saves the song, <kbd>SHIFT</kbd> + <kbd>ENTER</kbd> loads it. Besides that MANTRIS keeps your
-    work by itself and brings it back next time. <kbd>SHIFT</kbd> + <kbd>F6</kbd> loads the next demo project.</p>
+    work by itself and brings it back next time. <kbd>SHIFT</kbd> + <kbd>F6</kbd> opens the start screen: the demos and a
+    new song.</p>
   </div>
 </div>
 <h3>Outside: MIDI, CV, pedal, outputs, recording</h3>
@@ -251,7 +273,8 @@ writable folder); the header shows a red dot and the time. Press it again to sto
     CATCH: it always listens, and when you turn CATCH to LOOP it loops the last 1/8, 1/4, 1/2 or whole bar, reversed,
     at half speed, normal or double.</p>
     <p><kbd>F4</kbd> TRICKS sets gate depth, the freeze and twist grain sizes and drive, <kbd>F5</kbd> SPACE the shared
-    delay and reverb, <kbd>F6</kbd> the master.</p>
+    delay and reverb, <kbd>F6</kbd> GATES the rhythm of each of the four gate pads: 16THS, RAMPS, 3 OF 4, TRIPLETS,
+    5 OF 8, HALF CHOP, STEPS DOWN, BROKEN, CLAVE, 8THS, WAVE, SIXES, TAIL CHOP, NO ONE, SHORT 8THS, SCATTER.</p>
   </div>
 </div>
 <div class="split rev">
@@ -268,7 +291,7 @@ writable folder); the header shows a red dot and the time. Press it again to sto
       <tr><td>ALT</td><td>an octave up and down, every eighth</td></tr>
       <tr><td>UP / DOWN</td><td>everything but the kick an octave up or down, in grains</td></tr>
       <tr><td>TALK</td><td>vowels over the mix, in time</td></tr>
-      <tr><td>GATE 1-4</td><td>four rhythmic gates</td></tr>
+      <tr><td>GATE 1-4</td><td>four rhythmic gates, their rhythms on F6</td></tr>
       <tr><td>LOW P / HIGH P</td><td>the mix through a low or high pass</td></tr>
       <tr><td>REVERSE / TAPE</td><td>backwards / a tape stop</td></tr>
     </table></div>
@@ -289,7 +312,7 @@ like long builds.</p>
     row has its own length, rate, direction and swing, so rows can run against each other.</p>
     <ul>
       <li><b>Pads:</b> the 16 steps of the selected row. Tap: on or off. Hold and turn an encoder: edit that step.</li>
-      <li><kbd>ENC B</kbd> the row, <kbd>LEFT</kbd> / <kbd>RIGHT</kbd> the page of 16 steps, <kbd>DATA</kbd> the cursor,
+      <li><kbd>ENC B</kbd> the row, <kbd>LEFT</kbd> / <kbd>RIGHT</kbd> the page of 16 steps (round the row's length), <kbd>DATA</kbd> the cursor,
         <kbd>ENTER</kbd> the step under the cursor on or off (<kbd>SHIFT</kbd>: clear the row).</li>
     </ul>
   </div>
@@ -298,9 +321,9 @@ like long builds.</p>
 <tr><th>Bank</th><th>Values</th></tr>
 <tr><td>F1 STEP</td><td>velocity, length (the top value, TIE, holds the note until the row's next one), pitch, chance</td></tr>
 <tr><td>F2 TIMING</td><td>nudge (micro timing), repeats, ramp of the repeats, human</td></tr>
-<tr><td>F3 LOGIC</td><td>condition: always, 1:2 to 4:4 (play on the n-th of m loops), fill, not fill, first, not first, prev, not prev; the step's locks</td></tr>
+<tr><td>F3 LOGIC</td><td>condition: always, 1:2 to 4:4 (play on the n-th of m loops), fill, not fill, first, not first, prev, not prev; the step's locks: which one, the knob it is on, its value</td></tr>
 <tr><td>F4 ROW</td><td>length, rate (1/32 to 1/1, triplets), direction (forward, backward, ping-pong, random, pendulum: ping-pong that plays each end twice, walk: one step forward or back at random), swing</td></tr>
-<tr><td>F5 ROW 2</td><td>the row's note, play one, mute, all rows</td></tr>
+<tr><td>F5 ROW 2</td><td>the row's note; PICK ONE: rows in the same group (A, B or C) take turns, one of them plays where they meet; the row plays or is muted; ALL ROWS: every row to this length</td></tr>
 <tr><td>F6 TOOLS</td><td>generators and transformations, see below</td></tr>
 </table></div>
 <ul>
@@ -408,7 +431,7 @@ The wheel takes over and steps through the shapes (the title says HAND), a click
 in HAND gives it back to the music (AUTO).</p>
 
 <h2 id="demos"><span class="n">18</span>Demo projects</h2>
-<p>Eight, each in its own style and tempo, two in odd meters. On MIX, <kbd>SHIFT</kbd> + <kbd>F6</kbd> loads the next one. Each is a
+<p>Eight, each in its own style and tempo, two in odd meters. They are on the start screen (on MIX, <kbd>SHIFT</kbd> + <kbd>F6</kbd> opens it). Each is a
 full set of clips and scenes to take apart.</p>
 <div class="tw"><table>
 <tr><td>ELECTRIC MONK</td><td>145, E phrygian dominant, 4/4: a rolling bass, a chopped chant, sitar runs and tablas</td></tr>

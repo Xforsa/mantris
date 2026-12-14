@@ -19,6 +19,7 @@ typedef struct {
   int page, bank[PG_COUNT], track, row, cursor, step_page, shift, help, clips, view;
   int demo, octave, frame, toast_until, builds, slot, dirty, last_touch, sel_clip, mslot, ins;
   int held_step, held_edit, pads_held[16], latched[16], rec, fold, tool, tool_live, resampling;
+  int start, start_sel, start_has;   /* the start screen: 1 the choice, 2 how to play; the row; a song to go back to */
   int layout, half, mind, mind_sel, lab, lab_u, lab_bank;   /* LAB: open, which LAB table, which bank */                 /* pads: 0 steps / notes, 1 rows + steps, 2 slices; the eight-step window in ROWS */
   float tool_p[32][4];   /* (NTOOL <= 32) */
   char toast[48];

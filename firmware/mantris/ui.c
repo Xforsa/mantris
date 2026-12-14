@@ -31,7 +31,7 @@ static void scpy(char *d, const char *s) { while (*s) *d++ = *s++; *d = 0; }
 /* ================================================================================================================ */
 /* what the encoders hold                                                                                            */
 /* ================================================================================================================ */
-enum { K_NONE, K_TP, K_DP, K_MAS, K_TRK, K_FX, K_STEP, K_ROW, K_TOOL, K_SONG, K_MIND, K_LAB, K_IO, K_SCENE };
+enum { K_NONE, K_TP, K_DP, K_MAS, K_TRK, K_FX, K_STEP, K_ROW, K_TOOL, K_SONG, K_MIND, K_LAB, K_IO, K_SCENE, K_UI, K_LFOF };
 enum { F_PCT, F_BIP, F_SEMI, F_CH, F_INT };
 typedef struct { const char *name; uint8_t kind; uint8_t fmt; int16_t slot; uint8_t n; const char *const *ch; } ctl;
 typedef struct { const char *name; ctl c[4]; } bank;
@@ -60,19 +60,20 @@ static const bank B_OSC[6] = {
 static const bank B_BASS[6] = {
   { "OSC", { TP("SHAPE", SL_A_POS), TP("LEVEL", SL_A_LVL), TC("OCTAVE", SL_A_OCT, 7, OCT_C), TP("SUB", SL_SUB) } },
   { "OSC B", { TP("LEVEL", SL_B_LVL), TS("SEMI", SL_B_SEMI), TP("FINE", SL_B_FINE), TP("NOISE", SL_NOISE) } },
-  { "SLIDE", { TP("GLIDE", SL_GLIDE), TP("VELOCITY", SL_VELS), TP("ACCENT", SL_ACCENT), TP("KEY TRACK", SL_KEYTRK) } },
-  B_OSC_MIX, B_OSC_FILT, B_OSC_VOICE,
+  { "SLIDE", { TC("MODE", SL_VMODE, 3, VMODE_NAMES), TP("GLIDE", SL_GLIDE), TP("VELOCITY", SL_VELS), TP("RELEASE", SL_R1) } },
+  B_OSC_FILT,
+  { "ACID", { TB("FLT ENV", SL_FENV), TP("ENV DECAY", SL_D2), TP("ACCENT", SL_ACCENT), TP("KEY TRACK", SL_KEYTRK) } },
 };
 /* SAW7: stacked saws that turn square, a second oscillator, the unison */
 static const bank B_SAW7[6] = {
   { "OSC", { TP("SHAPE", SL_A_POS), TP("LEVEL", SL_A_LVL), TC("OCTAVE", SL_A_OCT, 7, OCT_C), TP("SUB", SL_SUB) } },
   { "OSC B", { TP("SHAPE", SL_B_POS), TP("LEVEL", SL_B_LVL), TS("SEMI", SL_B_SEMI), TP("FINE", SL_B_FINE) } },
   { "UNISON", { TC("VOICES", SL_UNI, 7, UNI_C), TP("DETUNE", SL_DETUNE), TP("BLEND", SL_BLEND), TP("SPREAD", SL_SPREAD) } },
-  B_OSC_MIX, B_OSC_FILT, B_OSC_VOICE,
+  { "PLAY", { TP("NOISE", SL_NOISE), TP("GLIDE", SL_GLIDE), TP("VELOCITY", SL_VELS), TP("RELEASE", SL_R1) } }, B_OSC_FILT, B_OSC_VOICE,
 };
 /* WAVE: F1 / F2 pressed again, the second page of the oscillator */
 static const bank B_OSC2[2] = {
-  { "A WARP 2", { TC("WARP 2", SL_A_W2, NWARP, WARP_NAMES), TP("AMOUNT 2", SL_A_W2A), TP("LEVEL", SL_A_LVL), TC("OCTAVE", SL_A_OCT, 7, OCT_C) } },
+  { "A WARP 2", { TC("WARP 2", SL_A_W2, NWARP, WARP_NAMES), TP("AMOUNT 2", SL_A_W2A), TP("LEVEL", SL_A_LVL), TP("VELOCITY", SL_VELS) } },
   { "B WARPS", { TC("WARP", SL_B_WMODE, NWARP, WARP_NAMES), TP("AMOUNT", SL_B_WARP), TC("WARP 2", SL_B_W2, NWARP, WARP_NAMES), TP("AMOUNT 2", SL_B_W2A) } },
 };
 /* CLIPS: the selected row's scene, what comes after it */
@@ -117,14 +118,14 @@ static const bank B_VOX[6] = {
   { "BODY", { TP("SIZE", V_SIZE), TP("GLIDE", SL_GLIDE), TC("MODE", SL_VMODE, 3, VMODE_NAMES), TP("VELOCITY", SL_VELS) } },
   { "MIX", { TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("ACCENT", SL_ACCENT), TP("KEY TRACK", SL_KEYTRK) } },
   { "FILTER", { TC("TYPE", SL_FTYPE, NFTYPE, FTYPE_NAMES), TP("CUTOFF", SL_CUT), TP("RESO", SL_RES), TP("DRIVE", SL_DRIVE) } },
-  { "VOICE", { TB("FLT ENV", SL_FENV), TP("KEY TRACK", SL_KEYTRK), TP("VELOCITY", SL_VELS), TP("ACCENT", SL_ACCENT) } },
+  { "", { NONE, NONE, NONE, NONE } },
 };
 static const bank B_PLK[6] = {
   { "STRING", { TC("MODEL", PL_MODE, 7, PLUCK_NAMES), TP("BRIGHT", PL_BRIGHT), TP("DECAY", PL_DECAY), TP("POSITION", PL_POS) } },
   { "EXCITE", { TP("EXCITER", PL_EXC), TP("DAMP", PL_DAMP), TP("GLIDE", SL_GLIDE), TC("MODE", SL_VMODE, 3, VMODE_NAMES) } },
-  { "MIX", { TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("VELOCITY", SL_VELS), TP("ACCENT", SL_ACCENT) } },
+  { "MIX", { TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("VELOCITY", SL_VELS), TP("KEY TRACK", SL_KEYTRK) } },
   { "FILTER", { TC("TYPE", SL_FTYPE, NFTYPE, FTYPE_NAMES), TP("CUTOFF", SL_CUT), TP("RESO", SL_RES), TP("DRIVE", SL_DRIVE) } },
-  { "VOICE", { TB("FLT ENV", SL_FENV), TP("KEY TRACK", SL_KEYTRK), TP("VELOCITY", SL_VELS), TP("ACCENT", SL_ACCENT) } },
+  { "", { NONE, NONE, NONE, NONE } },
   { "", { NONE, NONE, NONE, NONE } },
 };
 static const bank B_PAD[6] = {
@@ -149,7 +150,7 @@ static const bank B_OBJ[4] = {
   { "OBJECT", { TC("MATERIAL", O_MAT, NMAT, MAT_NAMES), TB("SIZE", O_SIZE), TP("DECAY", O_DECAY), TP("HARDNESS", O_BRIGHT) } },
   { "PHYSICS", { TP("BOUNCE", O_BOUNCE), TP("GRAVITY", O_GRAVITY), TP("HEIGHT", O_HEIGHT), TB("TILT", O_TILT) } },
   { "THROW", { TC("OBJECTS", O_COUNT, 4, CNT_C), TP("SCATTER", O_SCATTER), TP("SPREAD", O_SPREAD), TC("IN TIME", O_SYNC, 5, SYNC_C) } },
-  { "OUT", { TP("LEVEL", SL_LEVEL), TP("DECAY", O_DECAY), TP("HARDNESS", O_BRIGHT), TP("SPREAD", O_SPREAD) } },
+  { "OUT", { TP("LEVEL", SL_LEVEL), { "PAN", K_TRK, F_BIP, -3, 0, 0 }, { "DELAY", K_TRK, F_PCT, -2, 0, 0 }, { "SPACE", K_TRK, F_PCT, -1, 0, 0 } } },
 };
 static const char *const PLAN_C[5] = { "2", "3", "4", "5", "6" };
 static const char *const CYC_C[5] = { "1/2 BAR", "1 BAR", "2 BARS", "4 BARS", "8 BARS" };
@@ -215,7 +216,7 @@ static const bank B_STRINGS[5] = {
 static const bank B_CHIP[5] = {
   { "CHIP", { TC("WAVE", XH_WAVE, NCHW, CHW_NAMES), TP("PULSE", XH_PW), TP("SWEEP", XH_PWM), TP("CRUNCH", XH_BITS) } },
   { "ARP", { TC("ARP", XH_ARP, NCARP, CARP_NAMES), TC("SPEED", XH_SPEED, NCSPD, CSPD_NAMES), TP("VIBRATO", XH_VIB), TP("DRUM DROP", XH_DROP) } },
-  { "SPACE", { TP("WIDTH", XH_WIDTH), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("GLIDE", SL_GLIDE) } }, XFILT, XVOICE };
+  { "SPACE", { TP("WIDTH", XH_WIDTH), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("ACCENT", SL_ACCENT) } }, XFILT, XVOICE };
 static const bank B_METAL[5] = {
   { "STRIKE", { TC("MATERIAL", XM_MAT, NMMAT, MMAT_NAMES), TP("HARDNESS", XM_HARD), TP("MALLET", XM_MALLET), TP("RING", XM_DECAY) } },
   { "PAIR", { TP("BEATING", XM_OMBAK), TP("DAMP", XM_DAMP), TB("STRETCH", XM_STRETCH), TB("BEND", XM_BEND) } },
@@ -250,28 +251,32 @@ static const bank B_ENV[3] = {
   { "ENV 2", { TP("ATTACK", SL_A2), TP("DECAY", SL_D2), TP("SUSTAIN", SL_S2), TP("RELEASE", SL_R2) } },
   { "RESPONSE", { TB("FLT ENV", SL_FENV), TP("VELOCITY", SL_VELS), TP("ACCENT", SL_ACCENT), TP("GLIDE", SL_GLIDE) } },
 };
+static const char *const MSLOT_C[8] = { "1", "2", "3", "4", "5", "6", "7", "8" };
 static const bank B_MOD[4] = {
-  { "LFO 1", { TC("SHAPE", SL_L1SHAPE, NLFO, LFO_NAMES), TP("RATE", SL_L1RATE), TC("SYNC", SL_L1SYNC, NLSYNC, LSYNC_NAMES), NONE } },
-  { "LFO 2", { TC("SHAPE", SL_L2SHAPE, NLFO, LFO_NAMES), TP("RATE", SL_L2RATE), TC("SYNC", SL_L2SYNC, NLSYNC, LSYNC_NAMES), NONE } },
-  { "MATRIX", { { "SOURCE", K_TP, F_CH, -1, NMSRC, MSRC_NAMES }, { "TARGET", K_TP, F_CH, -2, NMDST, MDST_NAMES }, { "AMOUNT", K_TP, F_BIP, -3, 0, 0 }, NONE } },
+  { "LFO 1", { TC("SHAPE", SL_L1SHAPE, NLFO, LFO_NAMES), TP("RATE", SL_L1RATE), TC("SYNC", SL_L1SYNC, NLSYNC, LSYNC_NAMES), { "FADE IN", K_LFOF, F_PCT, 0, 0, 0 } } },
+  { "LFO 2", { TC("SHAPE", SL_L2SHAPE, NLFO, LFO_NAMES), TP("RATE", SL_L2RATE), TC("SYNC", SL_L2SYNC, NLSYNC, LSYNC_NAMES), { "FADE IN", K_LFOF, F_PCT, 1, 0, 0 } } },
+  { "MATRIX", { { "SOURCE", K_TP, F_CH, -1, NMSRC, MSRC_NAMES }, { "TARGET", K_TP, F_CH, -2, NMDST, MDST_NAMES }, { "AMOUNT", K_TP, F_BIP, -3, 0, 0 }, { "SLOT", K_UI, F_CH, 0, 8, MSLOT_C } } },
   { "MACROS", { TP("TONE", SL_MAC0), TP("DIRT", SL_MAC0 + 1), TP("MOTION", SL_MAC0 + 2), TP("SPACE", SL_MAC0 + 3) } },
 };
 #define MS(nm, k) { nm, K_MAS, F_PCT, k, 0, 0 }
 #define TK(nm, k, t, f) { nm, K_TRK, f, (int16_t)((t) * 4 + (k)), 0, 0 }
 static const char *const DLYT_C[4] = { "1/8", "3/16", "1/4", "3/8" };
+static const char *const FOLD_C[2] = { "ALL NOTES", "IN SCALE" };
+static const char *const GATE_NAMES[NGATE] = { "16THS", "RAMPS", "3 OF 4", "TRIPLETS", "5 OF 8", "HALF CHOP", "STEPS DOWN", "BROKEN",
+  "CLAVE", "8THS", "WAVE", "SIXES", "TAIL CHOP", "NO ONE", "SHORT 8THS", "SCATTER" };
 static const bank B_MIX[6] = {
   { "LEVEL 1-4", { TK("1", 0, 0, F_PCT), TK("2", 0, 1, F_PCT), TK("3", 0, 2, F_PCT), TK("4", 0, 3, F_PCT) } },
   { "LEVEL 5-8", { TK("5", 0, 4, F_PCT), TK("6", 0, 5, F_PCT), TK("7", 0, 6, F_PCT), TK("8", 0, 7, F_PCT) } },
   { "TRACK", { TK("LEVEL", 0, -1, F_PCT), TK("PAN", 1, -1, F_BIP), TK("DELAY", 2, -1, F_PCT), TK("SPACE", 3, -1, F_PCT) } },
   { "TUNING", { { "TUNING", K_SONG, F_CH, 4, NTUNE, TUNE_NAMES }, { "CENTS", K_SONG, F_BIP, 5, 0, 0 }, { "KEY", K_SONG, F_CH, 2, 12, KEY_NAMES }, { "SCALE", K_SONG, F_CH, 3, NSCALE, SCALE_NAMES } } },
   { "MASTER", { MS("WIDE", M_WIDE), MS("PUSH", M_PUSH), MS("DRIVE", M_DRIVE), MS("LEVEL", M_LEVEL) } },
-  { "SONG", { { "TEMPO", K_SONG, F_INT, 0, 0, 0 }, { "SWING", K_SONG, F_PCT, 1, 0, 0 }, { "METER", K_SONG, F_CH, 6, NMETER, METER_NAMES }, { "KEY", K_SONG, F_CH, 2, 12, KEY_NAMES } } },
+  { "SONG", { { "TEMPO", K_SONG, F_INT, 0, 0, 0 }, { "SWING", K_SONG, F_PCT, 1, 0, 0 }, { "METER", K_SONG, F_CH, 6, NMETER, METER_NAMES }, { "KEYS", K_UI, F_CH, 1, 2, FOLD_C } } },
 };
 static const bank B_MIND = { "MIND", { { "CHORD", K_MIND, F_INT, 0, 0, 0 }, { "DEGREE", K_MIND, F_INT, 1, 0, 0 }, { "COLOUR", K_MIND, F_INT, 2, 0, 0 }, { "EACH", K_MIND, F_INT, 3, 0, 0 } } };
 static const bank B_FXM[3] = {
   { "TRICKS", { MS("GATE DEPTH", M_GATE_DEPTH), MS("FREEZE GRN", M_FREEZE_SIZE), MS("TWIST GRN", M_TWIST_SIZE), MS("DRIVE", M_DRIVE) } },
   { "SPACE", { { "TIME", K_MAS, F_CH, M_DLY_TIME, 4, DLYT_C }, MS("FEEDBACK", M_DLY_FB), MS("SIZE", M_REV_SIZE), MS("DAMP", M_REV_DAMP) } },
-  { "MASTER", { MS("WIDE", M_WIDE), MS("PUSH", M_PUSH), MS("DRIVE", M_DRIVE), MS("LEVEL", M_LEVEL) } },
+  { "GATES", { { "GATE 1", K_SONG, F_CH, 8, NGATE, GATE_NAMES }, { "GATE 2", K_SONG, F_CH, 9, NGATE, GATE_NAMES }, { "GATE 3", K_SONG, F_CH, 10, NGATE, GATE_NAMES }, { "GATE 4", K_SONG, F_CH, 11, NGATE, GATE_NAMES } } },
 };
 static const char *const FXP[FX_COUNT][4] = {
   { "", "", "", "" }, { "DRIVE", "CURVE", "TONE", "MIX" }, { "BITS", "RATE", "MIX", "" }, { "LOW", "MID", "HIGH", "MID FREQ" },
@@ -287,9 +292,9 @@ static const char *const FXP[FX_COUNT][4] = {
 static const bank B_SEQ[6] = {
   { "STEP", { { "VELOCITY", K_STEP, F_INT, 0, 0, 0 }, { "LENGTH", K_STEP, F_INT, 1, 0, 0 }, { "PITCH", K_STEP, F_INT, 2, 0, 0 }, { "CHANCE", K_STEP, F_INT, 3, 0, 0 } } },
   { "TIMING", { { "NUDGE", K_STEP, F_INT, 4, 0, 0 }, { "REPEATS", K_STEP, F_INT, 5, 0, 0 }, { "RAMP", K_STEP, F_INT, 6, 0, 0 }, { "HUMAN", K_STEP, F_INT, 7, 0, 0 } } },
-  { "LOGIC", { { "CONDITION", K_STEP, F_CH, 8, C_COUNT, COND_NAMES }, { "LOCK", K_STEP, F_INT, 9, 0, 0 }, { "VALUE", K_STEP, F_INT, 10, 0, 0 }, NONE } },
+  { "LOGIC", { { "CONDITION", K_STEP, F_CH, 8, C_COUNT, COND_NAMES }, { "LOCK", K_STEP, F_INT, 9, 0, 0 }, { "ON", K_STEP, F_INT, 11, 0, 0 }, { "VALUE", K_STEP, F_INT, 10, 0, 0 } } },
   { "ROW", { { "LENGTH", K_ROW, F_INT, 0, 0, 0 }, { "RATE", K_ROW, F_CH, 1, RT_COUNT, RATE_NAMES }, { "DIRECTION", K_ROW, F_CH, 2, DIR_COUNT, DIR_NAMES }, { "SWING", K_ROW, F_INT, 3, 0, 0 } } },
-  { "ROW 2", { { "NOTE", K_ROW, F_INT, 4, 0, 0 }, { "PLAY ONE", K_ROW, F_INT, 5, 0, 0 }, { "MUTE", K_ROW, F_INT, 6, 0, 0 }, { "ALL ROWS", K_ROW, F_INT, 7, 0, 0 } } },
+  { "ROW 2", { { "NOTE", K_ROW, F_INT, 4, 0, 0 }, { "PICK ONE", K_ROW, F_INT, 5, 0, 0 }, { "ROW", K_ROW, F_INT, 6, 0, 0 }, { "ALL ROWS", K_ROW, F_INT, 7, 0, 0 } } },
   { "TOOLS", { { "P1", K_TOOL, F_INT, 0, 0, 0 }, { "P2", K_TOOL, F_INT, 1, 0, 0 }, { "P3", K_TOOL, F_INT, 2, 0, 0 }, { "P4", K_TOOL, F_INT, 3, 0, 0 } } },
 };
 
@@ -307,7 +312,7 @@ static int nbanks(int pg)
 {
   switch (pg) {
   case PG_SOUND: { int e = SONG.trk[UI.track].engine;
-    return is_drum() ? 3 : e == E_OBJ ? 4 : e == E_CANVAS ? 6 : (e == E_PLUCK || e == E_GRAIN || (e >= E_SWARM && e <= E_INSECT) || e >= E_KEYS) ? 5 : e >= E_BOW ? 4 : 6; }
+    return is_drum() ? 3 : e == E_OBJ ? 4 : e == E_CANVAS ? 6 : e == E_PLUCK ? 4 : (e == E_BASS || e == E_VOICE || e == E_GRAIN || (e >= E_SWARM && e <= E_INSECT) || e >= E_KEYS) ? 5 : e >= E_BOW ? 4 : 6; }
   case PG_ENV: return is_drum() ? 4 : SONG.trk[UI.track].engine == E_OBJ ? 3 : 3;
   case PG_MOD: return is_drum() ? 4 : 4;
   case PG_MIX: return 6;
@@ -401,9 +406,28 @@ static float ctl_get(const ctl *c)
   case K_SCENE: { uint32_t f = SONG.scene_follow[UI.sel_clip];
     int v = c->slot == 0 ? (int)(f & 0xFF) : c->slot == 1 ? bars_i((int)(f >> 8 & 0xFF)) : (int)(f >> 16 & 1);
     return (float)v / (float)(c->n - 1); }
-  case K_SONG: if (c->slot == 6) return (float)(SONG_METER % NMETER) / (NMETER - 1); if (c->slot == 4) return (float)SONG_TUNE / (NTUNE - 1); if (c->slot == 5) return ((float)(int32_t)SONG_CENTS + 100.0f) / 200.0f;
+  case K_UI: return c->slot == 0 ? (float)UI.mslot / 7.0f : (float)(UI.fold != 0);
+  case K_LFOF: return (float)(tr->spare[1] >> (8 * c->slot) & 255) / 255.0f;
+  case K_SONG: if (c->slot >= 8) return (float)(SONG.gate_sel[c->slot - 8] & (NGATE - 1)) / (NGATE - 1);
+    if (c->slot == 6) return (float)(SONG_METER % NMETER) / (NMETER - 1); if (c->slot == 4) return (float)SONG_TUNE / (NTUNE - 1); if (c->slot == 5) return ((float)(int32_t)SONG_CENTS + 100.0f) / 200.0f;
     return c->slot == 0 ? SONG.bpm : c->slot == 1 ? SONG.swing : c->slot == 2 ? (float)SONG.key / 11.0f : (float)SONG.scale / (NSCALE - 1);
   }
+  return 0;
+}
+/* a sound slot's knob name, for the locks */
+static int UI_LOCK_I;
+static const char *slot_name(int slot)
+{
+  if (is_drum()) {
+    for (int b = 0; b < 3; b++) for (int k = 0; k < 4; k++) if (B_DRUM[b].c[k].kind == K_DP && B_DRUM[b].c[k].slot == slot % DSLOTS) return B_DRUM[b].c[k].name;
+    return "DRUM"; }
+  int e = (int)SONG.trk[UI.track].engine, nb = e == E_OBJ ? 4 : nbanks(PG_SOUND);   /* (the arrays are as long as nbanks says) */
+  const bank *bs = e == E_OBJ ? B_OBJ : synth_banks(e);
+  for (int b = 0; b < nb; b++) for (int k = 0; k < 4; k++) if (bs[b].name && bs[b].c[k].kind == K_TP && bs[b].c[k].slot == slot) return bs[b].c[k].name;
+  if (e == E_WAVE) for (int b = 0; b < 2; b++) for (int k = 0; k < 4; k++) if (B_OSC2[b].c[k].kind == K_TP && B_OSC2[b].c[k].slot == slot) return B_OSC2[b].c[k].name;
+  for (int b = 0; b < 3; b++) for (int k = 0; k < 4; k++) if (B_ENV[b].c[k].kind == K_TP && B_ENV[b].c[k].slot == slot) return B_ENV[b].c[k].name;
+  for (int b = 0; b < 4; b++) for (int k = 0; k < 4; k++) if (B_MOD[b].c[k].kind == K_TP && B_MOD[b].c[k].slot == slot) return B_MOD[b].c[k].name;
+  if (slot >= SL_MSRC0 && slot < SL_MAC0) return "MATRIX";
   return 0;
 }
 static void ctl_text(const ctl *c, char *buf)
@@ -426,8 +450,12 @@ static void ctl_text(const ctl *c, char *buf)
       case 6: v = S_RAMP(*s); break;
       case 7: v = S_DEV(*s); break;
       case 8: str = COND_NAMES[S_COND(*s) % C_COUNT]; break;
-      case 9: { int p = S_LOCKP(*s); if (!p) { str = "-"; break; } v = p; break; }
-      case 10: if (!S_LOCKP(*s)) { str = "-"; break; } v = (int)(S_LOCKV(*s) * 100.0f + 0.5f); break;
+      case 9: case 10: case 11: { int sl[NLK]; float vl[NLK]; int nl = step_locks(UI.track, LOCK_REF(UI.sel_clip, UI.row, UI.cursor), sl, vl);
+        if (!nl) { str = c->slot == 9 ? "NONE" : "-"; break; }
+        int i = UI_LOCK_I % nl;
+        if (c->slot == 9) { vg_itoa(i + 1, buf); scat(buf, " OF "); scat(buf, vg_itoa(nl, n)); return; }
+        if (c->slot == 11) { const char *nm = slot_name(sl[i]); scpy(buf, nm ? nm : "SOUND"); return; }
+        v = (int)(vl[i] * 100.0f + 0.5f); break; }
     }
     else if (c->kind == K_ROW) switch (c->slot) {
       case 0: v = R_LEN(*r); break;
@@ -435,9 +463,9 @@ static void ctl_text(const ctl *c, char *buf)
       case 2: str = DIR_NAMES[R_DIR(*r) % DIR_COUNT]; break;
       case 3: v = R_SWING(*r); break;
       case 4: { if (is_drum()) { str = DTYPE_NAMES[drum_type(UI.track, UI.row)]; break; } int nt = R_NOTE(*r); scpy(buf, KEY_NAMES[nt % 12]); scat(buf, vg_itoa(nt / 12 - 1, n)); return; }
-      case 5: v = R_GROUP(*r); if (!v) str = "ALL"; break;
-      case 6: str = R_MUTE(*r) ? "MUTED" : "ON"; break;
-      case 7: v = R_LEN(*r); break;
+      case 5: { static const char *const G[4] = { "OFF", "GROUP A", "GROUP B", "GROUP C" }; str = G[R_GROUP(*r) & 3]; break; }
+      case 6: str = R_MUTE(*r) ? "MUTED" : "PLAYS"; break;
+      case 7: vg_itoa(R_LEN(*r), buf); scat(buf, " STEPS"); return;
     }
     else { tool_text(c->slot, buf); return; }
     if (str) scpy(buf, str); else vg_itoa(v, buf);
@@ -453,6 +481,8 @@ static void ctl_text(const ctl *c, char *buf)
     }
   }
   float v = ctl_get(c);
+  if (c->kind == K_TP && c->slot == -2 && choice(v, NMDST) >= D_SLOT0) {   /* a matrix target in the engine: its knob's name */
+    const char *nm = slot_name(choice(v, NMDST) - D_SLOT0); scpy(buf, nm ? nm : "NOT USED"); return; }
   if (c->kind == K_SONG && c->slot == 0) { vg_itoa((int)(v + 0.5f), buf); return; }
   if (c->fmt == F_CH && c->n) {
     int i = choice(v, c->n);
@@ -503,8 +533,11 @@ static void step_edit(int k, int d)
   case 6: ramp = clampi(ramp + d, -8, 7); break;
   case 7: dev = clampi(dev + d * 4, 0, 100); break;
   case 8: cond = (cond + d + C_COUNT * 4) % C_COUNT; break;
-  case 9: { int p = clampi(S_LOCKP(*s) + d, 0, NP); s->c = p ? ((uint32_t)p | (s->c & 0xFFFF0000u)) : 0; break; }
-  case 10: if (S_LOCKP(*s)) { int v = clampi((int)(s->c >> 16) + d * 655, 0, 65535); s->c = (s->c & 0xFF) | (uint32_t)v << 16; } break;
+  case 9: case 11: { int sl[NLK]; float vl[NLK]; int nl = step_locks(UI.track, LOCK_REF(UI.sel_clip, UI.row, UI.cursor), sl, vl);
+    if (nl) UI_LOCK_I = (UI_LOCK_I % nl + d + nl) % nl; else ui_toast("HOLD THE STEP, TURN A KNOB"); return; }
+  case 10: { int sl[NLK]; float vl[NLK]; int nl = step_locks(UI.track, LOCK_REF(UI.sel_clip, UI.row, UI.cursor), sl, vl);
+    if (!nl) { ui_toast("HOLD THE STEP, TURN A KNOB"); return; }
+    int i = UI_LOCK_I % nl; undo_push(UI.track, UI.sel_clip); lock_set(UI.track, UI.sel_clip, UI.row, UI.cursor, sl[i], clampf(vl[i] + (float)d * 0.01f, 0, 1)); UI.dirty = 1; return; }
   }
   if (k < 9) { s->a = s_pack_a(vel, len == 16 ? 0 : len, off, rep, ramp); s->b = s_pack_b(pitch, ch, cond, dev); }
   cur_clip()->used = 1;
@@ -575,6 +608,7 @@ static void ctl_turn(const ctl *c, float d)
           cl->row[r].a = r_pack_a(nb * m, R_RATE(cl->row[r]), R_DIR(cl->row[r]), R_SWING(cl->row[r])); break; } }
         if ((int)cl->length % ob == 0 && (int)cl->length / ob * nb <= NSTEP) cl->length = (uint32_t)((int)cl->length / ob * nb); }
       UI.dirty = 1; }
+    else if (c->slot >= 8) { uint32_t *g = &SONG.gate_sel[c->slot - 8]; *g = (uint32_t)(((int)(*g & (NGATE - 1)) + id + NGATE) % NGATE); UI.dirty = 1; }
     else if (c->slot == 4) { SONG_TUNE = (uint32_t)(((int)SONG_TUNE + id + NTUNE) % NTUNE); UI.dirty = 1; }
     else if (c->slot == 5) { int ct = clampi((int)(int32_t)SONG_CENTS + id, -100, 100); SONG_CENTS = (uint32_t)ct; UI.dirty = 1; }
     else if (c->slot == 2) param_set(2, (float)(((int)SONG.key + id + 12) % 12));
@@ -589,6 +623,8 @@ static void ctl_turn(const ctl *c, float d)
                viz_touch(s == SL_CUT || s == SL_RES ? VT_FILTER : s == SL_A_POS || s == SL_B_POS ? VT_TABLE : s == SL_DRIVE ? VT_DRIVE : VT_OTHER, v, d); if (s >= SL_MAC0 && s < SL_MAC0 + 4) vibe_param_set(P_MAC0 + UI.track * 4 + s - SL_MAC0, v);
                if (tr->engine == E_GRAIN && s == G_SRC) grain_texture(UI.track, choice(v, 4) == 3 ? 0 : choice(v, 4)); break; }
   case K_DP: tr->p[UI.row * DSLOTS + c->slot] = v; break;
+  case K_UI: if (c->slot == 0) UI.mslot = choice(v, 8); else { UI.fold = v > 0.5f; } break;
+  case K_LFOF: { uint32_t *sp = &tr->spare[1]; int sh = 8 * c->slot; *sp = (*sp & ~(255u << sh)) | (uint32_t)(v * 255.0f + 0.5f) << sh; break; }
   case K_MAS: param_set(P_DLY_TIME + c->slot, c->slot == M_DLY_TIME ? v * 3.0f : v); break;
   case K_TRK: { int t = c->slot < 0 ? UI.track : c->slot / 4, k = c->slot < 0 ? c->slot + 4 : c->slot % 4;
     if (k == 0) param_set(P_MIX0 + t * 4, v); else if (k == 1) param_set(P_MIX0 + t * 4 + 1, v * 2 - 1);
@@ -636,6 +672,63 @@ static void demo_tick(void)
 }
 
 /* ================================================================================================================ */
+/* the start screen: CONTINUE, NEW SONG, a demo, HOW TO PLAY. Nothing plays until one is picked                      */
+/* ================================================================================================================ */
+#define NSTART (3 + NDEMO)
+static void labels(void); static void page_set(int p); static void play_note(int note, int vel, int on);
+static int start_ok(int i) { return i != 0 || UI.start_has; }
+static void start_open(void) { UI.start = 1; UI.help = 0; UI.clips = 0; UI.mind = 0; UI.lab = 0; MIND_LIVE = -1; if (!start_ok(UI.start_sel)) UI.start_sel = 1; labels(); }
+static void start_pick(int i)
+{
+  if (!start_ok(i)) return;
+  if (i == NSTART - 1) { UI.start = 2; return; }
+  UI.start = 0; UI.start_has = 1;
+  if (i == 1) {                                               /* NEW SONG: stopped, every clip empty */
+    if (REQ.play & 1) REQ.play++;
+    demo_stop(); song_new(); params_from_song(); page_set(PG_SEQ); ui_toast("NEW SONG");
+    REQ.scene_req = ((REQ.scene_req >> 8) + 1) << 8 | 1u; return; }
+  if (i >= 2) {                                               /* a demo: it plays by itself until anything is touched */
+    demo_song = i - 2; demo_build(demo_song); params_from_song(); page_set(PG_SOUND);
+    UI.demo = 1; REQ.demo = 1; demo_next_trick = UI.frame + 400; demo_trick_off = 0;
+    REQ.scene_req = ((REQ.scene_req >> 8) + 1) << 8 | 1u; if (!(REQ.play & 1)) REQ.play++;
+    char t[32] = "DEMO: "; scat(t, DEMO_NAMES[demo_song]); ui_toast(t); return; }
+  labels(); ui_toast("YOUR SONG");                            /* CONTINUE: the song as it was, PLAY plays it */
+}
+static void start_event(const vibe_event *e)
+{
+  if (e->type == VIBE_EV_KEY || e->type == VIBE_EV_NOTE) {        /* the keys still play the sound behind */
+    play_note(e->type == VIBE_EV_KEY ? 48 + UI.octave * 12 + e->id : e->id, clampi((int)(e->value * 127), 1, 127), e->down); return; }
+  if (UI.start == 2) {                                         /* HOW TO PLAY: anything goes back */
+    if ((e->type == VIBE_EV_BUTTON && e->down && e->id != VB_SHIFT) || (e->type == VIBE_EV_TOUCH && e->id == VIBE_TOUCH_DOWN)) UI.start = 1;
+    return; }
+  if (e->type == VIBE_EV_ENCODER && (e->id == VE_DATA || e->id == VE_B)) {
+    int d = e->value > 0 ? 1 : -1, i = UI.start_sel;
+    do i = (i + d + NSTART) % NSTART; while (!start_ok(i));
+    UI.start_sel = i; return; }
+  if (e->type == VIBE_EV_TOUCH && e->id == VIBE_TOUCH_DOWN) {
+    int x = VIBE_TOUCH_X(e), y = VIBE_TOUCH_Y(e);
+    if (x >= 200 && y >= 62) { int i = (y - 62) / 22; if (i >= 0 && i < NSTART && start_ok(i)) { UI.start_sel = i; start_pick(i); } }
+    return; }
+  if (e->type != VIBE_EV_BUTTON) return;
+  if (e->id == VB_SHIFT) { UI.shift = e->down; return; }
+  if (!e->down) return;
+  switch (e->id) {
+  case VB_ENTER: case VB_DATA_PUSH: case VB_PLAY: start_pick(UI.start_sel); break;
+  case VB_F1: start_pick(0); break;
+  case VB_F2: start_pick(1); break;
+  case VB_F3: start_pick(UI.start_sel >= 2 && UI.start_sel < NSTART - 1 ? UI.start_sel : 2); break;
+  case VB_F4: start_pick(NSTART - 1); break;
+  case VB_OCT_DOWN: UI.octave = clampi(UI.octave - 1, -3, 3); break;
+  case VB_OCT_UP: UI.octave = clampi(UI.octave + 1, -3, 3); break;
+  case VB_STOP: if (REQ.play & 1) REQ.play++; break;
+  case VB_RETURN: case VB_HOME: if (UI.start_has) start_pick(0); break;   /* back to the song, if there is one */
+  default:
+    if (e->id >= VB_K1 && e->id <= VB_K6 && UI.start_has) { UI.start = 0; page_set(e->id - VB_K1); }
+    else ui_toast("PICK ONE: DATA, THEN ENTER");
+  }
+}
+
+/* ================================================================================================================ */
 /* events                                                                                                            */
 /* ================================================================================================================ */
 static int canvas_touch(int id, int x, int y);
@@ -645,7 +738,10 @@ static void labels(void)
   int pg = UI.page, n = nbanks(pg);
   for (int i = 0; i < 6; i++) {
     const char *s = "";
-    if (UI.lab) { static const char *const LB_[6] = { "LAYER", "SPECTRUM", "SHAPE", "ON OSC A", "ON OSC B", "RESET" }; s = LB_[i]; }
+    if (UI.start) { static const char *const ST_[6] = { "CONTINUE", "NEW SONG", "DEMO", "HOW TO", "", "" }; s = i == 0 && !UI.start_has ? "" : ST_[i]; }
+    else if (UI.lab) { static const char *const LB_[6] = { "LAYER", "SPECTRUM", "SHAPE", "ON OSC A", "ON OSC B", "RESET" }; s = LB_[i]; }
+    else if (UI.mind) { static const char *const MB_[6] = { "ON / OFF", "FOLLOW", "ALL TRACKS", "DICE", "STYLE", "BACK" }; s = MB_[i]; }
+    else if (UI.clips) { static const char *const CB_[6] = { "CLIP 1", "CLIP 2", "CLIP 3", "CLIP 4", "CLIP 5", "CLIP 6" }; s = CB_[i]; }
     else if (i < n) { int keep = UI.bank[pg]; UI.bank[pg] = keep == 6 + i ? keep : i; const bank *b = cur_bank(0); s = b->name; UI.bank[pg] = keep; }
     vibe_label(VB_F1 + i, s);
   }
@@ -848,9 +944,24 @@ static void seq_shift_f(int k)
   UI.dirty = 1;
 }
 
+/* SEQ: how many pages of 16 the row has (LEFT / RIGHT go round them) */
+static int seq_pages(void) { int n = (R_LEN(cur_clip()->row[UI.row]) + 15) / 16; return n < 1 ? 1 : n > 8 ? 8 : n; }
+/* ENV / MOD: SHIFT + F puts that bank's four knobs back to the engine's defaults */
+static void bank_reset(int k)
+{
+  if (is_drum()) { ui_toast("DRUMS: A KIT ON SOUND > DATA"); return; }
+  track_t *tr = &SONG.trk[UI.track];
+  int keep = UI.bank[UI.page]; UI.bank[UI.page] = k; const bank *b = cur_bank(0); UI.bank[UI.page] = keep;
+  static float dp[NP]; engine_defaults(UI.track, (int)tr->engine, dp);
+  for (int i = 0; i < 4; i++) { const ctl *c = &b->c[i];
+    if (c->kind == K_TP) { int sl = tp_slot(c); tr->p[sl] = dp[sl]; if (sl >= SL_MAC0 && sl < SL_MAC0 + 4) vibe_param_set(P_MAC0 + UI.track * 4 + sl - SL_MAC0, dp[sl]); }
+    else if (c->kind == K_LFOF) tr->spare[1] &= ~(255u << (8 * c->slot)); }
+  char t[32]; scpy(t, b->name); scat(t, " RESET"); ui_toast(t); UI.dirty = 1;
+}
 void ui_event(const vibe_event *e)
 {
   UI.last_touch = UI.frame;
+  if (UI.start && e->type != VIBE_EV_PARAM) { start_event(e); return; }
   int id, r = vf_event(e, &id);
   if (r != VF_NO) { if (r == VF_CHANGED) UI.dirty = 1; return; }
   if (e->type == VIBE_EV_TRANSPORT) return;
@@ -902,16 +1013,23 @@ void ui_event(const vibe_event *e)
   if (b == VB_SHIFT) { UI.shift = e->down; return; }
   if (!e->down) return;
   demo_stop();
-  if (b == VB_HOME && UI.shift) { next_demo(); return; }   /* (the host usually takes SHIFT + HOME for its library: MIX SHIFT + F6) */
+  if (b == VB_HOME && UI.shift) { start_open(); return; }   /* (the host usually takes SHIFT + HOME for its library: MIX SHIFT + F6) */
   if (b == VB_HOME) { UI.help = !UI.help; return; }
   if (UI.help && (b == VB_RETURN)) { UI.help = 0; return; }
-  if (b >= VB_K1 && b <= VB_K6) { UI.clips = 0; UI.mind = 0; UI.lab = 0; MIND_LIVE = -1; page_set(b - VB_K1); return; }
+  if (b >= VB_K1 && b <= VB_K6) {                        /* a page; its key again: back to its first bank */
+    int pg = b - VB_K1, again = pg == UI.page && !UI.clips && !UI.mind && !UI.lab;
+    UI.clips = 0; UI.mind = 0; UI.lab = 0; MIND_LIVE = -1; page_set(pg);
+    if (again) { if (UI.bank[pg]) { UI.bank[pg] = 0; UI.tool_live = 0; labels(); } char t[32]; scpy(t, PAGE_NAMES[pg]); scat(t, ": "); scat(t, cur_bank(0)->name); ui_toast(t); }
+    return; }
   if (b >= VB_F1 && b <= VB_F6) {
     int k = b - VB_F1;
-    if (UI.clips) { UI.sel_clip = k; return; }
+    if (UI.clips) { UI.sel_clip = k; { char t[12] = "CLIP "; t[5] = (char)('1' + k); t[6] = 0; ui_toast(t); } return; }
     if (UI.mind) {
       if (k == 0) { mind_set(!MIND_ON, MIND_LEN, MIND_N); ui_toast(MIND_ON ? "MIND ON" : "MIND OFF"); }
       else if (k == 1) { int t = UI.track; SONG.trk[t].spare[0] = (SONG.trk[t].spare[0] & ~3u) | (uint32_t)((TRK_FOLLOW(t) + 1) % MF_COUNT); ui_toast(MF_NAMES[TRK_FOLLOW(t)]); }
+      else if (k == 3) { mind_dice(UI.frame * 7919u + (uint32_t)VZ.bar); if (!MIND_ON) mind_set(1, MIND_LEN, MIND_N); UI.mind_sel = 0; ui_toast("NEW CHORDS"); }
+      else if (k == 4) { int st = (MIND_STYLE + 1) % NMSTYLE; mind_style(st); UI.mind_sel = 0; ui_toast(MSTYLE_NAMES[st]); }
+      else if (k == 5) { UI.mind = 0; MIND_LIVE = -1; return; }
       else if (k == 2) { for (int t = 0; t < NT; t++) if (SONG.trk[t].engine != E_DRUM && SONG.trk[t].engine != E_OBJ) SONG.trk[t].spare[0] = (SONG.trk[t].spare[0] & ~3u) | (uint32_t)(TRK_FOLLOW(t) ? MF_OFF : MF_MOVE); ui_toast("ALL TRACKS"); }
       UI.dirty = 1; return;
     }
@@ -927,7 +1045,8 @@ void ui_event(const vibe_event *e)
       labels(); return;
     }
     if (UI.page == PG_SEQ && UI.shift) { seq_shift_f(k); return; }
-    if (UI.page == PG_MIX && UI.shift && k == 5) { next_demo(); return; }
+    if ((UI.page == PG_ENV || UI.page == PG_MOD) && UI.shift && k < nbanks(UI.page)) { bank_reset(k); return; }
+    if (UI.page == PG_MIX && UI.shift && k == 5) { start_open(); return; }
     if (UI.page == PG_MIX && UI.shift && k == 4) {               /* record the master to a WAV file */
       if (io_recording()) { io_record(0); ui_toast("SAVED: MANTRIS TAKE.WAV"); }
       else ui_toast(io_record(1) ? "RECORDING" : "NO CARD TO RECORD TO");
@@ -942,10 +1061,11 @@ void ui_event(const vibe_event *e)
       if (!(REQ.play & 1)) REQ.play++;
       ui_toast(inp ? "RECORDING THE INPUT, 4 BARS" : "RESAMPLING 4 BARS"); return;
     }
+    if (k >= nbanks(UI.page)) { char t[32]; scpy(t, PAGE_NAMES[UI.page]); scat(t, ": F1-F"); { char n[4]; scat(t, vg_itoa(nbanks(UI.page), n)); } ui_toast(t); return; }
     if (k < nbanks(UI.page)) {                              /* the same F again: its second page, if it has one */
       int cur = UI.bank[UI.page];
       UI.bank[UI.page] = (cur == k && alt_bank(k)) ? 6 + k : k;
-      UI.tool_live = 0; labels(); }
+      UI.tool_live = 0; labels(); ui_toast(cur_bank(0)->name); }
     return;
   }
   switch (b) {
@@ -957,6 +1077,7 @@ void ui_event(const vibe_event *e)
   case VB_STOP:
     if (UI.shift) { REQ.drop_req++; ui_toast("DROP"); break; }
     if (REQ.play & 1) REQ.play++;
+    else { REQ.scene_req = ((REQ.scene_req >> 8) + 1) << 8 | 1u; ui_toast("BACK TO SCENE 1"); }
     UI.rec = 0;
     break;
   case VB_REC:
@@ -972,9 +1093,9 @@ void ui_event(const vibe_event *e)
   case VB_OCT_DOWN: if (UI.shift) { UI.fold = !UI.fold; ui_toast(UI.fold ? "FOLD TO SCALE" : "ALL NOTES"); break; } UI.octave = clampi(UI.octave - 1, -3, 3); break;
   case VB_OCT_UP: UI.octave = clampi(UI.octave + 1, -3, 3); break;
   case VB_LEFT: if (UI.page == PG_SEQ && UI.layout == 1) { UI.half = clampi(UI.half - 1, 0, 15); UI.step_page = UI.half / 2; break; }
-    if (UI.page == PG_SEQ) { UI.step_page = clampi(UI.step_page - 1, 0, 7); UI.cursor = UI.step_page * 16 + (UI.cursor & 15); } else page_set(UI.page - 1); break;
+    if (UI.page == PG_SEQ) { int np = seq_pages(); if (np == 1) ui_toast("ONE PAGE: LONGER ROW ON F4"); UI.step_page = (UI.step_page - 1 + np) % np; UI.cursor = UI.step_page * 16 + (UI.cursor & 15); } else page_set(UI.page - 1); break;
   case VB_RIGHT: if (UI.page == PG_SEQ && UI.layout == 1) { UI.half = clampi(UI.half + 1, 0, 15); UI.step_page = UI.half / 2; break; }
-    if (UI.page == PG_SEQ) { UI.step_page = clampi(UI.step_page + 1, 0, 7); UI.cursor = UI.step_page * 16 + (UI.cursor & 15); } else page_set(UI.page + 1); break;
+    if (UI.page == PG_SEQ) { int np = seq_pages(); if (np == 1) ui_toast("ONE PAGE: LONGER ROW ON F4"); UI.step_page = (UI.step_page + 1) % np; UI.cursor = UI.step_page * 16 + (UI.cursor & 15); } else page_set(UI.page + 1); break;
   case VB_MENU:
     if (UI.shift) { static const char *const LN[3] = { "PADS: STEPS", "PADS: ROWS", "PADS: SLICES" }; UI.layout = (UI.layout + 1) % 3; UI.half = UI.step_page * 2; ui_toast(LN[UI.layout]); break; }
     if (UI.mind) { UI.mind = 0; MIND_LIVE = -1; break; }        /* MENU: CLIPS, again: MIND, again: back */
@@ -985,10 +1106,8 @@ void ui_event(const vibe_event *e)
     if (UI.mind) { UI.mind = 0; MIND_LIVE = -1; break; }
     if (UI.clips) { UI.clips = 0; break; }
     if (UI.held_step) { undo_push(UI.track, UI.sel_clip); lock_clear(UI.track, UI.sel_clip, UI.row, UI.held_step - 1); UI.held_edit = 1; ui_toast("LOCKS CLEARED"); break; }
-    if (UI.page == PG_SEQ) {
-      if (UI.shift) { auto_clear(UI.track, UI.sel_clip); ui_toast("AUTOMATION CLEARED"); break; }
-      ui_toast(undo_pop() ? "UNDO" : "NOTHING TO UNDO"); UI.tool_live = 0;
-    }
+    if (UI.shift) { auto_clear(UI.track, UI.sel_clip); ui_toast("AUTOMATION CLEARED"); break; }
+    ui_toast(undo_pop() ? "UNDO" : "NOTHING TO UNDO"); UI.tool_live = 0;
     break;
   case VB_ENTER: case VB_DATA_PUSH:
     if (UI.lab) { track_t *tr = &SONG.trk[UI.track]; tr->p[SL_A_TAB] = choice_v(T_LAB + UI.lab_u, NTAB); UI.dirty = 1; ui_toast("ON OSC A"); break; }
@@ -1007,7 +1126,7 @@ void ui_event(const vibe_event *e)
       if (UI.shift) { row_clear(UI.track, UI.sel_clip, UI.row); ui_toast("ROW CLEARED"); break; }
       step_toggle(UI.cursor, 0.8f); break;
     }
-    if (UI.page == PG_SOUND || UI.page == PG_MIX) {             /* save into the slot; SHIFT: load it */
+    {                                                          /* save into the slot; SHIFT: load it */
       if (UI.shift) { if (song_load(UI.slot)) { params_from_song(); ui_toast("LOADED"); } else ui_toast("EMPTY SLOT"); }
       else { song_save(UI.slot); ui_toast("SAVED"); }
     }
@@ -1031,28 +1150,32 @@ static const char *const HELP[PG_COUNT + 2][26] = {
     "ENC 1-4", "the four values shown below", "ENC A / ENC B", "track / drum sound", "SHIFT + F1 / F2", "engine back / forward",
     "SHIFT + F6", "resample 4 bars of the mix into grains", "F1 / F2 AGAIN", "WAVE: second warp of osc A / B",
     "SHIFT + F3", "WAVE: LAB, build a table from two", "ENTER", "save the song (SHIFT: load it back)",
-    "SHIFT + REC / STOP", "build / drop", "MENU", "clips and scenes" },
-  { "ENC 1-4", "the envelope's four values", "F1 / F2 / F3", "amp env, env 2, response", "DATA / ENC A", "track", "KEYS / PADS", "play",
-    "SHIFT + REC / STOP", "build / drop", "MENU", "clips and scenes" },
-  { "F1 / F2", "LFO 1 / LFO 2", "F3", "mod matrix: source, target, amount", "F4", "four macros", "DATA / ENC B", "matrix slot 1-8",
-    "ENC A", "track", "STAGE > DRAW", "draw the LFO shapes", "MENU", "clips and scenes" },
+    "SHIFT + REC / STOP", "build / drop", "MENU", "clips and scenes", "RETURN", "undo (SHIFT: clear automation)" },
+  { "ENC 1-4", "the envelope's four values", "F1 / F2 / F3", "amp env, env 2, response", "SHIFT + F1-F3", "that bank back to the engine's own",
+    "DATA / ENC A", "track", "KEYS / PADS", "play", "ENTER", "save the song (SHIFT: load it back)",
+    "RETURN", "undo (SHIFT: clear automation)", "SHIFT + REC / STOP", "build / drop", "MENU", "clips and scenes" },
+  { "F1 / F2", "LFO 1 / LFO 2 (FADE IN: slow in after a rest)", "F3", "matrix: source, target, amount, slot", "F4", "four macros",
+    "DATA / ENC B", "matrix slot 1-8", "SHIFT + F1-F4", "that bank back to the engine's own", "ENC A", "track",
+    "STAGE > DRAW", "draw the LFO shapes", "ENTER", "save the song (SHIFT: load it back)", "RETURN", "undo (SHIFT: clear automation)",
+    "MENU", "clips and scenes" },
   { "F1 / F2", "levels of tracks 1-4 / 5-8", "F3", "the track's level, pan, delay, space", "F4", "tuning, cents, key, scale",
-    "F5 / F6", "master / tempo, swing, meter, key", "PADS 1-8 / 9-16", "mute / solo tracks", "DATA", "track",
-    "ENTER", "save the song (SHIFT: load it back)", "SHIFT + F6", "next demo project", "MENU", "clips and scenes" },
+    "F5 / F6", "master / tempo, swing, meter, keys", "PADS 1-8 / 9-16", "mute / solo tracks", "DATA", "track",
+    "ENTER", "save the song (SHIFT: load it back)", "SHIFT + F6", "the start screen: demos, new song", "F6 AGAIN", "MIDI, CV, pedal, outputs",
+    "MENU", "clips and scenes", "RETURN", "undo (SHIFT: clear automation)" },
   { "F1 / F2 / F3", "the track's three inserts", "DATA", "the insert's effect", "F4", "tricks: gate, freeze, twist, drive",
-    "F5 / F6", "delay and reverb / master", "PADS", "hold a trick (SHIFT: latch it)", "REC + PADS", "record the trick into the clip",
-    "SHIFT + REC / STOP", "build / drop", "ENC A", "track" },
+    "F5 / F6", "delay and reverb / the four gate curves", "PADS", "hold a trick (SHIFT: latch it)", "REC + PADS", "record the trick into the clip",
+    "SHIFT + REC / STOP", "build / drop", "ENC A", "track", "ENTER", "save the song (SHIFT: load it back)" },
   { "PADS", "tap: step on or off; hold + ENC: edit it", "HOLD + K1-K4", "turn a knob there: a lock (4 per step)", "HOLD + RETURN", "clear the step's locks",
     "F1-F5", "step, timing, logic, row, row 2", "F6 TOOLS", "DATA picks a tool, ENTER tries it, again keeps",
     "RETURN", "undo (SHIFT: clear automation)", "SHIFT + F1-F6", "copy, paste, double, dup row, solo row, clear",
-    "REC", "record keys and knobs", "SHIFT + PLAY", "fill", "ENC B / LEFT RIGHT", "row / page of 16 steps",
+    "REC", "record keys and knobs", "SHIFT + PLAY", "fill", "ENC B / LEFT RIGHT", "row / page of 16 steps (goes round)", "STOP AGAIN", "back to scene 1",
     "SHIFT + OCT-", "fold the keys to the scale", "SHIFT + MENU", "pads: steps, rows or slices" },
   { "PADS 1-8", "launch scenes 1-8", "PADS 9-16", "mute tracks 1-8", "F1-F6 / DATA", "pick a clip", "ENTER", "launch the clip on this track",
     "SHIFT + ENTER", "launch the scene", "ENC 1-3", "the clip's scene: then, after, empty tracks", "ENC A", "track",
     "MENU", "MIND: the song's chords", "RETURN", "back to the page" },
   { "F1", "MIND on or off", "ENC 1-4", "chord, its degree, colour, how long each", "ENC B", "how many chords (1-8)",
     "DATA", "a style: drone, lament, lift, hope ...", "ENTER", "dice new chords that make sense", "PADS 1-8", "hold: that chord now",
-    "PADS 9-16", "track 1-8 follows: off, move, chord, bass", "F2 / F3", "this track's follow / all tracks", "ENC A", "track",
+    "PADS 9-16", "track 1-8 follows: off, move, chord, bass", "F2 / F3", "this track's follow / all tracks", "F4 / F5", "dice / next style",
     "MENU / RETURN", "back to the page" },
 };
 static int help_n(int pg) { int n = 0; while (n < 13 && HELP[pg][n * 2]) n++; return n; }
@@ -1828,10 +1951,70 @@ static void draw_lab(void)
   vg_text("HARMONICS", 474, 176, VG_SMALL, C_DIM, 2);
 }
 
+/* the start screen */
+#include "logo_lines.h"
+static void logo_draw(float x0, float y0, float k)       /* the logo card, neon: a wide dim pass for the glow, then the line */
+{
+  vg_round((int)x0, (int)y0, (int)(340 * k), (int)(422 * k), (int)(14 * k), 0x140C2A);
+  for (int pass = 0; pass < 2; pass++)
+    for (int i = 0; i < (int)(sizeof LOGO_LN / sizeof LOGO_LN[0]); i++) {
+      const logo_line *L = &LOGO_LN[i]; const float *p = LOGO_PT + 2 * L->at;
+      float w = pass ? L->w * k : L->w * k * 3.2f + 1.0f; uint32_t c = pass ? L->col : vg_mix(0x140C2A, L->col, 0.28f);
+      if (!pass && w > 7) w = 7;
+      int n = L->n + (L->closed ? 1 : 0);
+      for (int j = 1; j < n; j++) { const float *a = p + 2 * (j - 1), *b = p + 2 * (j % L->n);
+        line_fast(x0 + a[0] * k, y0 + a[1] * k, x0 + b[0] * k, y0 + b[1] * k, w, c); }
+    }
+  { int n = (int)(sizeof LOGO_MOON / sizeof LOGO_MOON[0]) / 2, no = LOGO_MOON_OUTER, ni = n - no;   /* the moon: a strip between its two edges */
+    #define MP(i) x0 + LOGO_MOON[2 * (i)] * k, y0 + LOGO_MOON[2 * (i) + 1] * k
+    for (int j = 0; j + 1 < no; j++) {
+      int a = n - 1 - (j * (ni - 1)) / (no - 1), b = n - 1 - ((j + 1) * (ni - 1)) / (no - 1);
+      vg_tri(MP(j), MP(j + 1), MP(a), 0xC4FA60); if (a != b) vg_tri(MP(j + 1), MP(b), MP(a), 0xC4FA60); }
+    for (int j = 0; j < n; j++) line_fast(MP(j), MP((j + 1) % n), 1.6f, 0xC4FA60);
+    for (int j = 0; j + 1 < no; j++) line_fast(MP(j), MP(n - 1 - (j * (ni - 1)) / (no - 1)), 1.6f, 0xC4FA60);   /* (fills the seams) */
+    #undef MP
+  }
+  for (int j = 0; j < (int)(sizeof LOGO_DOTC / sizeof LOGO_DOTC[0]); j++)
+    vg_circle(x0 + LOGO_DOT[3 * j] * k, y0 + LOGO_DOT[3 * j + 1] * k, LOGO_DOT[3 * j + 2] * k + 0.5f, LOGO_DOTC[j]);
+  vg_text("XI", (int)(x0 + 170 * k), (int)(y0 + 24 * k), VG_SMALL, 0xFF2E8C, 1);
+  vg_text("MANTRIS", (int)(x0 + 170 * k), (int)(y0 + 322 * k), VG_BIG, 0xC4FA60, 1);
+  vg_text("GROOVEBOX FOR VIBE", (int)(x0 + 170 * k), (int)(y0 + 372 * k), VG_SMALL, 0x50F0E6, 1);
+}
+static void draw_start(void)
+{
+  vg_clear(C_BG);
+  for (int i = 0; i < 40; i++) { uint32_t h = (uint32_t)i * 2654435761u; int x = (int)(h % 480), y = (int)(h / 480 % 320);   /* a few stars */
+    float tw = 0.4f + 0.6f * vd_sin((float)(UI.frame + i * 13) * 0.02f); vg_rect(x, y, 2, 2, vg_mix(C_BG, 0xB0A0E0, 0.25f + 0.35f * tw)); }
+  if (UI.start != 2) logo_draw(4, 22, 0.58f);
+  if (UI.start == 2) {
+    static const char *const HOW[][2] = {
+      { "K1-K6", "pages: SOUND ENV MOD MIX FX SEQ" }, { "F1-F6", "banks of four knobs on the page" },
+      { "KNOBS 1-4", "the four values at the bottom" }, { "DATA", "the main thing on the page" },
+      { "KEYS, PADS", "play the track, write steps on SEQ" }, { "ENC A / B", "track / row or sound" },
+      { "PLAY STOP REC", "SHIFT: fill, drop, build" }, { "MENU", "clips and scenes, again: MIND" },
+      { "HOME", "what every control does here" }, { "RETURN", "undo, SHIFT: clear automation" },
+      { "ENTER", "save the song, SHIFT: load it" }, { "MIX: SHIFT + F6", "back to this screen" } };
+    vg_text("HOW TO PLAY", 240, 10, VG_MED, C_LIME, 1);
+    for (int i = 0; i < 12; i++) { vg_text(HOW[i][0], 30, 40 + i * 22, VG_SMALL, C_AMBER, 0); vg_text(HOW[i][1], 170, 40 + i * 22, VG_SMALL, C_INK, 0); }
+    vg_text("ANY BUTTON: BACK", 240, 304, VG_SMALL, C_DIM, 1);
+    return;
+  }
+  for (int i = 0; i < NSTART; i++) {
+    int y = 62 + i * 22, sel = i == UI.start_sel, ok = start_ok(i);
+    char b[32];
+    if (i == 0) scpy(b, "CONTINUE"); else if (i == 1) scpy(b, "NEW SONG"); else if (i == NSTART - 1) scpy(b, "HOW TO PLAY");
+    else { scpy(b, "DEMO  "); scat(b, DEMO_NAMES[i - 2]); }
+    if (sel) vg_round(206, y - 2, 266, 21, 6, i >= 2 && i < NSTART - 1 ? 0x3A1030 : 0x1E3A10);
+    vg_text(b, 218, y + 2, VG_MED, !ok ? 0x3A3644 : sel ? C_INK : (i >= 2 && i < NSTART - 1 ? 0xC090B0 : C_DIM), 0);
+  }
+  vg_text("DATA: PICK   ENTER: GO", 339, 30, VG_SMALL, C_DIM, 1);
+  if (UI.frame < UI.toast_until) vg_text(UI.toast, 104, 296, VG_SMALL, C_LIME, 1);
+}
 void vibe_on_draw(uint16_t *fb)
 {
   UI.frame++;
   line_area(VIBE_SCREEN_W, VIBE_SCREEN_H);
+  if (UI.frame % 4 == 0) labels();
   if (WAVE_DIRTY && UI.frame % 3 == 0) wave_rebuild();
   lab_step();
   io_draw();
@@ -1845,6 +2028,7 @@ void vibe_on_draw(uint16_t *fb)
       if (code) { if (rec_trick(UI.track, code)) UI.dirty = 1; } else if (last) rec_trick(UI.track, 0); }
     last = code; }
   vg_begin(fb);
+  if (UI.start) { draw_start(); for (int p = 0; p < 16; p++) vibe_led_pad(p, 0x000000, 0); return; }
   if (UI.help) {
     draw_help();
     return;

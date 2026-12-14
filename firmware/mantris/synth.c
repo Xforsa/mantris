@@ -68,7 +68,7 @@ typedef struct {
 typedef struct {
   voice v[NV];
   uint32_t clock;
-  float lfo_ph[2], lfo_val[2], lfo_sh[2], lfo_sm[2], lfo_tgt[2];
+  float lfo_ph[2], lfo_val[2], lfo_sh[2], lfo_sm[2], lfo_tgt[2], lfo_g[2];
   int stack[8], nstack;
   float ens_buf[2][4096]; int ens_w; float ens_ph;
   float follow;
@@ -602,7 +602,8 @@ void synth_render(int t, float *L, float *R, int n, double tick0, double tps)
   float macro[4] = { p[SL_MAC0], p[SL_MAC0 + 1], p[SL_MAC0 + 2], p[SL_MAC0 + 3] };
   for (int i0 = 0; i0 < n; i0 += CR) {
     int m = n - i0 < CR ? n - i0 : CR;
-    /* LFOs */
+    /* LFOs (FADE: after a rest the LFO comes in slowly with the first note; track spare[1], a byte each) */
+    int anyon = 0; for (int vi = 0; vi < NV; vi++) if (s->v[vi].on) { anyon = 1; break; }
     for (int k = 0; k < 2; k++) {
       int shape = choice(p[SL_L1SHAPE + k * 3], NLFO), sy = choice(p[SL_L1SYNC + k * 3], NLSYNC);
       float rate = p[SL_L1RATE + k * 3];
@@ -611,6 +612,11 @@ void synth_render(int t, float *L, float *R, int n, double tick0, double tps)
       else { double q = (double)SYNC_Q[sy] * PPQ; double tk = tick0 + (double)i0 * tps; ph = (float)(tk / q - (double)(long)(tk / q)); }
       s->lfo_ph[k] = ph;
       s->lfo_val[k] = lfo_shape(s, k, shape, ph, ph < old, tr->lfo_draw[k]);
+      { float fd = (float)(tr->spare[1] >> (8 * k) & 255) / 255.0f;
+        if (fd <= 0) s->lfo_g[k] = 1;
+        else if (!anyon) s->lfo_g[k] = 0;
+        else { s->lfo_g[k] += (float)m * ISR / (0.05f + fd * fd * 8.0f); if (s->lfo_g[k] > 1) s->lfo_g[k] = 1; }
+        s->lfo_val[k] *= s->lfo_g[k]; }
       LFOV[t][k] = s->lfo_val[k];
     }
     int vis = 1;
@@ -653,8 +659,14 @@ void synth_render(int t, float *L, float *R, int n, double tick0, double tps)
       for (int g = 0; g < NGR && k < GVN; g++) if (v->g[g].on) { GVIS[t][k] = (v->g[g].pos + v->g[g].age * v->g[g].rate * (v->g[g].rev ? -1.0f : 1.0f)) / (float)len; GVAMP[t][k] = hannf(v->g[g].age / v->g[g].len); k++; } }
     for (; k < GVN; k++) GVIS[t][k] = -1;
   }
-  float pk = 0;
-  for (int i = 0; i < n; i++) { float a = vd_absf(L[i]) + vd_absf(R[i]); if (a > pk) pk = a; }
+  float pk = 0; int bad = 0;
+  for (int i = 0; i < n; i++) { float a = vd_absf(L[i]) + vd_absf(R[i]); if (!(a < 1.0e4f)) bad = 1; else if (a > pk) pk = a; }
+  if (bad) {                     /* a voice ran away (a filter pushed past what it can hold): silence the block, start clean */
+    for (int i = 0; i < n; i++) L[i] = R[i] = 0;
+    for (int i = 0; i < NV; i++) { s->v[i] = (voice){ 0 }; }
+    for (int k = 0; k < 2; k++) for (int i = 0; i < 4096; i++) s->ens_buf[k][i] = 0;
+    s->nstack = 0; pk = 0; s->follow = 0;
+  }
   s->follow = pk * 0.5f > s->follow ? pk * 0.5f : s->follow * 0.97f;
 }
 

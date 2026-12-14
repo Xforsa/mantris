@@ -17,11 +17,11 @@
   <nav><a href="https://play.thefirmwarehub.com/?fw=mantris">Play</a><a href="manual/en.html">Manual</a><a href="#cheat">Cheat sheet</a><a href="https://github.com/Xforsa/mantris/releases/latest">Download</a><a href="https://github.com/Xforsa/mantris">GitHub</a><a href="ru.html">По-русски</a></nav>
 </header>
 <div class="hero">
-  <img class="logo-big" src="media/logo.png" alt="MANTRIS: a gray tabby cat with a mantis" width="960" height="540">
+  <img class="logo-big" src="media/logo.png" alt="MANTRIS: a neon tarot card, a cat and a mantis under the moon" width="960" height="540">
   <p class="lead">Rain on a tin roof that keeps time. Planets that ring as they cross the beam. A cello bowed by
   physics, crickets that chirp on the beat, a bass riding a strange attractor. MANTRIS is a groovebox for the VIBE FM
-  with twenty-six engines, thirty effects, a chord brain that moves the whole song, and a cat that judges your builds. It starts playing
-  the moment it loads. Touch anything and it is yours.</p>
+  with twenty-six engines, thirty effects, a chord brain that moves the whole song, and a cat that judges your builds. It opens on a
+  start screen: your song, a new one, or one of eight demos that plays by itself until you touch anything.</p>
   <p class="btns">
     <a class="btn play" href="https://play.thefirmwarehub.com/?fw=mantris">&#9654; Play it in the browser</a>
     <a class="btn" href="https://github.com/Xforsa/mantris/releases/latest/download/mantris.wasm">mantris.wasm <small>@VERSION@</small></a>
@@ -133,10 +133,17 @@ the kick, puffs up in a build and falls asleep when you stop.</p>
 MOD MIX FX SEQ; <kbd>F1</kbd>-<kbd>F6</kbd> switch the page's banks; <kbd>ENC 1</kbd>-<kbd>ENC 4</kbd> turn the four
 values at the bottom.</p>
 <div class="cheat">
+<section><h3>Start screen</h3><table>
+<tr><td>DATA / ENTER</td><td>pick / go (PLAY and a tap go too)</td></tr>
+<tr><td>F1 / F2</td><td>CONTINUE your song / NEW SONG</td></tr>
+<tr><td>F3 / F4</td><td>the demo picked / HOW TO PLAY</td></tr>
+<tr><td>Keys</td><td>play the sound behind</td></tr>
+</table></section>
+
 <section><h3>Everywhere</h3><table>
 <tr><td>Keys</td><td>play the selected track</td></tr>
 <tr><td>ENC A / ENC B</td><td>track / row (drums: the drum sound)</td></tr>
-<tr><td>PLAY / STOP</td><td>play; while playing, from scene 1 / stop</td></tr>
+<tr><td>PLAY / STOP</td><td>play; while playing, from scene 1 / stop; stopped, back to scene 1</td></tr>
 <tr><td>SHIFT + PLAY</td><td>fill</td></tr>
 <tr><td>REC</td><td>record keys and knobs into the playing clip</td></tr>
 <tr><td>SHIFT + REC</td><td>BUILD (again: longer)</td></tr>
@@ -145,6 +152,9 @@ values at the bottom.</p>
 <tr><td>SHIFT + MENU</td><td>pads: STEPS, ROWS or SLICES</td></tr>
 <tr><td>OCT- / OCT+</td><td>keyboard octave (SHIFT + OCT-: fold to scale)</td></tr>
 <tr><td>HOME</td><td>this page's controls</td></tr>
+<tr><td>K1-K6 again</td><td>the page's first bank</td></tr>
+<tr><td>ENTER</td><td>save the song (SHIFT: load it); on SEQ: the step</td></tr>
+<tr><td>RETURN</td><td>undo (SHIFT: clear the clip's automation)</td></tr>
 <tr><td>DATA pressed</td><td>ENTER (the panels of the Playground and the plugin)</td></tr>
 </table></section>
 
@@ -154,7 +164,6 @@ values at the bottom.</p>
 <tr><td>Pads</td><td>play in the scale (drums: pads 1-8 pick and play a sound)</td></tr>
 <tr><td>SHIFT + F1 / F2</td><td>engine back / forward</td></tr>
 <tr><td>SHIFT + F6</td><td>resample 4 bars of the mix into grains</td></tr>
-<tr><td>ENTER</td><td>save the song (SHIFT: load it)</td></tr>
 <tr><td>Drums F1 / F2 / F3</td><td>SOUND, SHAPE, MORPH (kit B, morph, hard hit &gt; B, wander)</td></tr>
 <tr><td>WAVE: F1 / F2 again</td><td>a second warp on osc A / B</td></tr>
 <tr><td>WAVE: SHIFT + F3</td><td>LAB: a table made of two</td></tr>
@@ -162,8 +171,9 @@ values at the bottom.</p>
 
 <section><h3>ENV and MOD</h3><table>
 <tr><td>ENV F1 / F2 / F3</td><td>amp env, env 2, response</td></tr>
-<tr><td>MOD F1 / F2</td><td>LFO 1 / LFO 2: shape, rate, sync</td></tr>
-<tr><td>MOD F3</td><td>matrix: source, target, amount; DATA or ENC B the slot</td></tr>
+<tr><td>MOD F1 / F2</td><td>LFO 1 / LFO 2: shape, rate, sync, fade in</td></tr>
+<tr><td>MOD F3</td><td>matrix: source, target, amount, slot (DATA or ENC B too)</td></tr>
+<tr><td>SHIFT + F</td><td>that bank back to the engine's own values</td></tr>
 <tr><td>MOD F4</td><td>macros TONE, DIRT, MOTION, SPACE</td></tr>
 </table></section>
 
@@ -181,17 +191,16 @@ values at the bottom.</p>
 <tr><td>F1 / F2</td><td>levels 1-4 / 5-8</td></tr>
 <tr><td>F3</td><td>track: level, pan, delay, space</td></tr>
 <tr><td>F4</td><td>tuning, cents, key, scale</td></tr>
-<tr><td>F5 / F6</td><td>master / tempo, swing, meter, key</td></tr>
+<tr><td>F5 / F6</td><td>master / tempo, swing, meter, keys (all notes or in scale)</td></tr>
 <tr><td>Pads 1-8 / 9-16</td><td>mute / solo</td></tr>
-<tr><td>ENTER</td><td>save (SHIFT: load)</td></tr>
 <tr><td>F6 again</td><td>OUTSIDE: MIDI out, CV / gate, pedal, track outputs</td></tr>
 <tr><td>SHIFT + F5</td><td>record the master to a WAV file (again: stop)</td></tr>
-<tr><td>SHIFT + F6</td><td>next demo project</td></tr>
+<tr><td>SHIFT + F6</td><td>the start screen: demos, new song</td></tr>
 </table></section>
 
 <section><h3>FX</h3><table>
 <tr><td>F1-F3</td><td>the track's three inserts; DATA the effect (30)</td></tr>
-<tr><td>F4 / F5 / F6</td><td>tricks / delay and reverb / master</td></tr>
+<tr><td>F4 / F5 / F6</td><td>tricks / delay and reverb / the rhythms of GATE 1-4</td></tr>
 <tr><td>Pads</td><td>hold a trick (SHIFT: latch): FREEZE, FRZ ALL, DIVE, STUTTER, ALT, UP, TALK, DOWN, GATE 1-4, LOW P, HIGH P, REVERSE, TAPE</td></tr>
 <tr><td>REC + pads</td><td>playing: the trick is written into the clip</td></tr>
 </table></section>
@@ -203,8 +212,7 @@ values at the bottom.</p>
 <tr><td>F1-F5</td><td>STEP, TIMING, LOGIC, ROW, ROW 2</td></tr>
 <tr><td>F6 TOOLS</td><td>DATA picks, ENTER tries, ENTER again keeps</td></tr>
 <tr><td>DATA / ENTER</td><td>cursor / step on or off (SHIFT: clear the row)</td></tr>
-<tr><td>LEFT / RIGHT</td><td>page of 16 steps (ROWS: the window of 8)</td></tr>
-<tr><td>RETURN</td><td>undo (SHIFT: clear automation)</td></tr>
+<tr><td>LEFT / RIGHT</td><td>page of 16 steps, round the row (ROWS: the window of 8)</td></tr>
 <tr><td>SHIFT + F1-F6</td><td>copy page, paste, double, duplicate row, solo row, clear clip</td></tr>
 </table></section>
 
@@ -226,6 +234,7 @@ values at the bottom.</p>
 <tr><td>Pads 1-8</td><td>hold: that chord now</td></tr>
 <tr><td>Pads 9-16</td><td>track 1-8 follows: off, move, chord, bass</td></tr>
 <tr><td>F2 / F3</td><td>this track's follow / all tracks</td></tr>
+<tr><td>F4 / F5 / F6</td><td>dice / next style / back</td></tr>
 </table></section>
 
 <section><h3>Stage</h3><table>

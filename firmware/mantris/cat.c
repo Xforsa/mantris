@@ -153,7 +153,7 @@ void cat_draw(float cx, float cy, float r, int with_mantis)
       vg_rect((int)(cx + (float)s * ex - pw + look * ew), (int)(ey - eh * 0.85f), (int)(pw * 2) + 1, (int)(eh * 1.7f), 0x101010);
     }
   }
-  if (with_mantis && !VZ.playing) mantis_draw(cx + r * 0.55f, cy - r * 1.02f, r * 0.045f, 0);   /* asleep: the mantis sits on its ear */
+  if (with_mantis && !VZ.playing) mantis_draw(cx + r * 1.32f, cy + r * 0.92f, r * 0.036f, 0);   /* asleep: the mantis sits next to it, facing it */
 }
 
 /* the header strip on the display: the cat at the left, the mantis on its way */
