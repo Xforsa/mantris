@@ -11,6 +11,10 @@
 void line_fast(float x0, float y0, float x1, float y1, float wd, uint32_t c);
 void line_area(int w, int h);                              /* the size of what is drawn now */
 #define vg_line(x0, y0, x1, y1, wd, c) line_fast(x0, y0, x1, y1, wd, c)
+/* see-through boxes: the SDK's vg_rect_a blends each pixel in floats; rect_fast does it in integers on the picture drawn now */
+void draw_target(uint16_t *fb, int w, int h);
+void rect_fast(int x, int y, int w, int h, uint32_t c, float a);
+#define vg_rect_a(x, y, w, h, c, a) rect_fast(x, y, w, h, c, a)
 
 #define NT 8          /* tracks */
 #define NCLIP 8       /* clips per track = scenes */
@@ -132,6 +136,11 @@ typedef struct {
 #define SONG_CENTS (SONG.spare[9])
 /* the meter: spare[50], an index into METER_16 (0 in older songs = 4/4) */
 #define SONG_METER (SONG.spare[50])
+/* scene names: spare[51..52], a byte each: 0 = the scene's own name (INTRO, GROOVE ...), else 1 + an index into SCENE_NAMES */
+#define NSCN 22
+extern const char *const SCENE_NAMES[NSCN];
+#define SONG_SCN ((uint8_t *)&SONG.spare[51])
+const char *scene_name(int i);
 #define NMETER 7
 extern const int METER_16[NMETER];
 extern const char *const METER_NAMES[NMETER];

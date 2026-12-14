@@ -130,6 +130,13 @@ static inline uint32_t rnd(void) { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rn
 #define BAR ((double)bar16() * (PPQ / 4))
 const int METER_16[NMETER] = { 16, 12, 20, 14, 12, 28, 18 };
 const char *const METER_NAMES[NMETER] = { "4/4", "3/4", "5/4", "7/8", "6/8", "7/4", "9/8" };
+const char *const SCENE_NAMES[NSCN] = { "INTRO", "GROOVE", "BUILD", "DROP", "BREAK", "BUILD 2", "DROP 2", "TWIST", "OUTRO", "VERSE",
+  "CHORUS", "BRIDGE", "HOOK", "FILL", "RISE", "PEAK", "CALM", "DARK", "SOLO", "JAM", "THEME", "END" };
+const char *scene_name(int i)
+{
+  i &= NCLIP - 1; int k = SONG_SCN[i];
+  return k > 0 && k <= NSCN ? SCENE_NAMES[k - 1] : SCENE_NAMES[i];
+}
 int bar16(void) { return METER_16[SONG_METER % NMETER]; }
 
 void seq_init(float sr)

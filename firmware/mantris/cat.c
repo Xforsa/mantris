@@ -5,6 +5,20 @@
 /* ---- line_fast: see mantris.h --------------------------------------------------------------------------------------- */
 static int LW_ = VIBE_SCREEN_W, LH_ = VIBE_SCREEN_H;
 void line_area(int w, int h) { LW_ = w; LH_ = h; }
+static uint16_t *RB_; static int RW_, RH_;
+void draw_target(uint16_t *fb, int w, int h) { RB_ = fb; RW_ = w; RH_ = h; line_area(w, h); }
+void rect_fast(int x, int y, int w, int h, uint32_t c, float a)
+{
+  if (!RB_ || a <= 0.0f) return;
+  if (x < 0) { w += x; x = 0; } if (y < 0) { h += y; y = 0; } if (x + w > RW_) w = RW_ - x; if (y + h > RH_) h = RH_ - y;
+  if (w <= 0 || h <= 0) return;
+  int ia = (int)(a * 256.0f); if (ia > 256) ia = 256;
+  int r = (int)(c >> 19 & 31), g = (int)(c >> 10 & 63), b = (int)(c >> 3 & 31);
+  for (int j = y; j < y + h; j++) { uint16_t *p = RB_ + j * RW_ + x;
+    for (int i = 0; i < w; i++) { int d = p[i], dr = d >> 11, dg = d >> 5 & 63, db = d & 31;
+      dr += ((r - dr) * ia) >> 8; dg += ((g - dg) * ia) >> 8; db += ((b - db) * ia) >> 8;
+      p[i] = (uint16_t)(dr << 11 | dg << 5 | db); } }
+}
 void line_fast(float x0, float y0, float x1, float y1, float wd, uint32_t c)
 {
   if (!(x0 == x0 && y0 == y0 && x1 == x1 && y1 == y1 && wd == wd) || wd <= 0) return;

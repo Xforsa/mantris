@@ -470,18 +470,22 @@ static inline uint16_t rgb565(float r, float g, float b)
 }
 void viz_blit(uint16_t *fb, int stride, int x0, int y0, int w, int h, float gain, uint32_t bg)
 {
+  /* the canvas is 240 x 135: one sample per 2 x 2 pixels is still finer than it, and a quarter of the work (the stage is
+     drawn on the audio thread in the browser) */
   float br = (float)(bg >> 16 & 255) / 255.0f, bgc = (float)(bg >> 8 & 255) / 255.0f, bb = (float)(bg & 255) / 255.0f;
-  for (int y = 0; y < h; y++) {
-    float sy = (float)y * (float)(CH - 1) / (float)h; int iy = (int)sy; float fy = sy - (float)iy; if (iy >= CH - 1) { iy = CH - 2; fy = 1; }
-    uint16_t *row = fb + (y0 + y) * stride + x0;
-    for (int x = 0; x < w; x++) {
-      float sx = (float)x * (float)(CW - 1) / (float)w; int ix = (int)sx; float fx = sx - (float)ix; if (ix >= CW - 1) { ix = CW - 2; fx = 1; }
+  int hw = (w + 1) / 2, hh = (h + 1) / 2;
+  for (int y = 0; y < hh; y++) {
+    float sy = (float)(y * 2) * (float)(CH - 1) / (float)h; int iy = (int)sy; float fy = sy - (float)iy; if (iy >= CH - 1) { iy = CH - 2; fy = 1; }
+    uint16_t *row0 = fb + (y0 + y * 2) * stride + x0, *row1 = y * 2 + 1 < h ? row0 + stride : row0;
+    for (int x = 0; x < hw; x++) {
+      float sx = (float)(x * 2) * (float)(CW - 1) / (float)w; int ix = (int)sx; float fx = sx - (float)ix; if (ix >= CW - 1) { ix = CW - 2; fx = 1; }
       #define BL(A) ((A[iy][ix] * (1 - fx) + A[iy][ix + 1] * fx) * (1 - fy) + (A[iy + 1][ix] * (1 - fx) + A[iy + 1][ix + 1] * fx) * fy)
       float r = BL(CR), g = BL(CG), b = BL(CB);
       #undef BL
       /* a soft knee: bright, never flat white */
       r = r / (1.0f + r * 0.6f) * 1.4f; g = g / (1.0f + g * 0.6f) * 1.4f; b = b / (1.0f + b * 0.6f) * 1.4f;
-      row[x] = rgb565(br + r * gain, bgc + g * gain, bb + b * gain);
+      uint16_t c = rgb565(br + r * gain, bgc + g * gain, bb + b * gain);
+      int xx = x * 2; row0[xx] = c; row1[xx] = c; if (xx + 1 < w) { row0[xx + 1] = c; row1[xx + 1] = c; }
     }
   }
 }

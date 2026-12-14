@@ -17,7 +17,7 @@ extern const vibe_param PARAMS[P_COUNT];
 enum { PG_SOUND, PG_ENV, PG_MOD, PG_MIX, PG_FX, PG_SEQ, PG_COUNT };
 typedef struct {
   int page, bank[PG_COUNT], track, row, cursor, step_page, shift, help, clips, view;
-  int demo, octave, frame, toast_until, builds, slot, dirty, last_touch, sel_clip, mslot, ins;
+  int demo, octave, frame, tick, toast_until, builds, slot, dirty, last_touch, sel_clip, mslot, ins;
   int held_step, held_edit, pads_held[16], latched[16], rec, fold, tool, tool_live, resampling;
   int start, start_sel, start_has;   /* the start screen: 1 the choice, 2 how to play; the row; a song to go back to */
   int layout, half, mind, mind_sel, lab, lab_u, lab_bank;   /* LAB: open, which LAB table, which bank */                 /* pads: 0 steps / notes, 1 rows + steps, 2 slices; the eight-step window in ROWS */
@@ -40,4 +40,7 @@ void stage_init(void);
 void ui_play(int t, int note, int vel, int on);
 void ui_trick(int k, int down);
 void ui_track(int t);
+const char *gate_name(int k);   /* the gate pad k (0..3): its rhythm, short */
+void ui_scene(int s);           /* launch scene s, the demo stops */
+void ui_wake(void);             /* anything touched: the demo stops */
 #endif

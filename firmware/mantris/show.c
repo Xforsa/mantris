@@ -235,7 +235,6 @@ static void direct(void)
   }
   if (VZ.scene != scene_seen) {
     if (scene_seen >= 0 && show_auto) { cut_geo((geo + 1 + (int)(rnd01() * 3.0f)) % NGEO); flash = 0.6f; }
-    if (scene_seen >= 0) { char b[12] = "SCENE ", n[6]; const char *s = vg_itoa(VZ.scene + 1, n); int i = 6; while (*s) b[i++] = *s++; b[i] = 0; say(b); }
     scene_seen = VZ.scene;
   }
   if (phrase != phrase_seen) {
