@@ -59,6 +59,9 @@ void objects_note_on(int t, int note, float vel)
 {
   const float *p = PCUR[t];
   int cnt = 1 + choice(p[O_COUNT], 4);
+  { float g = 1.5f + p[O_GRAVITY] * p[O_GRAVITY] * 30.0f;          /* the new note jolts the box: what lies on the floor hops */
+    for (int i = 0; i < NOBJ; i++) { object *o = &OB[t][i];
+      if (o->on && o->life > 0.15f && o->y < o->r + 0.02f) { o->vy = vd_sqrt(2.0f * g * (0.03f + 0.05f * vel)); o->vx += (frnd_t(t) - 0.5f) * (0.3f + p[O_SCATTER]); } } }
   for (int c = 0; c < cnt; c++) {
     int best = 0; float bl = 1e9f;
     for (int i = 0; i < NOBJ; i++) { if (!OB[t][i].on) { best = i; bl = -1; break; } if (OB[t][i].life < bl) { bl = OB[t][i].life; best = i; } }

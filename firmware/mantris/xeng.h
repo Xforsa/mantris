@@ -123,6 +123,7 @@ typedef struct {
           x_keys ky; x_organ og; x_strings st; x_chip cp; x_metal mt; x_chop qc; x_canvas cv; x_compass cp2; } u;
 } xstate;
 
+extern const float O_RAT[NORAT][6], O_CYC[5];
 extern volatile float XVIS[NT][XN][3];    /* what the picture draws: per engine its own meaning (audio writes) */
 
 void xeng_init(float sr);

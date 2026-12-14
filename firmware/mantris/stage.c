@@ -126,26 +126,44 @@ static int curve_slot(const char **nm)               /* the knob last turned on 
 }
 static int dr_panel = -1, dr_lx = -1; static float dr_ly;
 static int draw_clip(void) { int c = VZ.cur_clip[UI.track]; return VZ.playing && c >= 0 ? c : UI.sel_clip; }   /* the curve: in the clip you hear */
+static void st_cpy(char *d, const char *s) { while ((*d++ = *s++)) {} }
+static void st_cat(char *d, const char *s) { while (*d) d++; while ((*d++ = *s++)) {} }
 static int no_wave(void) { int e = (int)SONG.trk[UI.track].engine; return e == E_DRUM || e == E_OBJ; }
+static int wave_track(void) { if (SONG.trk[UI.track].engine == E_WAVE) return UI.track; for (int t = 0; t < NT; t++) if (SONG.trk[t].engine == E_WAVE) return t; return -1; }
+static int lfo_dest(const track_t *tr, int k)            /* where the LFO goes in the matrix: the first slot it moves, 0 if none */
+{
+  for (int m = 0; m < 8; m++) { int so = choice(tr->p[SL_MSRC0 + m], NMSRC), de = choice(tr->p[SL_MDST0 + m], NMDST);
+    float a = tr->p[SL_MAMT0 + m] * 2.0f - 1.0f; if (so == 2 + k && de && (a > 0.02f || a < -0.02f)) return de; }
+  return 0;
+}
+static void lfo_route(track_t *tr, int k)                /* a drawn LFO that goes nowhere is heard on the cutoff */
+{
+  if (lfo_dest(tr, k)) return;
+  for (int m = 0; m < 8; m++) if (!choice(tr->p[SL_MSRC0 + m], NMSRC) || !choice(tr->p[SL_MDST0 + m], NMDST)) {
+    tr->p[SL_MSRC0 + m] = choice_v(2 + k, NMSRC); tr->p[SL_MDST0 + m] = choice_v(D_CUT, NMDST); tr->p[SL_MAMT0 + m] = 0.8f; return; }
+}
+static int step_any(const clip_t *cl, int st) { for (int r = 0; r < NROW; r++) if (S_VEL(cl->st[r][st])) return r + 1; return 0; }
 #define DT_Y 500                                     /* the tracks, at the bottom: tap one to draw on it */
 static void draw_point(int panel, int x, int y)
 {
   if (panel == 3) {                                  /* the curve over the 16 steps of the page: a lock on each step that plays */
     int i = clampi((x - DW_X) * 16 / DW_W, 0, 15), st = UI.step_page * 16 + i; float v = clampf(1.0f - (float)(y - DC_Y) / (float)DC_H, 0, 1);
-    int cc = draw_clip(); if (S_VEL(SONG.clip[UI.track][cc].st[UI.row][st])) { const char *nm; lock_set(UI.track, cc, UI.row, st, curve_slot(&nm), v); }
+    int cc = draw_clip(); const char *nm; int cs = curve_slot(&nm);
+    if (SONG.trk[UI.track].engine == E_DRUM) { if (S_VEL(SONG.clip[UI.track][cc].st[UI.row][st])) lock_set(UI.track, cc, UI.row, st, cs, v); }   /* drums: the sound's own row */
+    else for (int r = 0; r < NROW; r++) if (S_VEL(SONG.clip[UI.track][cc].st[r][st])) lock_set(UI.track, cc, r, st, cs, v);              /* every note on that step */
     UI.dirty = 1; return;
   }
   if (panel != 3 && no_wave()) return;              /* drums and objects have no wave and no LFO to draw */
   if (panel == 0) {
     int i = (x - DW_X) * 32 / DW_W; i = clampi(i, 0, 31); float v = clampf(1.0f - (float)(y - DW_Y) / (float)DW_H * 2.0f, -1, 1);
     SONG_WAVE[i] = (uint8_t)clampi((int)((v + 1.0f) * 127.5f), 1, 255); WAVE_DIRTY = 1;
-    /* a drawn wave is only heard on the DRAWN table: the track takes it */
-    track_t *tr = &SONG.trk[UI.track]; if (tr->engine != E_DRUM && tr->engine != E_OBJ) tr->p[SL_A_TAB] = choice_v(T_DRAWN, NTAB);
+    /* a drawn wave is heard on the DRAWN table of a WAVE track: osc A takes it */
+    track_t *tr = &SONG.trk[UI.track]; if (tr->engine == E_WAVE) tr->p[SL_A_TAB] = choice_v(T_DRAWN, NTAB);
   } else {
     int k = panel - 1, y0 = DW_Y + k * (DL_H + 40);
     int i = clampi((x - DL_X) * 16 / DL_W, 0, 15); float v = clampf(1.0f - (float)(y - y0) / (float)DL_H, 0, 1);
     track_t *tr = &SONG.trk[UI.track]; tr->lfo_draw[k][i] = v;
-    if (tr->engine != E_DRUM && tr->engine != E_OBJ) tr->p[k ? SL_L2SHAPE : SL_L1SHAPE] = 1.0f;   /* DRAWN is the last shape */
+    if (tr->engine != E_DRUM && tr->engine != E_OBJ) { tr->p[k ? SL_L2SHAPE : SL_L1SHAPE] = 1.0f; lfo_route(tr, k); }   /* DRAWN is the last shape */
   }
   UI.dirty = 1;
 }
@@ -160,7 +178,8 @@ static void draw_touch(int x, int y, int down)
 {
   if (down == 0) { dr_panel = -1; return; }
   if (down == 1 && y >= DT_Y) { int t = x * NT / SW; if (t >= 0 && t < NT) ui_track(t); dr_panel = -1; return; }
-  if (down == 1) { dr_panel = draw_panel_at(x, y); dr_lx = x; dr_ly = (float)y; }
+  if (down == 1) { dr_panel = draw_panel_at(x, y); dr_lx = x; dr_ly = (float)y;
+    if (dr_panel == 0 && SONG.trk[UI.track].engine != E_WAVE) { int w = wave_track(); if (w >= 0) ui_track(w); dr_panel = -1; return; } }   /* only a WAVE track plays the drawing: a tap goes to one */
   if (dr_panel < 0) return;
   int a = dr_lx < x ? dr_lx : x, b = dr_lx < x ? x : dr_lx;           /* a fast stroke leaves no gaps */
   for (int xx = a; xx <= b; xx += 4) { float f = b > a ? (float)(xx - dr_lx) / (float)(x - dr_lx) : 1; draw_point(dr_panel, xx, (int)(dr_ly + ((float)y - dr_ly) * f)); }
@@ -206,7 +225,7 @@ static void title(void)
   char b[48], n[12];
   cat_draw(30, 24, 17, 1);
   vg_text("MANTRIS", 58, 8, VG_BIG, 0xFF2E88, 0);
-  { int mx = cat_mantis_x(); if (mx > 0) mantis_draw((float)mx * 2.0f, 42.0f, 1.3f, VZ.beat16); }
+  /* (the mantis stays on the device: the stage header holds the view tabs) */
   (void)n; vg_text(scene_name(VZ.scene), 592, 14, VG_MED, 0xC8C0D8, 0);
   tabs();
   { char *d = b; const char *s = KEY_NAMES[SONG.key % 12]; while (*s) *d++ = *s++; *d++ = ' '; s = SCALE_NAMES[SONG.scale % NSCALE]; while (*s) *d++ = *s++; *d = 0; }
@@ -324,26 +343,33 @@ static void drawview(void)
   /* the wave */
   vg_rect_a(DW_X, DW_Y, DW_W, DW_H, 0x14121C, 0.8f); vg_frame(DW_X, DW_Y, DW_W, DW_H, 1, 0x3A3448);
   vg_rect(DW_X, DW_Y + DW_H / 2, DW_W, 1, 0x3A3448);
-  vg_text(no_wave() ? "WAVE: THIS TRACK HAS NONE, PICK A SYNTH TRACK BELOW" : "WAVE: DRAW IT, THIS TRACK PLAYS IT", DW_X, DW_Y - 22, VG_SMALL, no_wave() ? 0xFFB020 : 0xA098B0, 0);
+  int isw = tr->engine == E_WAVE, wt = wave_track();
+  { char h[72]; if (isw) st_cpy(h, "WAVE: DRAW IT, OSC A OF THIS TRACK PLAYS IT");
+    else if (wt >= 0) { st_cpy(h, "WAVE: ONLY WAVE TRACKS PLAY IT. TAP HERE FOR "); st_cat(h, SONG.trk[wt].name[0] ? SONG.trk[wt].name : "TRACK"); }
+    else st_cpy(h, "WAVE: NO WAVE TRACK. ON SOUND, PICK WAVE FOR ONE");
+    vg_text(h, DW_X, DW_Y - 22, VG_SMALL, isw ? 0xA098B0 : 0xFFB020, 0); }
+  uint32_t cwv = isw ? c : 0x3A3448;
   float px = 0, py = 0;
   for (int i = 0; i < 32; i++) { float v = SONG_WAVE[i] ? (float)SONG_WAVE[i] / 127.5f - 1.0f : vd_sin((float)i / 32.0f) * 0.8f + vd_sin((float)i * 3.0f / 32.0f) * 0.2f;
     float x = (float)DW_X + ((float)i + 0.5f) * DW_W / 32.0f, y = (float)DW_Y + (1.0f - v) * DW_H * 0.5f;
-    vg_rect((int)x - DW_W / 64 + 2, v > 0 ? (int)y : DW_Y + DW_H / 2, DW_W / 32 - 4, (int)(v > 0 ? (float)(DW_Y + DW_H / 2) - y : y - (float)(DW_Y + DW_H / 2)) + 1, vg_mix(0x14121C, cw, 0.35f));
-    if (i) vg_line(px, py, x, y, 3, cw); px = x; py = y; }
+    vg_rect((int)x - DW_W / 64 + 2, v > 0 ? (int)y : DW_Y + DW_H / 2, DW_W / 32 - 4, (int)(v > 0 ? (float)(DW_Y + DW_H / 2) - y : y - (float)(DW_Y + DW_H / 2)) + 1, vg_mix(0x14121C, cwv, 0.35f));
+    if (i) vg_line(px, py, x, y, 3, cwv); px = x; py = y; }
   /* what the table sounds like across its frames: the morph, small, under it */
   for (int f = 0; f < NF; f += 2) { float ox = (float)DW_X + (float)f * DW_W / (float)NF, w = (float)DW_W / (float)NF * 1.8f, lx = 0, ly = 0;
     for (int i = 0; i < 32; i++) { float v = WT[T_DRAWN][f][0][i * TL / 32]; float x = ox + (float)i * w / 32.0f, y = (float)(DW_Y + DW_H + 40) - v * 18.0f;
-      if (i) vg_line(lx, ly, x, y, 1, vg_mix(0x0B0A10, cw, 0.4f + 0.6f * (float)f / NF)); lx = x; ly = y; } }
+      if (i) vg_line(lx, ly, x, y, 1, vg_mix(0x0B0A10, cwv, 0.4f + 0.6f * (float)f / NF)); lx = x; ly = y; } }
   /* the curve over the steps: the last sound knob turned, one lock per playing step */
   {
     vg_rect_a(DW_X, DC_Y, DW_W, DC_H, 0x14121C, 0.8f); vg_frame(DW_X, DC_Y, DW_W, DC_H, 1, 0x3A3448);
-    char h[64]; int hi = 0; const char *q = "CURVE OVER STEPS: "; while (*q) h[hi++] = *q++; const char *cn; int cs = curve_slot(&cn); q = cn; while (*q && hi < 60) h[hi++] = *q++; h[hi] = 0;
-    vg_text(h, DW_X, DC_Y - 22, VG_SMALL, 0xA098B0, 0);
     int cc = draw_clip(); const clip_t *cl = &SONG.clip[UI.track][cc]; int pos = VZ.cur_clip[UI.track] == cc ? VZ.row_pos[UI.track][UI.row] : -1;
+    int drum = tr->engine == E_DRUM, any = 0; for (int i = 0; i < 16; i++) any |= drum ? S_VEL(cl->st[UI.row][UI.step_page * 16 + i]) != 0 : step_any(cl, UI.step_page * 16 + i);
+    char h[80]; const char *cn; int cs = curve_slot(&cn); st_cpy(h, "CURVE OVER STEPS: "); st_cat(h, cn);
+    st_cat(h, any ? ", ON EACH STEP OF " : ". NO STEPS HERE YET: ADD SOME IN "); st_cat(h, scene_name(cc));
+    vg_text(h, DW_X, DC_Y - 22, VG_SMALL, any ? 0xA098B0 : 0xFFB020, 0);
     for (int i = 0; i < 16; i++) {
       int st = UI.step_page * 16 + i; float x = (float)DW_X + (float)i * DW_W / 16.0f, w = (float)DW_W / 16.0f;
-      int on = S_VEL(cl->st[UI.row][st]) != 0; float v;
-      int lk = lock_find(UI.track, cc, UI.row, st, cs, &v); if (!lk) v = tr->p[cs];
+      int rr = drum ? (S_VEL(cl->st[UI.row][st]) ? UI.row + 1 : 0) : step_any(cl, st), on = rr != 0; float v;
+      int lk = on && lock_find(UI.track, cc, rr - 1, st, cs, &v); if (!lk) v = tr->p[cs];
       uint32_t col = !on ? 0x1E1A28 : lk ? c : vg_mix(0x1E1A28, c, 0.35f); if (st == pos) col = vg_mix(col, 0xFFFFFF, 0.5f);
       vg_rect((int)x + 3, DC_Y + (int)((1.0f - v) * DC_H), (int)w - 6, (int)(v * DC_H), col);
     }
@@ -352,7 +378,11 @@ static void drawview(void)
   for (int k = 0; k < 2; k++) {
     int y0 = DW_Y + k * (DL_H + 40);
     vg_rect_a(DL_X, y0, DL_W, DL_H, 0x14121C, 0.8f); vg_frame(DL_X, y0, DL_W, DL_H, 1, 0x3A3448);
-    vg_text(no_wave() ? (k ? "LFO 2: NONE ON THIS TRACK" : "LFO 1: NONE ON THIS TRACK") : k ? "LFO 2: DRAW ITS SHAPE" : "LFO 1: DRAW ITS SHAPE", DL_X, y0 - 22, VG_SMALL, no_wave() ? 0xFFB020 : 0xA098B0, 0);
+    { char h[64]; int de = lfo_dest(tr, k); st_cpy(h, k ? "LFO 2: " : "LFO 1: ");
+      if (no_wave()) st_cat(h, "NONE ON THIS TRACK");
+      else if (de) { st_cat(h, "DRAW IT, IT MOVES "); st_cat(h, de < 9 ? MDST_NAMES[de] : "THE SOUND"); }
+      else st_cat(h, "DRAW IT AND IT MOVES CUTOFF");
+      vg_text(h, DL_X, y0 - 22, VG_SMALL, no_wave() ? 0xFFB020 : 0xA098B0, 0); }
     float lx = 0, ly = 0;
     for (int i = 0; i <= 16; i++) { float v = tr->lfo_draw[k][i & 15]; float x = (float)DL_X + (float)i * DL_W / 16.0f, y = (float)y0 + (1.0f - v) * DL_H;
       if (i) vg_line(lx, ly, x, ly, 3, cw), vg_line(x, ly, x, y, 1, vg_mix(0x14121C, cw, 0.5f)); lx = x; ly = y; }

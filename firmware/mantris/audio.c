@@ -8,6 +8,7 @@
 #include "synth.h"
 #include "xeng.h"
 #include "io.h"
+float TRING[NT][TRN];
 
 void synth_note_on(int t, int note, float vel, int row, uint32_t lock, int legato);
 void synth_note_off(int t, int note, int row);
@@ -117,6 +118,7 @@ void audio_render(const float *in, float *outL, float *outR, int n)
       float a = vd_absf(mono); if (a > pk) pk = a;
     }
     VZ.env[t] = pk > VZ.env[t] ? pk : VZ.env[t] * 0.92f;
+    { uint32_t w = VZ.ring_w; float g = m1; for (int i = 0; i < n; i++) TRING[t][(w + (uint32_t)i) & (TRN - 1)] = ((L[i] + R[i]) * 0.5f + K[i]) * g; }
     { float q = 0; for (int i = 0; i < n; i++) { float a = (vd_absf(L[i]) + vd_absf(R[i])) * 0.5f + vd_absf(K[i]); if (a > q) q = a; }   /* for PUMP from a track: */
       TRK_ENV[t] = q > TRK_ENV[t] ? q : TRK_ENV[t] * 0.8f; }                                                                       /* read in the next block's jobs */
   }

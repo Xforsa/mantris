@@ -14,10 +14,9 @@
 static const char *const GEO_NAMES[NGEO] = { "TUNNEL", "STARS", "HORIZON", "SOLIDS", "ORBITS", "SCOPE", "RIDGES", "MANDALA", "RAIN" };
 static const uint32_t TC[NT] = { 0xFF2E88, 0xFFB020, 0xB8FF3C, 0x38E8FF, 0xA070FF, 0xFF6040, 0x40FFB0, 0xF0F0F0 };
 int show_auto = 1;
-static int geo = 0, geo_old = -1, look = 0, phrase_seen = -1, scene_seen = -1, word_at = -999;
+static int geo = 0, geo_old = -1, look = 0, phrase_seen = -1, scene_seen = -1;
 static uint32_t drop_seen, frames;
 static float fade_new = 1, flash, turn, speed;
-static char word[24];
 static uint32_t sr_ = 0x2545F491u;
 static inline float rnd01(void) { sr_ ^= sr_ << 13; sr_ ^= sr_ >> 17; sr_ ^= sr_ << 5; return (float)(sr_ & 0xFFFF) / 65535.0f; }
 static inline float cs(float t) { return vd_sin(t + 0.25f); }
@@ -224,14 +223,12 @@ static void geo_draw(int g, float a)
 
 /* ---- the director ------------------------------------------------------------------------------------------------------ */
 static void cut_geo(int g) { if (g == geo) return; geo_old = geo; geo = g; fade_new = 0; }
-static void say(const char *s) { int i = 0; while (s[i] && i < 23) { word[i] = s[i]; i++; } word[i] = 0; word_at = (int)frames; }
 static void direct(void)
 {
   int phrase = VZ.playing ? VZ.bar / 8 : (int)(frames / 720);
   if (VZ.drops != drop_seen) {                           /* a drop: everything new, with a flash */
     drop_seen = VZ.drops; flash = 1.0f;
     if (show_auto) { cut_geo((geo + 3 + (int)(rnd01() * 5.0f)) % NGEO); look = (look + 1 + (int)(rnd01() * 6.0f)) % NLOOK; }
-    say("DROP");
   }
   if (VZ.scene != scene_seen) {
     if (scene_seen >= 0 && show_auto) { cut_geo((geo + 1 + (int)(rnd01() * 3.0f)) % NGEO); flash = 0.6f; }
@@ -250,8 +247,8 @@ static void direct(void)
 
 void show_wheel(int d) { show_auto = 0; cut_geo((geo + (d > 0 ? 1 : NGEO - 1)) % NGEO); }
 const char *show_geo_name(void) { return show_auto ? "AUTO" : GEO_NAMES[geo]; }
-void show_auto_on(void) { show_auto = 1; say("AUTO"); }
-void show_click(void) { if (!show_auto) { show_auto = 1; say("AUTO"); } else { look = (look + 1) % NLOOK; } }
+void show_auto_on(void) { show_auto = 1; }
+void show_click(void) { if (!show_auto) { show_auto = 1; } else { look = (look + 1) % NLOOK; } }
 void show_title(char *b, int n)
 {
   int i = 0; const char *p[3] = { GEO_NAMES[geo], LOOK_NAMES[look], VIZ_NAMES[viz_mode] };
@@ -274,12 +271,4 @@ void show_draw(uint16_t *fb, int W, int H)
   float st = VZ.build_on && VZ.build > 0.8f && SIG.kick > 0.7f ? 0.25f : 0;
   if (flash > 0.01f || st > 0) { vg_rect_a(0, 0, W, H, 0xFFFFFF, clampf(flash * 0.7f + st, 0, 0.8f)); }
   flash *= 0.88f;
-  /* a word, big, at a drop or a new scene */
-  int age = (int)frames - word_at;
-  if (age >= 0 && age < 100 && word[0]) {
-    float in = clampf((float)age / 8.0f, 0, 1), out = clampf((float)(100 - age) / 30.0f, 0, 1);
-    int y = (int)(CY - 60.0f * S) - (int)((1.0f - in) * 30.0f);
-    vg_text(word, (int)CX + 4, y + 4, VG_HUGE | VG_X2, dim(0x000000, 1), 1);
-    vg_text(word, (int)CX, y, VG_HUGE | VG_X2, dim(0xFFFFFF, in * out), 1);
-  }
 }

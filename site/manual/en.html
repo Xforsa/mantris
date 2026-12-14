@@ -225,9 +225,9 @@ instrument's name at the top right, or <kbd>PUSH</kbd>.</p>
 <tr><td>PLUCK</td><td>string and modal models: string, nylon, bar, bell, wood, glass, steel</td></tr>
 <tr><td>PAD</td><td>pulse-width and ensemble pad</td></tr>
 <tr><td>GRAIN</td><td>a granular cloud over choir, bells, wind or four bars of your own song</td></tr>
-<tr><td>OBJECTS</td><td>things dropped onto a surface: glass, metal, wood, skin, stone, bell, chime, plastic, bouncing in time</td></tr>
+<tr><td>OBJECTS</td><td>things dropped onto a surface: glass, metal, wood, skin, stone, bell, chime, plastic, bouncing in time; every new note jolts the box, so what lies on the floor hops and rings again</td></tr>
 <tr><td>SWARM</td><td>a cloud of up to 24 partials thrown out of an emitter and pulled toward a target (harmonics, odd, octaves, fifths, chord, cluster, bell), with chaos and spread</td></tr>
-<tr><td>ORBIT</td><td>up to five planets on polyrhythmic orbits over one to eight beats; each rings a pitched FM ping when it crosses the beam</td></tr>
+<tr><td>ORBIT</td><td>up to five planets on polyrhythmic orbits over half a bar to eight bars, running on the song's clock; each rings a pitched FM ping when it crosses the beam while a note is held</td></tr>
 <tr><td>RAIN</td><td>drops on water, leaves, a tin roof, glass or wood, free or on 1/8, 1/16, 1/32, with wind and a downpour bed</td></tr>
 <tr><td>INSECT</td><td>a crowd of crickets, cicadas, katydids, bees, mosquitoes or frogs, chirping free or in time</td></tr>
 <tr><td>BOW</td><td>a bowed string: pressure, speed and position of the bow, and a string, wood, glass or metal body</td></tr>
@@ -246,8 +246,6 @@ instrument's name at the top right, or <kbd>PUSH</kbd>.</p>
 <p>Every synth engine shares a filter with eleven types (LP 12, LP 24, BP, HP 12, HP 24, notch, ladder, two combs,
 formant, off), two envelopes, two LFOs, an eight-slot mod matrix and four macros.</p>
 
-<p>Every synth engine shares a filter with eleven types (LP 12, LP 24, BP, HP 12, HP 24, notch, ladder, two combs,
-formant, off), two envelopes, two LFOs, an eight-slot mod matrix and four macros.</p>
 
 <h2 id="sound"><span class="n">06</span>SOUND</h2>
 <div class="split">
@@ -257,8 +255,10 @@ formant, off), two envelopes, two LFOs, an eight-slot mod matrix and four macros
 <kbd>F1</kbd>-<kbd>F6</kbd> open its banks (for WAVE: OSC A, OSC B, UNISON, MIX, FILTER, VOICE; BASS has OSC, OSC B,
 SLIDE, FILTER and ACID), the encoders turn the four values. <kbd>SHIFT</kbd> + <kbd>F1</kbd> / <kbd>F2</kbd> step to the
 previous or next instrument without the grid.</p>
-<p>The middle draws what the knobs under your fingers do: the wavetable and its frames, the unison copies, the
-filter's curve, the vowels, the string, the grains, the planets.</p>
+<p>The middle draws the instrument itself and follows every preset and knob: the wavetable and its frames, the saw
+turning into a pulse with its PWM breathing and every unison voice fanned by the detune, the wave rounded by the
+filter, the vowels, the string, the grains, the planets on the song's clock, the objects in their box. Above it, left,
+the preset DATA put on (number and name); next to it a small live wave: the track's own sound right now.</p>
   </div>
 </div>
 <div class="shots">
@@ -325,11 +325,13 @@ filter's curve, the vowels, the string, the grains, the planets.</p>
     draw on the stage), rate, sync from free to 8 bars down to 1/16T, and FADE IN after a rest.</li>
   <li><kbd>F5</kbd> MATRIX: eight slots, <kbd>DATA</kbd> picks one. Sources: ENV 1, ENV 2, both LFOs, velocity, note,
     random, the four macros, mod wheel, follow. Targets: pitch, cutoff, resonance, drive, amp, pan, the LFO rates, and
-    any of the instrument's own values.</li>
-  <li><kbd>F6</kbd> MACROS: TONE, DIRT, MOTION, SPACE. Each sound sets what they move.</li>
+    any of the instrument's own values. The page lists all eight links with their amount; the dot on each moves with
+    its source.</li>
+  <li><kbd>F6</kbd> MACROS: TONE, DIRT, MOTION, SPACE. Each sound sets what they move; the page shows each macro
+    with the targets the matrix sends it to.</li>
   <li><kbd>SHIFT</kbd> + an F key puts that bank back to the instrument's own values.</li>
   <li>On a drum track MOD is <kbd>F1</kbd>-<kbd>F4</kbd> DECAY, LEVEL, TUNE, PAN of four sounds at once, pressed again
-    for sounds 5-8.</li>
+    for sounds 5-8. All eight are drawn as bars, the four on the knobs lit.</li>
 </ul>
   </div>
 </div>
@@ -457,7 +459,8 @@ the scale. Every row has its own length, rate, direction and swing, so rows can 
 (<kbd>K3</kbd> SOUND, <kbd>K4</kbd> MOD …) and turn a knob there: the value turns amber, the step is locked to it.
 Hold the step and press <kbd>RETURN</kbd> to clear its locks.</p>
 <p>Faster for many steps: turn a sound knob, then on the stage's DRAW view draw a curve under CURVE OVER STEPS. Every
-step that plays on that page gets a lock of that knob at the height you drew.</p>
+note of every step that plays on that page gets a lock of that knob at the height you drew. With no steps yet the
+label says so.</p>
 
 <h2 id="tools"><span class="n">13</span>Tools</h2>
 <div class="split rev">
@@ -538,7 +541,7 @@ touch, so the Playground needs no extra knobs.</p>
 <div class="shots two">
   <figure><img src="../shots/stage-play.png" alt="PLAY" loading="lazy"><figcaption>PLAY: each track's sound as it goes by. Touch a lane to play it: left to right up the scale, top to bottom loud to soft</figcaption></figure>
   <figure><img src="../shots/stage-perform.png" alt="PERFORM" loading="lazy"><figcaption>PERFORM: the scenes, the four macros and the sixteen tricks under your fingers. The arrows change the visual, a tap in the middle its colours</figcaption></figure>
-  <figure><img src="../shots/stage-draw.png" alt="DRAW" loading="lazy"><figcaption>DRAW: draw the wavetable, the two LFO shapes and the curve over the steps</figcaption></figure>
+  <figure><img src="../shots/stage-draw.png" alt="DRAW" loading="lazy"><figcaption>DRAW: draw the wavetable (WAVE tracks play it; on another track a tap takes you to a WAVE track), the two LFO shapes (an LFO that goes nowhere is sent to the cutoff, the label says where it goes) and the curve over the steps</figcaption></figure>
   <figure><img src="../shots/stage-show.png" alt="SHOW" loading="lazy"><figcaption>SHOW: a show for a projector, directed by the music; the bar at the bottom picks the shape, the look and the colours</figcaption></figure>
 </div>
 <p>Eleven visuals: WARP, SKIN, SMOKE, SWARM, SILK, JULIA, MIRROR, SCOPE, TERRAIN, CELLS, VINE. Every one is a small

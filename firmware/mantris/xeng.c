@@ -93,13 +93,13 @@ static void swarm_spawn(int t, x_swarm *s, const float *xp, int note)
 /* ================================================================================================================ */
 /* ORBIT                                                                                                            */
 /* ================================================================================================================ */
-static const float O_RAT[NORAT][6] = {
+const float O_RAT[NORAT][6] = {
   { 1, 2, 3, 4, 5, 6 }, { 2, 3, 4, 6, 8, 12 }, { 3, 4, 5, 7, 8, 9 }, { 2, 3, 5, 7, 11, 13 }, { 4, 5, 6, 9, 10, 12 },
   { 1, 1.618034f, 2.618034f, 4.236068f, 6.854102f, 11.09017f } };
 static const int O_DEG[NODEG][6] = {
   { 0, 12, 0, 24, 12, 0 }, { 0, 2, 4, 5, 7, 9 }, { 0, 3, 7, 10, 14, 17 }, { 0, 7, 14, 19, 24, 31 }, { 0, 4, 7, 12, 16, 19 },
   { 0, -5, -12, -7, -17, -24 } };
-static const float O_CYC[5] = { 2, 4, 8, 16, 32 };          /* beats per cycle: half a bar .. eight bars */
+const float O_CYC[5] = { 2, 4, 8, 16, 32 };          /* beats per cycle: half a bar .. eight bars */
 
 /* ================================================================================================================ */
 /* RAIN                                                                                                             */
@@ -154,10 +154,10 @@ void xeng_start(int t, xstate *x, int eng, const float *xp, int note, float vel,
     for (int k = 0; k < burst; k++) swarm_spawn(t, s, xp, note);
     break; }
   case E_ORBIT: { x_orbit *s = &x->u.orb;
-    s->beat = 0; s->hits = 0;
+    s->beat = VZ.playing ? (double)VZ.tickf / PPQ : 0; s->hits = 0;   /* the planets run on the song's clock: a new note does not send them back */
     int dg = choice(xp[XR_DEGREES], NODEG);
     for (int k = 0; k < 6; k++) {
-      s->ang[k] = 0; s->ph[k] = 0; s->mph[k] = 0; s->env[k] = 0;
+      s->ang[k] = (float)fracd(s->beat / O_CYC[choice(xp[XR_CYCLE], 5)] * O_RAT[choice(xp[XR_RATIOS], NORAT)][k]); s->ph[k] = 0; s->mph[k] = 0; s->env[k] = 0;
       int n2 = scale_fold((int)SONG.scale, (int)SONG.key, note + O_DEG[dg][k]);
       s->f[k] = vd_mtof(tuned((float)n2));
       s->hv[k] = vel;

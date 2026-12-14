@@ -230,6 +230,8 @@ typedef struct {
   volatile uint32_t ring_w;
 } viz_t;
 extern viz_t VZ;
+#define TRN 2048
+extern float TRING[NT][TRN];          /* each track's own sound, mono, after mute: what the SOUND picture shows */
 
 /* ---- modules --------------------------------------------------------------------------------------------------- */
 void tables_init(float sr);
