@@ -1,5 +1,5 @@
 #!/bin/sh
-# The demos for the site: each demo rendered once through its whole arrangement, with a fade at the end, encoded as site/media/<name>.m4a (macOS afconvert). Also keeps the full renders in build/demos/.
+# The demos for the site: each demo rendered through its arrangement, about 45 seconds up into the first drop kept, encoded as site/media/<name>.m4a (macOS afconvert). Also keeps the full renders in build/demos/.
 set -e
 cd "$(dirname "$0")/.."
 NODE=${NODE:-/opt/homebrew/opt/node/bin/node}
@@ -23,14 +23,19 @@ done < build/demos/list
 wait
 k=0; while read name; do
   len=$(sed -n "$((k+1))p" build/demos/list | cut -d' ' -f4)
-  python3 - build/demos/full$k.wav build/demos/cut$k.wav $len <<'P'
-import sys, wave, struct
-src, dst, ln = sys.argv[1], sys.argv[2], float(sys.argv[3])
+  python3 - build/demos/full$k.wav build/demos/cut$k.wav $k <<'P'
+import sys, wave, struct, json
+# the site plays about 45 seconds: whole bars that end eight bars into the first drop (scene 4), faded in and out
+src, dst, k = sys.argv[1], sys.argv[2], int(sys.argv[3])
+r = json.load(open('build/demo_roles.json'))[k]; sc = r['scenes']; bar = 240.0 / r['bpm'] * r['bpb'] / 16
+end = sum(sc[:3]) + min(8, sc[3]); start = max(0, end - max(4, round(45.0 / bar / 4) * 4))
 w = wave.open(src); sr = w.getframerate()
-a, b = int(0.05 * sr), int((ln + 2.0) * sr); b = min(b, w.getnframes()); w.setpos(a); n = b - a
-d = list(struct.unpack('<%dh' % (n * 2), w.readframes(n))); f = int(3.0 * sr)
+a, b = int((0.05 + start * bar) * sr), int((0.05 + end * bar + 1.5) * sr); b = min(b, w.getnframes()); w.setpos(a); n = b - a
+d = list(struct.unpack('<%dh' % (n * 2), w.readframes(n))); f, fi = int(3.0 * sr), int((0.6 if start else 0.0) * sr)
 for i in range(f):
     g = i / f; j = n - 1 - i; d[2 * j] = int(d[2 * j] * g); d[2 * j + 1] = int(d[2 * j + 1] * g)
+for i in range(fi):
+    g = i / fi; d[2 * i] = int(d[2 * i] * g); d[2 * i + 1] = int(d[2 * i + 1] * g)
 o = wave.open(dst, 'w'); o.setnchannels(2); o.setsampwidth(2); o.setframerate(sr); o.writeframes(struct.pack('<%dh' % len(d), *d))
 P
   afconvert -f m4af -d aac -b 160000 build/demos/cut$k.wav site/media/$name.m4a
