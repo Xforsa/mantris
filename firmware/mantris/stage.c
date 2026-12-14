@@ -1,8 +1,8 @@
 /* MANTRIS - the stage (960 x 540): three views.
    CANVAS: eight lanes, each its track's sound drawn as it goes by, the steps on top, sparks where notes land; you play
            a lane by touching it (left to right: up the scale, top to bottom: loud to soft), drag to glide through notes.
-   VISION: the picture, with a side panel: clips (click to launch), four macros (drag), the trick pads (hold).
-   PICTURE: the picture alone.
+   PERFORM: the visual, with a side panel: clips (click to launch), four macros (drag), the trick pads (hold).
+   SHOW: the visual alone, for a projector.
    The title bar switches views; the wheel picks the picture, SHIFT + wheel the colours. MIT License. */
 #include "mantris.h"
 #include "synth.h"
@@ -16,7 +16,7 @@
 static uint16_t STAGE[SW * SH];
 static const uint32_t SCOL[NT] = { 0xFF2E88, 0xFFB020, 0xB8FF3C, 0x38E8FF, 0xA070FF, 0xFF6040, 0x40FFB0, 0xF0F0F0 };
 enum { SV_CANVAS, SV_VISION, SV_DRAW, SV_PICTURE, SV_COUNT };
-static const char *const SV_NAMES[SV_COUNT] = { "CANVAS", "VISION", "DRAW", "PICTURE" };
+static const char *const SV_NAMES[SV_COUNT] = { "PLAY", "PERFORM", "DRAW", "SHOW" };
 static int sview = SV_CANVAS;
 static const char *const TRK_SHORT[16] = { "FRZ", "ALL", "DIVE", "STUT", "ALT", "UP", "TALK", "DOWN", "G1", "G2", "G3", "G4", "LP", "HP", "REV", "TAPE" };
 

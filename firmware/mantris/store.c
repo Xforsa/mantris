@@ -72,4 +72,15 @@ int song_load(int slot)
   return 1;
 }
 
+/* a slot's song name, for the FILE list: read and unpacked into TMP, SONG untouched. 0 = empty slot */
+int song_peek(int slot, char *name, int n)
+{
+  char f[16]; slot_file(slot, f); name[0] = 0;
+  int b = vibe_store_read(f, PACK, (int)sizeof PACK);
+  if (b < 12 || PACK[0] != 0x3153544Du) return 0;
+  for (int i = 0; i < WORDS; i++) ((uint32_t *)&TMP)[i] = 0;
+  if (unpack(PACK + 2, b / 4 - 2, (uint32_t *)&TMP, WORDS) < 64 || TMP.magic != SONG_MAGIC) return 0;
+  const char *s = (const char *)&TMP.spare[36]; int i = 0; for (; i < n - 1 && i < 11 && s[i]; i++) name[i] = s[i]; name[i] = 0;
+  return 1;
+}
 int song_slot_used(int slot) { char f[16]; slot_file(slot, f); return vibe_store_size(f) > 0; }

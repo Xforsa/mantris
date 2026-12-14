@@ -83,6 +83,9 @@ void row_solo(int t, int c, int r)
   row_t *w = &SONG.clip[t][c].row[r];
   w->b = r_pack_b(R_NOTE(*w), R_MUTE(*w), !R_SOLO(*w), R_GROUP(*w));
 }
+static clip_t CLIPB; static int clipb_full;
+void clip_copy(int t, int c) { CLIPB = SONG.clip[t][c]; clipb_full = 1; }
+int clip_paste(int t, int c) { if (!clipb_full) return 0; undo_push(t, c); SONG.clip[t][c] = CLIPB; SONG.clip[t][c].used = 1; return 1; }
 void clip_clear(int t, int c) { undo_push(t, c); clip_t *cl = &SONG.clip[t][c]; for (int r = 0; r < NROW; r++) for (int i = 0; i < NSTEP; i++) st_clear(&cl->st[r][i]); cl->aut_slot[0] = cl->aut_slot[1] = 0; fix_len(cl); }
 
 /* ---- recording: a note from the keys into the clip, at the step the row is on now ------------------------------ */

@@ -750,6 +750,11 @@ void song_new(void)
 {
   demo_build(0);
   for (int t = 0; t < NT; t++) for (int c = 0; c < NCLIP; c++) {
-    clip_t *cl = &SONG.clip[t][c]; for (int i = 0; i < (int)sizeof *cl / 4; i++) ((uint32_t *)cl)[i] = 0; clip_clear(t, c); }
+    clip_t *cl = &SONG.clip[t][c]; for (int i = 0; i < (int)sizeof *cl / 4; i++) ((uint32_t *)cl)[i] = 0; clip_clear(t, c);
+    if (SONG.trk[t].engine != E_DRUM && SONG.trk[t].engine != E_OBJ) {        /* the rows: the scale's notes, low to high */
+      int base = SONG.trk[t].engine == E_BASS ? 36 : 48;
+      for (int r = 0; r < NROW; r++) cl->row[r].b = r_pack_b(scale_note((int)SONG.scale, (int)SONG.key, r, base), 0, 0, 0); } }
   for (int s = 0; s < NCLIP; s++) SONG.scene_follow[s] = 0;
+  for (int i = 36; i <= 39; i++) SONG.spare[i] = 0;                            /* no name, no drawn gates, the scenes' own names */
+  SONG.spare[51] = SONG.spare[52] = 0;
 }

@@ -17,6 +17,8 @@ void row_clear(int t, int c, int r);
 int row_duplicate(int t, int c, int r);
 void row_solo(int t, int c, int r);
 void clip_clear(int t, int c);
+void clip_copy(int t, int c);
+int clip_paste(int t, int c);
 int rec_note(int t, int note, int vel, int fold, int scale, int key);
 int rec_auto(int t, int slot, float v);
 int rec_trick(int t, int code);

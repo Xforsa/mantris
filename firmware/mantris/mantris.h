@@ -140,6 +140,9 @@ typedef struct {
 #define NSCN 22
 extern const char *const SCENE_NAMES[NSCN];
 #define SONG_SCN ((uint8_t *)&SONG.spare[51])
+/* the song's name: spare[36..38], 11 letters and a 0 (all 0 in older songs: no name). spare[39]: the gate curves drawn by hand, a bit each */
+#define SONG_NAME ((char *)&SONG.spare[36])
+#define SONG_GDRAWN (SONG.spare[39])
 const char *scene_name(int i);
 #define NMETER 7
 extern const int METER_16[NMETER];
