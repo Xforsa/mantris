@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")/.."
 W=build/mantris.wasm; O=docs/shots; mkdir -p $O
-P="0.2,3,2,1,1;0.25,3,2,0,1"   # F3 on the start screen: the first demo plays
+P="1,3,2,1,1;1.05,3,2,0,1"   # F3 on the start screen: the first demo plays
 d() { /opt/homebrew/opt/node/bin/node tools/screen-shot.mjs $W $O/$1.png $2 "$P${3:+;$3}" >/dev/null; }
 s() { /opt/homebrew/opt/node/bin/node tools/stage-shot.mjs $W $O/$1.png $2 "$P${3:+;$3}" >/dev/null; }
 /opt/homebrew/opt/node/bin/node tools/screen-shot.mjs $W $O/home.png 2 >/dev/null
@@ -37,7 +37,7 @@ x() { n=$(( ($2 - 5 + 26) % 26 )); E="5,4,4,1,1;5.1,4,4,1,1;5.2,4,4,1,1;5.3,3,6,
 x sound-swarm 10; x sound-orbit 11; x sound-rain 12; x sound-insect 13
 x sound-bow 14; x sound-blow 15; x sound-chaos 16; x sound-byte 17
 x sound-keys 18; x sound-organ 19; x sound-strings 20; x sound-chip 21; x sound-metal 22; x sound-chop 23; x sound-canvas 24; x sound-compass 25
-d mind 9 "4,3,13,1,1;4.1,3,13,0,1;4.3,3,6,1,1;4.35,3,5,1,1;4.4,3,5,0,1;4.5,3,6,0,1;7,3,19,1,1;7.1,3,19,0,1;7.3,3,19,1,1;7.4,3,19,0,1"
+d mind 9 "7,3,19,1,1;7.1,3,19,0,1;7.3,3,19,1,1;7.4,3,19,0,1"
 # LAB on track 4 made a WAVE track (SHIFT + F2 twenty-three times from VOICE), put on osc A, a chord
 L="5,4,4,1,1;5.1,4,4,1,1;5.2,4,4,1,1;5.3,3,6,1,1"; t=5.35; i=0
 while [ $i -lt 23 ]; do L="$L;$t,3,1,1,1;$t,3,1,0,1"; t=$(echo "$t+0.01"|bc); i=$((i+1)); done

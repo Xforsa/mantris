@@ -7,6 +7,7 @@
 #include "tables.h"
 #include "objects.h"
 #include "seq.h"
+#include "fx.h"
 
 /* ---- default sounds ---------------------------------------------------------------------------------------------- */
 static void synth_defaults(float *p)
@@ -705,6 +706,41 @@ static void arrange_n(const int *b, int n, int loop)
 {
   for (int s = 0; s < n; s++) { follow(s, s == n - 1 ? loop : s + 1, b[s]); SONG.scene_follow[s] |= 1u << 16; }
 }
+/* notes of a row: chance, condition, velocity deviation, offset, for every `every`-th note from note `from` (-1 keeps what is there) */
+static void st_mod(int t, int c, int r, int from, int every, int chance, int cond, int dev, int off)
+{
+  clip_t *cl = &SONG.clip[t][c]; int k = -1;
+  for (int s = 0; s < NSTEP; s++) { step_t *x = &cl->st[r][s]; if (!S_VEL(*x)) continue;
+    if (++k < from || (k - from) % (every > 0 ? every : 1)) continue;
+    x->b = s_pack_b(S_PITCH(*x), chance >= 0 ? chance : S_CHANCE(*x), cond >= 0 ? cond : S_COND(*x), dev >= 0 ? dev : S_DEV(*x));
+    if (off != -99) x->a = s_pack_a(S_VEL(*x), S_LEN(*x), off, S_REP(*x), S_RAMP(*x)); }
+}
+/* a row: rate, direction, swing, group (-1 keeps) */
+static void row_mod(int t, int c, int r, int rate, int dir, int swing, int group)
+{
+  row_t *w = &SONG.clip[t][c].row[r];
+  w->a = r_pack_a(R_LEN(*w), rate >= 0 ? rate : R_RATE(*w), dir >= 0 ? dir : R_DIR(*w), swing >= 0 ? swing : R_SWING(*w));
+  w->b = r_pack_b(R_NOTE(*w), R_MUTE(*w), R_SOLO(*w), group >= 0 ? group : R_GROUP(*w));
+}
+static void lfo_fade(int t, int a, int b) { SONG.trk[t].spare[1] = (uint32_t)clampi(a, 0, 255) | (uint32_t)clampi(b, 0, 255) << 8; }
+static void gates(int a, int b, int c, int d) { SONG.gate_sel[0] = (uint32_t)a; SONG.gate_sel[1] = (uint32_t)b; SONG.gate_sel[2] = (uint32_t)c; SONG.gate_sel[3] = (uint32_t)d; }
+/* the notes of a row take these conditions in turn */
+static void st_conds(int t, int c, int r, const uint8_t *cs, int n)
+{
+  clip_t *cl = &SONG.clip[t][c]; int k = 0;
+  for (int s = 0; s < NSTEP; s++) { step_t *x = &cl->st[r][s]; if (!S_VEL(*x)) continue;
+    x->b = s_pack_b(S_PITCH(*x), S_CHANCE(*x), cs[k++ % n], S_DEV(*x)); }
+}
+/* a lock on every `every`-th note of a row, from note `from` */
+static void lock_notes(int t, int c, int r, int from, int every, int slot, float v)
+{
+  clip_t *cl = &SONG.clip[t][c]; int k = 0;
+  for (int s = 0; s < NSTEP; s++) { if (!S_VEL(cl->st[r][s])) continue;
+    if (k >= from && (k - from) % every == 0) lock_set(t, c, r, s, slot, v); k++; }
+}
+static void mind_label(int st) { MIND_CFG = (MIND_CFG & ~(15u << 16)) | (uint32_t)st << 16; }
+/* an insert with its own defaults */
+static void fx_def(int t, int slot, int type) { fx_set(t, slot, type, FX_DEF[type][0], FX_DEF[type][1], FX_DEF[type][2], FX_DEF[type][3]); }
 #include "demos.inc"
 
 void demo_build(int i) { DEMO_FN[i % NDEMO](); }

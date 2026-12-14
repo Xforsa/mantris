@@ -25,6 +25,7 @@ int mind_map(int t, int note, double tick);  /* the note a following track plays
 void mind_chord_name(int i, char *buf);      /* "Am7" */
 void mind_roman(int i, char *buf);           /* "VI" */
 void mind_style(int style);                  /* the style's progression */
+int mind_style_now(void);                    /* the style the chords are, or -1 (chords of your own) */
 void mind_dice(uint32_t seed);               /* a new progression that makes sense */
 void mind_set(int on, int len, int n);
 #endif

@@ -12,6 +12,9 @@ extern float AUT_V[NT][2];
 /* a lane whose slot is AUT_TRICKS plays the tricks: byte 1 none, 2..17 trick 0..15, 18 BUILD (rising) */
 #define AUT_TRICKS 0x100
 extern volatile uint32_t SEQ_TRICK, SEQ_BUILDN;
+/* a knob turned (or a trick pad pressed) over a lane of the playing clip: that lane rests until the clip starts again.
+   AUT_HOLD[t] = lanes (bits 0, 1) | AUT_LAUNCH[t] << 8 at the time (control writes, audio reads) */
+extern volatile uint32_t AUT_HOLD[NT], AUT_LAUNCH[NT];
 
 typedef struct {
   float bpm, step_sec;        /* a sixteenth in seconds */

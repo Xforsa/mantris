@@ -642,7 +642,7 @@ static void ctl_turn(const ctl *c, float d)
 /* ================================================================================================================ */
 /* the demo: it plays by itself, scenes and tricks, until anything is touched                                        */
 /* ================================================================================================================ */
-static int demo_song, demo_next_trick, demo_trick_off;
+static int demo_song, demo_next_trick, demo_trick_off, demo_since;
 static void demo_stop(void)
 {
   if (!UI.demo) return;
@@ -665,7 +665,7 @@ static void demo_tick(void)
     ui_toast(SAY[(unsigned)(f / 7) % 10]);
     if ((vd_rand() & 7) == 0) { REQ.build_req++; UI.builds++; }
   }
-  if (f > 60 * 150 && (f % (60 * 150)) == 0) {               /* every two and a half minutes the next song */
+  if (f > demo_since && (f - demo_since) % (60 * 150) == 0) { /* every two and a half minutes after the pick, the next song */
     demo_song = (demo_song + 1) % NDEMO; demo_build(demo_song); params_from_song();
     char b[32] = "DEMO: "; scat(b, DEMO_NAMES[demo_song]); ui_toast(b);
   }
@@ -689,7 +689,7 @@ static void start_pick(int i)
     REQ.scene_req = ((REQ.scene_req >> 8) + 1) << 8 | 1u; return; }
   if (i >= 2) {                                               /* a demo: it plays by itself until anything is touched */
     demo_song = i - 2; demo_build(demo_song); params_from_song(); page_set(PG_SOUND);
-    UI.demo = 1; REQ.demo = 1; demo_next_trick = UI.frame + 400; demo_trick_off = 0;
+    UI.demo = 1; REQ.demo = 1; demo_next_trick = UI.frame + 400; demo_trick_off = 0; demo_since = UI.frame;
     REQ.scene_req = ((REQ.scene_req >> 8) + 1) << 8 | 1u; if (!(REQ.play & 1)) REQ.play++;
     char t[32] = "DEMO: "; scat(t, DEMO_NAMES[demo_song]); ui_toast(t); return; }
   labels(); ui_toast("YOUR SONG");                            /* CONTINUE: the song as it was, PLAY plays it */
@@ -786,8 +786,28 @@ static void play_note(int note, int vel, int on)
   if (UI.rec && VZ.playing) { if (rec_note(UI.track, note, vel, UI.fold, (int)SONG.scale, (int)SONG.key) >= 0) UI.dirty = 1; }
 }
 
+/* ---- automation and the hand: a knob turned over a lane of the playing clip takes it over until the clip starts again ---- */
+static int ctl_aut_slot(const ctl *c) { return c->kind == K_TP ? tp_slot(c) : c->kind == K_DP ? UI.row * DSLOTS + c->slot : -1; }
+static int aut_lane(int t, int slot)              /* the lane (0, 1) of the playing clip that moves this slot now, or -1 */
+{
+  int c = VZ.cur_clip[t]; if (c < 0 || slot < 0 || !VZ.playing) return -1;
+  const clip_t *cl = &SONG.clip[t][c];
+  for (int k = 0; k < 2; k++) if (cl->aut_slot[k] == (uint32_t)slot + 1) {
+    uint32_t h = AUT_HOLD[t]; if (h >> 8 == (AUT_LAUNCH[t] & 0xFFFFFFu) && (h >> k & 1)) return -1;
+    return k; }
+  return -1;
+}
+static int aut_take(int t, int slot)
+{
+  if (UI.rec) return 0;                           /* recording: the hand writes the lane instead */
+  int k = aut_lane(t, slot); if (k < 0) return 0;
+  uint32_t n = AUT_LAUNCH[t] & 0xFFFFFFu, h = AUT_HOLD[t], lanes = h >> 8 == n ? h & 3u : 0u;
+  AUT_HOLD[t] = (lanes | 1u << k) | n << 8;
+  return 1;
+}
 static void trick_pad(int pad, int down)
 {
+  if (down) { int any = 0; for (int t = 0; t < NT; t++) any |= aut_take(t, AUT_TRICKS); if (any) ui_toast("CLIP TRICKS PAUSED TILL IT STARTS AGAIN"); }
   int k = pad;
   if (down) {
     if (UI.shift) { UI.latched[pad] = !UI.latched[pad]; param_set(P_TR0 + k, UI.latched[pad] ? 1.0f : 0.0f); return; }
@@ -982,7 +1002,7 @@ void ui_event(const vibe_event *e)
     if (y >= 40 && y < 68 && !UI.lab && !UI.mind && !UI.clips) { page_set(x * PG_COUNT / 480); return; }
     return;
   }
-  if (e->type == VIBE_EV_NOTE) { play_note(e->id, clampi((int)(e->value * 127), 1, 127), e->down); return; }
+  if (e->type == VIBE_EV_NOTE) { if (e->down) demo_stop(); play_note(e->id, clampi((int)(e->value * 127), 1, 127), e->down); return; }
   if (e->type == VIBE_EV_ENCODER) {
     demo_stop();
     float d = e->value; int id2 = d > 0 ? 1 : -1;
@@ -994,7 +1014,9 @@ void ui_event(const vibe_event *e)
       }
       const bank *b = cur_bank(0);
       if (UI.held_step && UI.page != PG_SEQ && (b->c[e->id].kind == K_TP || b->c[e->id].kind == K_DP)) { lock_turn(&b->c[e->id], d); return; }
-      ctl_turn(&b->c[e->id], d); rec_knob(&b->c[e->id]); return;
+      ctl_turn(&b->c[e->id], d); rec_knob(&b->c[e->id]);
+      if (aut_take(UI.track, ctl_aut_slot(&b->c[e->id]))) ui_toast("AUTOMATION PAUSED TILL THE CLIP STARTS AGAIN");
+      return;
     }
     if (e->id == VE_A) { track_set(UI.track + id2); return; }
     if (e->id == VE_B) {
@@ -1275,9 +1297,12 @@ static void draw_encoders(void)
     float hot = clampf(1.0f - (float)(UI.frame - val_at[i]) / 20.0f, 0, 1);     /* a value just turned glows */
     vg_text(nm, x + 4, y + dy, VG_SMALL, vg_mix(C_BG, locked ? C_AMBER : vg_mix(C_DIM, TCOL[UI.track], hot), in), 0);
     vg_text(v, x + 4, y + 16 + dy, VG_MED, vg_mix(C_BG, locked ? C_AMBER : C_INK, in), 0);
+    int al = (c->kind == K_TP || c->kind == K_DP) && !locked ? aut_lane(UI.track, ctl_aut_slot(c)) : -1;
     if (locked) vg_text("LOCK", x + 108, y, VG_SMALL, C_AMBER, 2);
+    else if (al >= 0) vg_text("AUTO", x + 108, y, VG_SMALL, C_CYAN, 2);
     if (c->kind == K_TP || c->kind == K_DP || c->kind == K_MAS || c->kind == K_TRK || c->kind == K_FX) {
       float f = ctl_get(c);
+      if (al >= 0 && AUT_S[UI.track][al] == ctl_aut_slot(c)) f = AUT_V[UI.track][al];   /* the lane moves it: show where it is */
       if (vd_absf(f - shown[i]) > 0.001f && UI.frame - bank_at > 1) val_at[i] = UI.frame;
       shown[i] += (f - shown[i]) * (UI.frame - bank_at < 2 ? 1.0f : 0.35f);       /* the bar catches up, it does not jump */
       vg_rect(x + 4, y + 44, 104, 4, 0x2A2436);
@@ -1871,9 +1896,10 @@ static void draw_fx(void)
   }
   static const char *const TN[16] = { "FREEZE", "FRZ ALL", "DIVE", "STUTTER", "ALT", "UP", "TALK", "DOWN", "GATE 1", "GATE 2", "GATE 3", "GATE 4", "LOW P", "HIGH P", "REVERSE", "TAPE" };
   for (int i = 0; i < 16; i++) {
-    int x = 10 + (i % 8) * 58, y = 162 + (i / 8) * 42, on = (REQ.trick >> i) & 1;
-    vg_round(x, y, 54, 36, 6, on ? C_MAG : 0x17141F);
-    vg_text(TN[i], x + 27, y + 12, VG_SMALL, on ? C_BG : C_DIM, 1);
+    int x = 10 + (i % 8) * 58, y = 162 + (i / 8) * 42, on = (REQ.trick >> i) & 1, clip = VZ.playing && (SEQ_TRICK >> i & 1);
+    vg_round(x, y, 54, 36, 6, on ? C_MAG : clip ? 0x0E3A44 : 0x17141F);     /* the clip plays it: cyan */
+    if (clip && !on) vg_frame(x, y, 54, 36, 1, C_CYAN);
+    vg_text(TN[i], x + 27, y + 12, VG_SMALL, on ? C_BG : clip ? C_CYAN : C_DIM, 1);
   }
 }
 
@@ -1897,7 +1923,7 @@ static void draw_mind(void)
   char b[24], n2[8];
   vg_text("MIND", 10, 46, VG_BOLD, MIND_ON ? C_LIME : C_DIM, 0);
   vg_text(MIND_ON ? "ON" : "OFF  (F1)", 62, 47, VG_SMALL, MIND_ON ? C_LIME : C_DIM, 0);
-  scpy(b, MSTYLE_NAMES[MIND_STYLE]); vg_text(b, 240, 46, VG_BOLD, C_AMBER, 1);
+  { int st = mind_style_now(); scpy(b, st >= 0 ? MSTYLE_NAMES[st] : "OWN CHORDS"); vg_text(b, 240, 46, VG_BOLD, C_AMBER, 1); }
   scpy(b, MLEN_NAMES[MIND_LEN]); scat(b, " EACH"); vg_text(b, 470, 47, VG_SMALL, C_DIM, 2);
   int n = MIND_N, now = MIND_ON ? MIND_NOW : -1;
   for (int i = 0; i < 8; i++) {

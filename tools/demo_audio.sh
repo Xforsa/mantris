@@ -14,8 +14,9 @@ s = open('firmware/mantris/demos.inc').read()
 for n in re.search(r'DEMO_NAMES\[NDEMO\] = \{ (.*) \};', s).group(1).split(', '): print(n.strip('"').lower().replace(' ', '-'))
 P
 while read k bpm fn len; do
-  EV="0.01,3,13,1,1;0.015,3,13,0,1"
-  i=0; while [ $i -lt $k ]; do a=$(echo "0.02+$i*0.01" | bc); EV="$EV;$a,3,6,1,1;$(echo "$a+0.002"|bc),3,5,1,1;$(echo "$a+0.004"|bc),3,5,0,1;$(echo "$a+0.006"|bc),3,6,0,1"; i=$((i+1)); done
+  EV=""                    # the start screen opens on the first demo: DATA k steps down, then ENTER
+  i=0; while [ $i -lt $k ]; do EV="$EV$(echo "0.01+$i*0.002" | bc),4,6,0,1;"; i=$((i+1)); done
+  EV="${EV}0.03,3,9,1,1;0.035,3,9,0,1"
   secs=$(echo "$len+3" | bc)
   $NODE tools/render.mjs build/mantris.wasm build/demos/full$k.wav $secs "$EV" "" >/dev/null &
 done < build/demos/list

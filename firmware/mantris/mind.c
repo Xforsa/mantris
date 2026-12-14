@@ -98,16 +98,25 @@ void mind_set(int on, int len, int n)
   MIND_CFG = (MIND_CFG & ~0x7F1u) | (uint32_t)(on & 1) | (uint32_t)(len & 3) << 4 | (uint32_t)(clampi(n, 1, 8) - 1) << 8;
 }
 static void put(int i, int deg, int col) { MIND_CH(i) = (uint32_t)deg | (uint32_t)col << 8; }
+static const int8_t MS_DEG[NMSTYLE][9] = {   /* count, then degrees */
+  { 1, 0 }, { 4, 0, 6, 5, 4 }, { 4, 0, 3, 4, 0 }, { 4, 0, 4, 5, 3 }, { 4, 0, 5, 2, 6 }, { 2, 0, 1 }, { 8, 0, 3, 6, 2, 5, 1, 4, 0 }, { 4, 0, 0, 5, 4 } };
+int mind_style_now(void)                        /* the style whose progression the chords are now, or -1: chords of your own */
+{
+  int st = MIND_STYLE, sn = sc_n();
+  if (MS_DEG[st][0] != MIND_N) return -1;
+  for (int i = 0; i < MIND_N; i++) if ((int)(MIND_CH(i) & 255) != MS_DEG[st][1 + i] % sn) return -1;
+  return st;
+}
 void mind_style(int st)
 {
-  static const int8_t S[NMSTYLE][9] = {   /* count, then degrees */
-    { 1, 0 }, { 4, 0, 6, 5, 4 }, { 4, 0, 3, 4, 0 }, { 4, 0, 4, 5, 3 }, { 4, 0, 5, 2, 6 }, { 2, 0, 1 }, { 8, 0, 3, 6, 2, 5, 1, 4, 0 }, { 4, 0, 0, 5, 4 } };
+  #define S MS_DEG
   static const int8_t C[NMSTYLE] = { MC_SUS2, MC_TRIAD, MC_TRIAD, MC_TRIAD, MC_TRIAD, MC_SUS2, MC_SEVEN, MC_SEVEN };
   st = clampi(st, 0, NMSTYLE - 1);
   int n = S[st][0], sn = sc_n();
   for (int i = 0; i < 8; i++) put(i, S[st][1 + (i % n)] % sn, (st == 7 && i == 3) ? MC_SUS4 : C[st]);
   MIND_CFG = (MIND_CFG & ~(15u << 16)) | (uint32_t)st << 16;
   mind_set((int)MIND_ON, MIND_LEN, n);
+  #undef S
 }
 void mind_dice(uint32_t seed)
 {

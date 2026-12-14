@@ -79,7 +79,7 @@ uint32_t s_pack_b(int pitch, int chance, int cond, int dev)
 }
 uint32_t r_pack_a(int len, int rate, int dir, int swing)
 {
-  return (uint32_t)clampi(len - 1, 0, 127) | (uint32_t)clampi(rate, 0, RT_COUNT - 1) << 8 | (uint32_t)clampi(dir, 0, 3) << 16 |
+  return (uint32_t)clampi(len - 1, 0, 127) | (uint32_t)clampi(rate, 0, RT_COUNT - 1) << 8 | (uint32_t)clampi(dir, 0, DIR_COUNT - 1) << 16 |
          (uint32_t)clampi(swing, 0, 100) << 24;
 }
 uint32_t r_pack_b(int note, int mute, int solo, int group)
@@ -104,6 +104,7 @@ static float SR = 48000.0f;
 bev BEV[NT][NBEV];
 int AUT_S[NT][2]; float AUT_V[NT][2];
 volatile uint32_t SEQ_TRICK, SEQ_BUILDN;
+volatile uint32_t AUT_HOLD[NT], AUT_LAUNCH[NT];
 static int build_prev[NT];
 int BEVN[NT];
 seq_info SEQ;
@@ -156,7 +157,7 @@ static void clip_start(int t, int c, double t0)
     }
     PQN[t] = k;
   }
-  cur_clip[t] = c; clip_t0[t] = t0; VZ.clip_start[t] = (float)t0;
+  cur_clip[t] = c; clip_t0[t] = t0; VZ.clip_start[t] = (float)t0; AUT_LAUNCH[t]++;
   if (c < 0) return;
   const clip_t *cl = &SONG.clip[t][c];
   for (int r = 0; r < NROW; r++) {
@@ -468,7 +469,8 @@ void seq_block(int n)
     int len = (int)cl->length; if (len < 1) len = 1;
     long pos = (long)((tick - clip_t0[t]) / (PPQ / 4)); if (pos < 0) pos = 0;
     int i = (int)(pos % len);
-    for (int k = 0; k < 2; k++) if (cl->aut_slot[k] && cl->aut[k][i]) {
+    uint32_t hold = AUT_HOLD[t] >> 8 == (AUT_LAUNCH[t] & 0xFFFFFF) ? AUT_HOLD[t] & 3u : 0u;   /* lanes a hand took over, until the clip starts again */
+    for (int k = 0; k < 2; k++) if (cl->aut_slot[k] && cl->aut[k][i] && !(hold >> k & 1)) {
       int sl = (int)cl->aut_slot[k] - 1, q = cl->aut[k][i] - 1;
       if (sl == AUT_TRICKS) {
         if (q >= 1 && q <= TR_COUNT) trick |= 1u << (q - 1);

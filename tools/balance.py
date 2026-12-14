@@ -17,10 +17,8 @@ levels = json.load(open(lv_path)) if os.path.exists(lv_path) else {}
 
 
 def render(k, t):
-    ev = '0.01,3,13,1,1;0.015,3,13,0,1'
-    for i in range(k):
-        a = 0.02 + i * 0.01
-        ev += ';%.3f,3,6,1,1;%.3f,3,5,1,1;%.3f,3,5,0,1;%.3f,3,6,0,1' % (a, a + 0.002, a + 0.004, a + 0.006)
+    ev = ''.join('%.3f,4,6,0,1;' % (0.01 + i * 0.002) for i in range(k))      # the start screen: DATA to demo k, ENTER
+    ev += '0.03,3,9,1,1;0.035,3,9,0,1;0.05,3,13,1,1;0.055,3,13,0,1'      # and K4: MIX, where a pad solos a track
     ev += ';0.6,1,%d,1,1;0.65,1,%d,0,0' % (8 + t, 8 + t)
     out = 'build/bal/d%d_t%d.wav' % (k, t)
     sc = roles[k].get('scenes', BARS); bar = 240.0 / roles[k]['bpm'] * roles[k].get('bpb', 16) / 16
