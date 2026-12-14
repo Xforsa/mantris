@@ -668,6 +668,8 @@ static const float VOWELS[5][2] = { { 800, 1150 }, { 400, 1700 }, { 300, 2200 },
 #define REV_MAX (192000 * 2)
 static float rvL[REV_MAX], rvR[REV_MAX]; static int rv_w; static float rv_pos, rv_mix, ts_rate = 1, ts_pos, ts_mix;
 
+static float tw_k = 0.002f;                  /* how fast TWIST comes in and goes: set from the tempo every block */
+static float gate_amt; static const uint8_t *gate_last;
 static float gate_s = 1, lim_env, drop_s = 1, hp_s, riser_amp, boom_ph, boom_t = 99, lp_s, hpf_s;
 static vd_svf bhpL, bhpR, risF, plL, plR, phL, phR, wideF, pushF[2]; static vd_svf_c bhpC, risC, plC, phC, wideC, pushC;
 static vd_noise NZ2 = { 0x9E3779B9u };
@@ -731,7 +733,7 @@ static void freezer_tick(freezer *z, float *l, float *r, int t)
 static void twist_tick(float *l, float *r, float ratio, int on, int talk_on, int vowel)
 {
   twL[tw_w] = *l; twR[tw_w] = *r;
-  tw_mix += ((on ? 1.0f : 0.0f) - tw_mix) * (1.0f / (0.01f * SR));
+  tw_mix += ((on ? 1.0f : 0.0f) - tw_mix) * tw_k;
   if (tw_mix > 0.0005f) {
     tw_d += 1.0f - ratio;
     while (tw_d < 0) tw_d += tw_g;
@@ -822,6 +824,11 @@ void fx_master(float *kL, float *kR, float *dL, float *dR, float *mL, float *mR,
   for (int g = 0; g < 4; g++) if (trick >> (TR_GATE1 + g) & 1) gate_k = g;
   const uint8_t *gc = gate_k >= 0 ? SONG.gate[SONG.gate_sel[gate_k] & (NGATE - 1)] : 0;
   float depth = M[M_GATE_DEPTH];
+  /* the tricks come in and go out in time: a gate and a filter sweep in over two beats and out over one, TWIST over a sixteenth */
+  float beat_n = step_sec * 4.0f * SR; if (beat_n < 2000) beat_n = 2000;
+  float g_in = 0.5f / beat_n, g_out = 1.0f / beat_n;           /* in over two beats, out over one */
+  tw_k = 1.0f / (step_sec * SR * 0.8f + 1.0f);
+  if (gc) gate_last = gc;
 
   static const float DQ[4] = { 2, 3, 4, 6 };
   int dsel = clampi((int)(M[M_DLY_TIME] * 3.0f + 0.5f), 0, 3);
@@ -864,7 +871,8 @@ void fx_master(float *kL, float *kR, float *dL, float *dR, float *mL, float *mR,
     float ris = riser_amp > 0.0005f ? vd_svf_tick(&risF, &risC, vd_noise_next(&NZ2)).bp * riser_amp : 0.0f;
     /* GATE */
     float gv = 1;
-    if (gc) gv = 1.0f - depth * (1.0f - (float)gc[(int)(bar_pos * GATE_N) & (GATE_N - 1)] / 255.0f);
+    gate_amt += gc ? (gate_amt < 1 ? g_in : 0) : (gate_amt > 0 ? -g_out : 0); gate_amt = clampf(gate_amt, 0, 1);
+    if (gate_amt > 0 && gate_last) gv = 1.0f - depth * gate_amt * (1.0f - (float)gate_last[(int)(bar_pos * GATE_N) & (GATE_N - 1)] / 255.0f);
     gate_s += (gv - gate_s) * (1.0f / (0.0015f * SR));
     float oL = (tL + retL) * gate_s, oR = (tR + retR) * gate_s;
     /* the drop: one beat of nothing, then the boom */
@@ -879,7 +887,7 @@ void fx_master(float *kL, float *kR, float *dL, float *dR, float *mL, float *mR,
     if (dive_on && FA.active) { dive_t += ISR; FA.rate = vd_exp2(-dive_t / (step_sec * 4.0f)); if (FA.rate < 0.25f) FA.rate = 0.25f; }
     freezer_tick(&FA, &Lx, &Rx, NT);
     /* LP / HP sweeps on the keys */
-    lp_s += ((lp_on ? 1.0f : 0.0f) - lp_s) * 0.00015f; hpf_s += ((hp_on ? 1.0f : 0.0f) - hpf_s) * 0.00015f;
+    lp_s = clampf(lp_s + (lp_on ? g_in : -g_out), 0, 1); hpf_s = clampf(hpf_s + (hp_on ? g_in : -g_out), 0, 1);
     if ((f & 15) == 0) { vd_svf_set(&plC, 18000.0f * vd_exp2(-lp_s * 7.0f), 1.2f, SR); vd_svf_set(&phC, 20.0f * vd_exp2(hpf_s * 9.0f), 1.2f, SR); }
     if (lp_s > 0.001f) { Lx = vd_svf_tick(&plL, &plC, Lx).lp; Rx = vd_svf_tick(&plR, &plC, Rx).lp; }
     if (hpf_s > 0.001f) { Lx = vd_svf_tick(&phL, &phC, Lx).hp; Rx = vd_svf_tick(&phR, &phC, Rx).hp; }
