@@ -269,6 +269,8 @@ PERC = ['......x.......x.', '...x......x..x..', '.x....x..x....x.', '......x...x
 def drums(d, t, fl, clap=True, snare_roll=1, twist_hat='8T'):
     """the whole arrangement for a drum track; fl picks the flavour, snare_roll the build's roll row"""
     f = fl % 8
+    # the percussion row as a low conga: the kits' blips and bells ring too high over a rolling bass
+    d.c('drum_voice(SONG.trk[%d].p, 6, DT_TOM, 2, 0.40f, 0.40f, 0.45f, 0.60f, 0.50f, 0.55f)' % t)
     # INTRO: the kick alone, the hats come in
     d.drum(t, INTRO, 0, R('X...', 28) + FILLS[f])
     d.drum(t, INTRO, 3, R('.' * 16, 4) + R(OHAT[f], 4))
@@ -353,7 +355,7 @@ def arp(chords, shape=(0, 1, 2, 1)):
 # =================================================================================================================
 # 1. ELECTRIC MONK: E phrygian dominant, 145. A rolling bass, a snake of a sync lead, a monk who chants and talks,
 #    sitar arps, laser zaps, tablas.
-d = Demo('demo_monk', 'ELECTRIC MONK', 145, 4, 'PHRYG DOM', meter=5, tune=4, fit=True)
+d = Demo('demo_monk', 'ELECTRIC MONK', 145, 4, 'PHRYG DOM')
 d.roles = 'DBLVlPFK'
 d.kit(0, 1, 0.95, 'DRUMS')
 d.tk(1, 'BASS', 0, 0.80, 0.0, 0.0, 'ROLLER')
@@ -361,7 +363,7 @@ d.tk(2, 'WAVE', 2, 0.42, 0.40, 0.25, 'SNAKE LEAD')
 d.tk(3, 'VOICE', 5, 0.50, 0.30, 0.45, 'MONK')
 d.tk(4, 'PLUCK', 10, 0.42, 0.45, 0.30, 'SITAR', -0.3)
 d.tk(5, 'PAD', 1, 0.38, 0.10, 0.60, 'CLOUD')
-d.tk(6, 'BYTE', 1, 0.30, 0.50, 0.30, 'CHIRPS', 0.35)
+d.tk(6, 'FM4', 8, 0.30, 0.50, 0.30, 'ZAPS', 0.35)
 d.kit(7, 9, 0.55, 'TABLAS', 0.2)
 d.fx(2, 0, 'FX_DIST', 0.35, 0, 0.7, 0.5)
 d.fx(4, 0, 'FX_PHASER', 0.3, 0.6, 0.4, 0.4)
@@ -416,10 +418,10 @@ d.fxd(1, 1, 'FX_COMP')                                    # the rolling bass hel
 d.fx(5, 0, 'FX_MOTION', 0.60, 0.30, 0.40, 0.0)           # the pad's filter breathes
 d.fxd(7, 0, 'FX_TRANSIENT')                               # tablas with more snap
 d.conds(7, DROP, 6, 'C_ALWAYS', 'C_1_2', 'C_ALWAYS', 'C_2_2', 'C_1_4', 'C_ALWAYS', 'C_3_4')
-d.row(7, GROOVE, 6, dir='PING')
+d.row(0, GROOVE, 2, dir='PING')                            # the closed hats run back and forth
 d.steps_mod(0, DROP, 4, every=2, start=1, off=6)          # every other clap a hair late
 d.gates(0, 2, 4, 6)
-d.mind(1, '0054', 'MC_TRIAD', '.mmmcc..', style=7)
+d.mind(1, '0056', 'MC_TRIAD', '.mmmcc..')
 DEMOS.append(d)
 
 # =================================================================================================================
@@ -571,7 +573,7 @@ def every(d, c, pat):
 
 # SERPENT: A hungarian minor, 147. A growling bass rolls on the off beats, a bent lead snakes low through the scale,
 # marimbas answer, a choir opens the break, cut-up voices stutter on the drops, a gong lands every eight bars.
-d = Demo('demo_serpent', 'SERPENT', 147, 9, 'HUNGARIAN', meter=6, tune=6, fit=True)
+d = Demo('demo_serpent', 'SERPENT', 147, 9, 'HUNGARIAN')
 d.roles = 'DBLVlPMK'
 d.kit(0, 7, 0.95, 'DRUMS')
 d.tk(1, 'BASS', 4, 0.80, 0.0, 0.0, 'GROWLER')
@@ -579,7 +581,7 @@ d.tk(2, 'COMPASS', 3, 0.42, 0.40, 0.25, 'BENT LEAD')
 d.tk(3, 'CHOP', 1, 0.40, 0.35, 0.30, 'VOICE CUTS', -0.2)
 d.tk(4, 'PLUCK', 7, 0.40, 0.45, 0.30, 'MARIMBA', 0.3)
 d.tk(5, 'STRINGS', 2, 0.36, 0.10, 0.60, 'CHOIR')
-d.tk(6, 'OBJ', 3, 0.36, 0.20, 0.55, 'GONG')
+d.tk(6, 'METAL', 1, 0.36, 0.20, 0.55, 'GONG')
 d.kit(7, 9, 0.50, 'TRIBAL', -0.25)
 d.p(2, 'SL_VMODE', 1.0); d.p(2, 'SL_GLIDE', 0.22)
 d.fx(2, 0, 'FX_DIST', 0.30, 0, 0.55, 0.45)
@@ -632,10 +634,10 @@ d.tricks(0, DROP2, '.' * 28 + 'SSSS' + '.' * 28 + 'LLLL' + '.' * 28 + 'DDDD' + '
 d.tricks(0, TWIST, '.' * 56 + 'TTTTTTTT' + '.' * 56 + 'PPPPPPPP')
 d.fx(1, 1, 'FX_EQ', 0.62, 0.42, 0.50, 0.50)              # more weight under the growl
 d.conds(7, DROP, 6, 'C_1_3', 'C_ALWAYS', 'C_2_3', 'C_3_3')
-d.row(7, GROOVE, 6, dir='RAND')
-d.row(7, TWIST, 5, rate='2')
+d.row(0, GROOVE, 2, dir='RAND')                            # the closed hats in a random order
+d.row(0, TWIST, 7, rate='2')
 d.gates(12, 13, 14, 15)
-d.mind(1, '0340', 'MC_TRIAD', '.mmmcc..', style=2)
+d.mind(1, '0034', 'MC_TRIAD', '.mmmcc..')
 DEMOS.append(d)
 
 # ROTOR SERMON: C minor, 6/8, 100. An organ with its speaker spinning, a choir, piano answers, horns on the shout.
@@ -700,13 +702,13 @@ DEMOS.append(d)
 # IRON LOTUS: D double harmonic, 138. A rubber bass that bounces around the kick, a driven organ that sings the
 # theme, a deep chant in the break, wooden mallets in fast patterns, a dark saw wall, clouds played backwards into
 # the drops, a wood kit.
-d = Demo('demo_lotus', 'IRON LOTUS', 138, 2, 'DOUBLE HARM', meter=3, tune=2, fit=True)
+d = Demo('demo_lotus', 'IRON LOTUS', 138, 2, 'DOUBLE HARM', tune=2)
 d.roles = 'DBLVlPaK'
 d.kit(0, 11, 0.95, 'DRUMS')
 d.tk(1, 'BASS', 1, 0.80, 0.0, 0.0, 'RUBBER')
 d.tk(2, 'ORGAN', 2, 0.40, 0.35, 0.30, 'DRIVEN ORGAN')
 d.tk(3, 'VOICE', 3, 0.45, 0.30, 0.50, 'DEEP OM')
-d.tk(4, 'METAL', 2, 0.40, 0.40, 0.30, 'KALIMBA', -0.3)
+d.tk(4, 'FM4', 7, 0.40, 0.40, 0.30, 'MALLETS', -0.3)
 d.tk(5, 'SAW7', 6, 0.34, 0.10, 0.55, 'DARK WALL')
 d.tk(6, 'GRAIN', 6, 0.34, 0.20, 0.55, 'BACKWARDS', 0.3)
 d.kit(7, 15, 0.50, 'WOOD', 0.25)
@@ -760,16 +762,16 @@ d.tricks(0, BREAK, '.' * 120 + 'FFFFFFFF')
 d.tricks(0, DROP2, '.' * 60 + 'LLLL' + '.' * 56 + 'PPPPPPPP')
 d.tricks(0, TWIST, '.' * 24 + 'SSSSSSSS' + '.' * 24 + 'DDDDDDDD' + '.' * 56 + 'TTTTTTTT')
 d.conds(7, DROP, 5, 'C_2_4', 'C_ALWAYS', 'C_4_4')
-d.row(7, GROOVE, 6, dir='PEND')
-d.row(7, BREAK, 6, rate='4')
+d.row(0, GROOVE, 2, dir='PEND')                            # the closed hats swing back and forth
+d.row(0, BREAK, 7, rate='4')
 d.steps_mod(7, DROP2, 6, chance=60, every=2)
 d.gates(1, 6, 11, 14)
-d.mind(1, '0453', 'MC_TRIAD', '.m.mcc..', style=3)
+d.mind(1, '0014', 'MC_TRIAD', '.m.mcc..')
 DEMOS.append(d)
 
 # VECTOR TIDE: E lydian, 5/4, 92. A vector synth drifts between its corners, emitters walk a canvas, felt piano,
 # a slow swell, bells that spiral up.
-d = Demo('demo_tide', 'VECTOR TIDE', 92, 4, 'LYDIAN', bars=[4, 8, 8, 4, 8, 8, 4], meter=2, tune=5)
+d = Demo('demo_tide', 'VECTOR TIDE', 92, 4, 'LYDIAN', bars=[4, 8, 8, 4, 8, 8, 4], meter=2)
 d.roles = 'DBVCFSbs'
 def tm(t, c, base, pat):
     """5/4: eight bars are 160 steps, more than a clip holds; slow parts go in eighths"""
@@ -888,7 +890,7 @@ d.tricks(0, BUILD2, 'B' + '.' * 127)
 d.tricks(0, BREAK, '.' * 120 + 'FFFFFFFF')
 d.tricks(0, DROP2, '.' * 56 + 'LLLLLLLL' + '.' * 56 + 'PPPPPPPP')
 d.tricks(0, TWIST, '.' * 56 + 'DDDDDDDD' + '.' * 56 + 'TTTTTTTT')
-d.steps_mod(0, DROP, 2, every=2, start=1, chance=75, dev=40)
+d.steps_mod(0, DROP, 2, every=4, start=3, chance=85, dev=25)    # now and then an off-beat hat drops out
 d.row(0, GROOVE, 2, swing=30)
 d.lock_notes(4, DROP, 0, 'SL_CUT', 0.80, every=4, start=3)
 d.gates(3, 4, 8, 9)

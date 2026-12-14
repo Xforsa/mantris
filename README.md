@@ -101,7 +101,7 @@ Eleven pictures react to the music: WARP, SKIN, SMOKE, SWARM, SILK, JULIA, MIRRO
 
 ## Demos
 
-Eight demo projects, each in its own style, meter and tuning: ELECTRIC MONK (7/4), NIGHT DRIVE (3/4), SERPENT (9/8), ROTOR SERMON (6/8), IRON LOTUS (7/8), VECTOR TIDE (5/4), GOLDEN HOUR, NEON SPIDER. Together they use every meter and tuning, nearly every engine and MIND style, and every sequencer trick (conditions, chance, locks, offsets, directions, rates, swing, groups, LFO fade).
+Eight demo projects, each in its own style, meter and tuning: ELECTRIC MONK, NIGHT DRIVE (3/4), SERPENT, ROTOR SERMON (6/8), IRON LOTUS, VECTOR TIDE (5/4), GOLDEN HOUR, NEON SPIDER. Together they use most engines, meters, tunings and MIND styles and every sequencer trick (conditions, chance, locks, offsets, directions, rates, swing, groups, LFO fade).
 
 A knob the clip automates shows a cyan AUTO tag; turn it and the clip's movement pauses until the clip starts again. Tricks the clip plays light up cyan on FX, and pressing a trick pad pauses them the same way.
 
