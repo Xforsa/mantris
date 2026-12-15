@@ -2095,16 +2095,16 @@ static void pic_xeng2(const track_t *tr, int e)
        HARDNESS, BELL lights the tine's tip, BARK the speakers' growl */
     int pk = ((VZ.last_note[t] % 24) + 24) % 24; float dec = 0.3f + p[XK_DECAY] * 2.5f;
     for (int k = 0; k < 24; k++) {
-      float x = PX0 + 30 + (float)k * 16.5f, len = (m >= 3 ? 90.0f : 70.0f) - (float)k * (m >= 3 ? 2.6f : 1.8f) + p[XK_STRETCH] * 10.0f;
+      float x = PX0 + 30 + (float)k * 16.5f, len = ((m >= 3 ? 90.0f : 70.0f) - (float)k * (m >= 3 ? 2.6f : 1.8f) + p[XK_STRETCH] * 10.0f) * (float)(PH - 46) / 100.0f;
       float on = k == pk ? env : (k == (pk + 7) % 24 || k == (pk + 4) % 24) ? env * 0.4f : 0;
       float sh = alive * on * (4.0f + 6.0f / dec) * vd_sin(T * (9.0f + (float)k) + (float)k * 0.3f);
-      vg_line(x, PY0 + 40, x + sh, PY0 + 40 + len, m >= 3 ? 1 : 3, vg_mix(0x2A2436, col, 0.35f + 0.65f * on + 0.2f * p[XK_BELL]));
-      if (p[XK_BELL] > 0.05f) vg_circle(x + sh, PY0 + 40 + len, 1.5f + p[XK_BELL] * 3.0f * (0.4f + on), vg_mix(0x100E16, C_INK, 0.3f + 0.7f * on));
-      float hs = 4 + p[XK_HARD] * 5; vg_rect((int)(x - hs * 0.5f), PY0 + 40 + (int)len + 6, (int)hs, (int)(4 + p[XK_HARD] * 6), k == pk && alive ? C_AMBER : m == 3 ? 0x6A5A4A : 0x3A3448);
+      vg_line(x, PY0 + 24, x + sh, PY0 + 24 + len, m >= 3 ? 1 : 3, vg_mix(0x2A2436, col, 0.35f + 0.65f * on + 0.2f * p[XK_BELL]));
+      if (p[XK_BELL] > 0.05f) vg_circle(x + sh, PY0 + 24 + len, 1.5f + p[XK_BELL] * 3.0f * (0.4f + on), vg_mix(0x100E16, C_INK, 0.3f + 0.7f * on));
+      float hs = 4 + p[XK_HARD] * 5; vg_rect((int)(x - hs * 0.5f), PY0 + 24 + (int)len + 4, (int)hs, (int)(4 + p[XK_HARD] * 6), k == pk && alive ? C_AMBER : m == 3 ? 0x6A5A4A : 0x3A3448);
     }
     float tp = vd_sin(XROT[t][0]) * p[XK_TREM];
     for (int s = 0; s < 2; s++) { float a = 0.5f + 0.5f * (s ? -tp : tp); float x = s ? PX0 + PW - 34 : PX0 + 22;
-      vg_circle(x, cy + 20, 9 + a * 10 * (0.3f + alive) + p[XK_BARK] * 5, vg_mix(0x100E16, C_AMBER, 0.25f + 0.7f * a)); vg_circle(x, cy + 20, 4, 0x100E16); }
+      vg_circle(x, cy, 8 + a * 8 * (0.3f + alive) + p[XK_BARK] * 4, vg_mix(0x100E16, C_AMBER, clampf(0.25f + 0.7f * a, 0, 1))); vg_circle(x, cy, 4, 0x100E16); }
     break; }
   case E_ORGAN: {
     int r = choice(p[XO_REG], NOREG); const uint8_t *db = organ_reg(r);
@@ -2367,13 +2367,15 @@ static void pic_voices(const track_t *tr)
   static float c0 = 48; if (lo < 1e8f) { float want = (lo + hi) * 0.5f - 12.0f; c0 += (want - c0) * 0.1f; }
   int kx = PX0 + 10, kw = PW - 20, ky = PY0 + PH - 22; float sw = (float)kw / 24.0f;
   for (int i = 0; i < 25; i++) { int nt = (int)(c0 + 0.5f) + i, blk = (0x54A >> (nt % 12)) & 1; float x = (float)kx + (float)i * sw;
-    vg_rect((int)x, ky, (int)sw - 1, 16, blk ? 0x1A1722 : 0x3A3448); if (nt % 12 == 0) { char b[6]; scpy(b, "C"); scat(b, vg_itoa(nt / 12 - 1, (char[6]){0})); vg_text(b, (int)x + 2, ky + 1, VG_SMALL, C_BG, 0); } }
+    vg_rect((int)x, ky, (int)sw - 1, 16, blk ? 0x1A1722 : 0x3A3448); if (nt % 12 == 0) { char b[8], nb[8]; scpy(b, "C"); scat(b, vg_itoa(nt / 12 - 1, nb)); vg_text(b, (int)x + 2, ky + 1, VG_SMALL, C_BG, 0); } }
   for (int k = 0; k < 8; k++) { float pch = VVOX[t][k][0]; if (pch < 0) continue; n++;
     float x = (float)kx + (pch - (float)(int)(c0 + 0.5f)) * sw, a = clampf(VVOX[t][k][1], 0, 1), h = 8 + a * (float)(PH - 58);
     if (x < kx - 4 || x > kx + kw) continue;
     vg_rect((int)x, (int)((float)ky - 2 - h), (int)sw - 1, (int)h, vg_mix(0x1A1722, col, 0.3f + 0.7f * a));
     if (VVOX[t][k][2] > 0.5f) vg_rect((int)x, ky, (int)sw - 1, 16, col); }
-  char b[32]; scpy(b, vg_itoa(n, (char[6]){0})); scat(b, n == 1 ? " VOICE SOUNDS" : " VOICES SOUND"); vg_text(b, PX0 + PW - 8, PY0 + 4, VG_SMALL, n ? col : C_DIM, 2);
+  char b[40], nb[8]; scpy(b, vg_itoa(n, nb)); scat(b, n == 1 ? " VOICE SOUNDS" : " VOICES SOUND");
+  if (n) { int ln = (int)(lo + 0.5f); scat(b, ", LOWEST "); scat(b, KEY_NAMES[((ln % 12) + 12) % 12]); scat(b, vg_itoa(ln / 12 - 1, nb)); }
+  vg_text(b, PX0 + PW - 8, PY0 + 4, VG_SMALL, n ? col : C_DIM, 2);
 }
 static void draw_pictures(void)
 {

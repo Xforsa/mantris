@@ -639,7 +639,7 @@ void synth_render(int t, float *L, float *R, int n, double tick0, double tps)
       else { pwm_inc = 0.6f * ISR; for (int vi = 0; vi < NV; vi++) if (s->v[vi].on) { PADPW[t] = s->v[vi].pwm; break; } } }
     int vis = 1;
     for (int vi = 0; vi < NV; vi++) { voice *v = &s->v[vi];                      /* the voices, for the picture */
-      VVOX[t][vi][0] = v->on ? v->pitch + (float)(choice(p[SL_A_OCT], 7) - 3) * 12.0f * (eng == E_WAVE || eng == E_SAW7 || eng == E_BASS || eng == E_PAD) : -1;
+      VVOX[t][vi][0] = v->on ? v->pitch : -1;   /* the note it plays, gliding, as the keys and SEQ name it */
       VVOX[t][vi][1] = v->on ? v->e1.level * v->vel : 0; VVOX[t][vi][2] = v->gate; }
     for (int vi = 0; vi < NV; vi++) {
       voice *v = &s->v[vi];
