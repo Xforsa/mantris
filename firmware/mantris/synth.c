@@ -37,7 +37,7 @@ static float SR = 48000.0f, ISR = 1.0f / 48000.0f;
 #define CR 16                /* control rate: every 16 samples */
 #define KSN 4096
 #define CBN 2048
-#define NGR 24
+#define NGR 32
 
 typedef struct { float pos, age, len, rate, pan, amp; int rev, on; } grain;
 typedef struct {
@@ -62,7 +62,7 @@ typedef struct {
   /* pad */
   float pwm;
   /* grain */
-  grain g[NGR]; float scan, gnext;
+  grain g[NGR]; float scan, gnext, gover, genv, gagc;
   /* the unusual engines */
   xstate x; float xp[XNP];
 } voice;
@@ -271,7 +271,7 @@ static void voice_start(int t, voice *v, int note, float vel, int row, uint32_t 
       }
       v->ksw = 0;
     }
-    if (eng == E_GRAIN) { v->scan = 0; v->gnext = 0; for (int k = 0; k < NGR; k++) v->g[k].on = 0; }
+    if (eng == E_GRAIN) { v->scan = 0; v->gnext = 0; v->gover = 0.3f; v->genv = 0.01f; v->gagc = 1.5f; for (int k = 0; k < NGR; k++) v->g[k].on = 0; }
   }
   if (eng >= E_SWARM) {
     for (int i = 0; i < XNP; i++) v->xp[i] = clampf(p_of(v, p, i), 0, 1);
@@ -524,7 +524,7 @@ static void voice_run(int t, voice *v, const float *p, int eng, float *L, float 
         if (!g->on) continue;
         float x = g->age / g->len;
         if (x >= 1) { g->on = 0; continue; }
-        float w = hannf(x) * g->amp;
+        float w = (x < 0.25f ? hannf(x * 2.0f) : x > 0.75f ? hannf((x - 0.5f) * 2.0f) : 1.0f) * g->amp;   /* a rounded flat top: body, no clicks */
         float pos = g->pos + (g->rev ? -g->age : g->age) * g->rate;
         while (pos < 0) pos += (float)len;
         int ip = (int)pos; float m = pos - (float)ip; ip %= len; int jp = ip + 1; if (jp >= len) jp = 0;
@@ -532,7 +532,9 @@ static void voice_run(int t, voice *v, const float *p, int eng, float *L, float 
         l += sm * (1.0f - g->pan); r += sm * (1.0f + g->pan);
         g->age += 1;
       }
-      l *= 0.35f; r *= 0.35f;
+      { float e2 = l * l + r * r; v->genv += (e2 - v->genv) * (e2 > v->genv ? 0.0002f : 0.00005f);   /* a slow level: the cloud as loud whatever the knobs */
+        float gg = 0.3f / vd_sqrt(v->genv + 1e-6f); if (gg > 6.0f) gg = 6.0f; if (gg < 0.15f) gg = 0.15f;
+        v->gagc += (gg - v->gagc) * 0.0005f; l *= v->gagc; r *= v->gagc; }
       break; }
     }
     if (eng != E_GRAIN && eng != E_FM4 && v->lvS > 0.001f) {
@@ -573,7 +575,9 @@ static void grain_spawn(int t, voice *v, const float *p)
   int emit = 1 + choice(p[G_EMIT], 4);
   v->scan += (p[G_SCAN] - 0.5f) * 2.0f * (float)CR * ISR * 0.25f;
   v->gnext -= (float)CR * ISR * dens * (float)emit;
-  float ratio = vd_exp2((v->pitch - 60.0f) / 12.0f);            /* the gliding pitch, already tuned */
+  { float gl = 0.01f + p[G_SIZE] * p[G_SIZE] * 0.5f, over = dens * (float)emit * gl * 0.75f; if (over > (float)NGR) over = (float)NGR;   /* how many sound at once */
+    v->gover = 0.55f / vd_sqrt(over < 1.0f ? 1.0f : over); }
+  float ratio = vd_exp2((v->pitch - (GKIND[t] < 3 ? 48.0f : 60.0f)) / 12.0f);   /* the gliding pitch: the built-in sources are on C3, the song on C4 */
   while (v->gnext <= 0) {
     v->gnext += 1.0f;
     int k = 0; while (k < NGR && v->g[k].on) k++;
@@ -586,10 +590,12 @@ static void grain_spawn(int t, voice *v, const float *p)
     pos -= (float)(int)pos; if (pos < 0) pos += 1;
     g->pos = pos * (float)len;
     g->len = (0.01f + p[G_SIZE] * p[G_SIZE] * 0.5f) * SR;
-    g->rate = ratio * vd_exp2(vd_noise_next(&NZ[t]) * p[G_PRAND] * 0.5f);
+    { float u = (float)(trand(t) & 1023) / 1023.0f, pr = p[G_PRAND], j = 0;        /* PITCH RND: grains an octave up, a fifth, an octave down */
+      if (u < pr * 0.45f) j = 12; else if (u < pr * 0.7f) j = 7; else if (u < pr * 0.85f) j = -12; else if (u < pr) j = 19;
+      g->rate = ratio * vd_exp2(j / 12.0f + vd_noise_next(&NZ[t]) * 0.002f); }
     g->rev = (float)(trand(t) & 1023) / 1023.0f < p[G_REV];
     g->pan = vd_noise_next(&NZ[t]) * p[G_SPREAD];
-    g->amp = 0.5f + 0.5f * (float)(trand(t) & 255) / 255.0f;
+    g->amp = 0.75f + 0.25f * (float)(trand(t) & 255) / 255.0f;
     g->age = 0; g->on = 1;
   }
 }
@@ -681,28 +687,47 @@ void synth_modwheel(int t, float v) { TS[t].modw = v; }
 /* ---- grain sources: made in the control flow ------------------------------------------------------------------- */
 void grain_texture(int t, int kind)
 {
+  /* every built-in source is tuned to C3 (MIDI 48): a key plays its own note. CHOIR sings "ah" on the note, its fifth
+     and octave, the vowel slowly going to "oh" and back; BELLS strike the note in three octaves; WIND whistles on the
+     note's first harmonics */
   int len = (int)(SR * 5.5f); if (len > GMAX) len = GMAX;
   float *b = GSRC[t];
   uint32_t sd = 0x9E3779B9u ^ (uint32_t)t;
-  float lp = 0, lp2 = 0, ph[6] = { 0 }, bph[8] = { 0 }, benv[8] = { 0 }, bf[8] = { 0 };
-  static const float CH[6] = { 0, 3, 7, 10, 14, 19 };
+  const float F0 = 130.8128f;
+  float ph[9] = { 0 }, bph[5][5] = { { 0 } }, benv[5] = { 0 }; int bo[5] = { 0 };
+  vd_svf fs[3] = { { 0, 0 } }; vd_svf_c fc[3]; float lp = 0;
+  static const float CN[9] = { 0, 0.06f, -0.06f, 7.0f, 7.05f, 6.95f, 12.0f, 12.07f, 11.93f };   /* the note, fifth, octave, three each */
+  static const float BP[5] = { 1.0f, 2.0f, 3.0f, 4.07f, 5.43f }, BA[5] = { 1.0f, 0.55f, 0.35f, 0.25f, 0.15f };
   for (int i = 0; i < len; i++) {
     float x = (float)i / (float)len, o = 0;
     sd ^= sd << 13; sd ^= sd >> 17; sd ^= sd << 5;
     float nz = (float)(int32_t)sd * (1.0f / 2147483648.0f);
-    if (kind == 0) {                                   /* a choir chord that opens and closes */
-      for (int k = 0; k < 6; k++) { float f = 110.0f * vd_exp2(CH[k] / 12.0f) * (1.0f + 0.003f * vd_sin(x * 3.0f + (float)k)); ph[k] += f / SR; ph[k] -= (float)(int)ph[k]; o += (2 * ph[k] - 1) * 0.2f; }
-      float br = 0.05f + 0.25f * (0.5f + 0.5f * vd_sin(x * 2.0f));
-      lp += (o - lp) * br; lp2 += (lp - lp2) * br; o = lp2 * 2.5f + nz * 0.01f;
-    } else if (kind == 1) {                            /* bells struck now and then */
-      if ((i % (int)(SR * 0.37f)) == 0) { int k = (i / (int)(SR * 0.37f)) & 7; benv[k] = 1; bf[k] = 220.0f * vd_exp2((float)((k * 5) % 12) / 12.0f + (float)(k & 1)); }
-      for (int k = 0; k < 8; k++) if (benv[k] > 0.0005f) { bph[k] += bf[k] / SR; bph[k] -= (float)(int)bph[k]; o += (vd_sin(bph[k]) + 0.4f * vd_sin(bph[k] * 2.76f) + 0.2f * vd_sin(bph[k] * 5.4f)) * benv[k] * 0.3f; benv[k] *= 0.99993f; }
-    } else {                                           /* wind: noise through a slow band */
-      float c = 0.02f + 0.08f * (0.5f + 0.5f * vd_sin(x * 1.3f)) * (0.5f + 0.5f * vd_sin(x * 4.1f + 1.0f));
-      lp += (nz - lp) * c; lp2 += (lp - lp2) * c; o = (lp - lp2) * 6.0f;
+    if (kind == 0) {
+      if ((i & 63) == 0) { float v = 0.5f + 0.5f * vd_sin(x * 1.5f);            /* ah (700, 1150) .. oh (450, 800) */
+        vd_svf_set(&fc[0], 700.0f - 250.0f * v, 6.0f, SR); vd_svf_set(&fc[1], 1150.0f - 350.0f * v, 8.0f, SR); vd_svf_set(&fc[2], 2600.0f, 10.0f, SR); }
+      float sw = 0; for (int k = 0; k < 9; k++) { float f = F0 * vd_exp2(CN[k] / 12.0f) * (1.0f + 0.004f * vd_sin(x * (2.0f + (float)k * 0.7f) + (float)k)); ph[k] += f / SR; ph[k] -= (float)(int)ph[k];
+        sw += (2 * ph[k] - 1) * (k < 3 ? 0.16f : k < 6 ? 0.1f : 0.08f); }
+      sw += nz * 0.02f;                                                         /* breath */
+      float f1 = vd_svf_tick(&fs[0], &fc[0], sw).bp, f2 = vd_svf_tick(&fs[1], &fc[1], sw).bp, f3 = vd_svf_tick(&fs[2], &fc[2], sw).bp;
+      o = (f1 * 1.0f + f2 * 0.7f + f3 * 0.25f) * 1.6f;
+    } else if (kind == 1) {
+      int per = (int)(SR * 0.55f);
+      if (i % per == 0) { int k = (i / per) % 5; static const int OC[5] = { 0, 12, 0, 24, 12 }; bo[k] = OC[k]; benv[k] = 1; for (int q = 0; q < 5; q++) bph[k][q] = 0; }
+      for (int k = 0; k < 5; k++) if (benv[k] > 0.0005f) { float f = F0 * vd_exp2((float)bo[k] / 12.0f);
+          for (int q = 0; q < 5; q++) { bph[k][q] += f * BP[q] / SR; bph[k][q] -= (float)(int)bph[k][q]; o += vd_sin(bph[k][q]) * BA[q] * benv[k] * (q ? benv[k] : 1.0f) * 0.3f; }
+          benv[k] *= 0.99996f; }
+    } else {
+      if ((i & 63) == 0) for (int q = 0; q < 3; q++) vd_svf_set(&fc[q], F0 * (float)(q + 1) * 2.0f, 40.0f, SR);
+      float sw = (0.5f + 0.5f * vd_sin(x * 2.3f)) * (0.6f + 0.4f * vd_sin(x * 7.1f + 1.0f));
+      for (int q = 0; q < 3; q++) o += vd_svf_tick(&fs[q], &fc[q], nz).bp * (q == 0 ? 1.0f : q == 1 ? 0.6f : 0.35f) * (0.4f + 0.6f * sw);
+      lp += (nz - lp) * 0.04f; o = o * 2.2f + lp * 0.25f * sw;
     }
     float fade = clampf(x * 40.0f, 0, 1) * clampf((1 - x) * 40.0f, 0, 1);
     b[i] = clampf(o, -1, 1) * fade;
   }
+  /* to a steady level: the same loudness for every source (rms 0.22), the odd peak rounded off */
+  double e = 0; for (int i = 0; i < len; i++) e += (double)b[i] * (double)b[i];
+  float g = 0.22f / vd_sqrt((float)(e / (double)len) + 1e-9f);
+  for (int i = 0; i < len; i++) { float y = b[i] * g; b[i] = y / (1.0f + 0.25f * (y < 0 ? -y : y)); }
   GLEN[t] = len; GKIND[t] = kind;
 }

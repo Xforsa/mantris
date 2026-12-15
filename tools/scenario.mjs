@@ -1,6 +1,6 @@
 // plays a scenario on MANTRIS with the VIBE's own controls and keeps screenshots and the sound:
 // node tools/scenario.mjs build/mantris.wasm scenario.txt outdir
-// a line: K n | F n | SHIFT <line> | PUSH | RETURN | HOME | PLAY | STOP | REC | OCT- | OCT+
+// a line: HOLD n secs | K n | F n | SHIFT <line> | PUSH | RETURN | HOME | PLAY | STOP | REC | OCT- | OCT+
 //         DATA n | ENC n d | A d | B d | PAD n | KEY n | TAP x y | DRAG x1 y1 x2 y2 | WAIT s | SHOT name | WAV name | # note
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 const [wasm, scen, outdir = 'build/scenario', plain] = process.argv.slice(2);   // plain: shots by name only
@@ -78,6 +78,7 @@ async function line(s) {
   if (c === 'ENC') { for (let i = 0; i < Math.abs(n[1]); i++) { ev(4, n[0] - 1, 0, Math.sign(n[1])); run(0.02); } run(0.08); return; }
   if (c === 'A' || c === 'B') { for (let i = 0; i < Math.abs(n[0]); i++) { ev(4, c === 'A' ? 4 : 5, 0, Math.sign(n[0])); run(0.02); } run(0.08); return; }
   if (c === 'PAD') { ev(1, n[0] - 1, 1, 0.8); run(0.05); ev(1, n[0] - 1, 0, 0); run(0.1); return; }
+  if (c === 'HOLD') { ev(2, n[0], 1, 0.8); run(n[1]); ev(2, n[0], 0, 0); run(0.05); return; }   // HOLD key secs
   if (c === 'KEY') { ev(2, n[0], 1, 0.8); run(0.2); ev(2, n[0], 0, 0); run(0.05); return; }
   if (c === 'TAP') { const v = n[1] * 512 + n[0]; ev(16, 0, 1, v); run(0.03); ev(16, 2, 0, v); run(0.12); return; }
   if (c === 'DRAG') { const st = 12; ev(16, 0, 1, n[1] * 512 + n[0]); run(0.02);
