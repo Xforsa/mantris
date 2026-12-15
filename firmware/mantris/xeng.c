@@ -179,7 +179,7 @@ void xeng_start(int t, xstate *x, int eng, const float *xp, int note, float vel,
     s->w = 0; s->lp = 0; s->bowv = 0; s->vph = urand(t); s->bz[0][0] = s->bz[0][1] = s->bz[1][0] = s->bz[1][1] = 0; s->dc[0] = s->dc[1] = 0;
     break; }
   case E_CHAOS: { x_chaos *s = &x->u.ch;
-    s->x = 0.1f + frand(t) * 0.05f; s->y = frand(t) * 0.05f; s->z = 0.05f; s->ph = 0; s->dc[0] = s->dc[1] = 0; s->dr = 0;
+    s->x = 0.1f + frand(t) * 0.05f; s->y = frand(t) * 0.05f; s->z = 0.05f; s->ph = 0; s->dc[0] = s->dc[1] = 0; s->dr = 0; s->px = s->pdx = 0; s->cnt = s->win = s->t0 = s->t1 = 0;
     if (choice(xp[XC_SYS], NCSYS) == 0) { s->x = 1; s->y = 1; s->z = 20; }
     break; }
   case E_BYTE: x->u.by.tt = 0; x->u.by.lp = 0; x->u.by.dc = 0; break;
@@ -274,6 +274,8 @@ static inline float dl_read(const float *b, int mask, int w, float d)
   int i0 = (int)rp; float m = rp - (float)i0; int i1 = (i0 + 1) & mask; i0 &= mask;
   return b[i0] + (b[i1] - b[i0]) * m;
 }
+
+float CXY[NT][CXYN][2]; int CXY_W[NT];
 
 uint32_t byte_formula(int f, uint32_t t, uint32_t a, uint32_t b, uint32_t c)
 {
@@ -469,10 +471,15 @@ void xeng_run(int t, xstate *x, int eng, const float *xp, float hz, int gate, fl
     break; }
   case E_CHAOS: { x_chaos *s = &x->u.ch;
     int sy = choice(xp[XC_SYS], NCSYS);
-    static const float TL[3] = { 0.75f, 6.0f, 25.0f }, HM[3] = { 0.006f, 0.04f, 0.08f }, NRM[3] = { 1.0f / 20.0f, 1.0f / 11.0f, 1.0f / 4.0f };
-    float sp = vd_exp2((xp[XC_SPEED] - 0.5f) * 4.0f);
-    float h = hz * TL[sy] * sp * ISR;
-    int ns = 1 + (int)(h / HM[sy]); if (ns > 6) ns = 6;
+    static const float TL[3] = { 0.75f, 5.7f, 40.0f }, HM[3] = { 0.006f, 0.04f, 0.08f }, NRM[3] = { 1.0f / 20.0f, 1.0f / 11.0f, 1.0f / 4.0f };
+    /* the attractor turns once per cycle of the note: one loop is one period, so its x is a wave at the note's pitch.
+       How fast a system loops is not a constant: each track counts the loops (the tops of x) and corrects itself.
+       SPEED moves it by whole octaves, -2 .. +2 */
+    static float KC[NT][3] = { { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 } };
+    float kc = t >= 0 ? KC[t][sy] : 1.0f;
+    float sp = vd_exp2((float)(choice(xp[XC_SPEED], 5) - 2));
+    float h = hz * TL[sy] * sp * kc * ISR;
+    int ns = 1 + (int)(h / HM[sy]); if (ns > 12) ns = 12;
     h /= (float)ns;
     float c = xp[XC_CHAOS];
     for (int i = 0; i < ns; i++) {
@@ -482,6 +489,13 @@ void xeng_run(int t, xstate *x, int eng, const float *xp, float hz, int gate, fl
       else { float b = 0.22f - c * 0.05f; dx = vd_sin(s->y * 0.159155f) - b * s->x; dy = vd_sin(s->z * 0.159155f) - b * s->y; dz = vd_sin(s->x * 0.159155f) - b * s->z; }
       s->x += dx * h; s->y += dy * h; s->z += dz * h;
     }
+    { float d = s->x - s->px; s->px = s->x;
+      if (s->pdx > 0 && d <= 0) { if (!s->cnt) s->t0 = s->win; s->t1 = s->win; s->cnt++; }
+      s->pdx = d;
+      if (++s->win >= 6000) {
+        if (s->cnt >= 4 && t >= 0 && s->t1 > s->t0) { float fe = (float)(s->cnt - 1) * SR / (float)(s->t1 - s->t0), r = clampf(hz * sp / fe, 0.5f, 2.0f);
+          KC[t][sy] = clampf(KC[t][sy] * vd_sqrt(r), 0.1f, 10.0f); }
+        s->win = 0; s->cnt = 0; } }
     if (!(s->x == s->x) || vd_absf(s->x) > 1000.0f || vd_absf(s->y) > 1000.0f || vd_absf(s->z) > 1000.0f) { s->x = 1; s->y = 1; s->z = sy == 0 ? 20.0f : 0.1f; }
     float xn = clampf(s->x * NRM[sy], -1.5f, 1.5f), yn = clampf(s->y * NRM[sy], -1.5f, 1.5f);
     s->ph += hz * ISR; if (s->ph >= 1) s->ph -= 1;
@@ -492,7 +506,8 @@ void xeng_run(int t, xstate *x, int eng, const float *xp, float hz, int gate, fl
     if (fo > 0.01f) { ol = vd_sin(ol * (0.25f + fo * 1.5f)); orr = vd_sin(orr * (0.25f + fo * 1.5f)); }
     s->dc[0] += (ol - s->dc[0]) * 0.001f; s->dc[1] += (orr - s->dc[1]) * 0.001f;
     L = (ol - s->dc[0]) * 0.6f; R = (orr - s->dc[1]) * 0.6f;
-    if (x->gate_s > 0 && t >= 0) { XVIS[t][1][0] = xn; XVIS[t][1][1] = yn; }
+    if (x->gate_s > 0 && t >= 0) { XVIS[t][1][0] = xn; XVIS[t][1][1] = yn;
+      if (s->win & 1) { int w = CXY_W[t]; CXY[t][w][0] = xn; CXY[t][w][1] = yn; CXY_W[t] = (w + 1) & (CXYN - 1); } }
     break; }
   case E_BYTE: { x_byte *s = &x->u.by;
     int f = choice(xp[XY_FORM], NBYTE);

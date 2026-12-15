@@ -87,7 +87,7 @@ typedef struct {
   int w; float lp, bowv, vph, bz[2][2], dc[2];
 } x_wave;                                 /* BOW and BLOW: the delay lines are the voice's string buffer */
 typedef struct {
-  float x, y, z, ph, dc[2], dr;
+  float x, y, z, ph, dc[2], dr, px, pdx; int cnt, win, t0, t1;
 } x_chaos;
 typedef struct {
   double tt; float lp, dc;
@@ -124,6 +124,8 @@ typedef struct {
 } xstate;
 
 extern const float O_RAT[NORAT][6], O_CYC[5];
+#define CXYN 512
+extern float CXY[NT][CXYN][2]; extern int CXY_W[NT];   /* CHAOS: the last turns of x / y as you hear them (every 2nd sample) */
 extern const int CHIP_ARP[NCARP][4];
 extern volatile float XVIS[NT][XN][3];    /* what the picture draws: per engine its own meaning (audio writes) */
 

@@ -209,7 +209,7 @@ static const bank B_BLOW[4] = {
   { "PIPE", { TC("PIPE", XF_BORE, NBORE, BORE_NAMES), TP("EMBOUCHURE", XF_JET), TP("BRIGHT", XF_BRIGHT), TP("VIBRATO", XF_VIB) } },
   XFILT, XVOICE };
 static const bank B_CHAOS[4] = {
-  { "ATTRACTOR", { TC("SYSTEM", XC_SYS, NCSYS, CSYS_NAMES), TP("CHAOS", XC_CHAOS), TP("SPEED", XC_SPEED), TP("FOLD", XC_FOLD) } },
+  { "ATTRACTOR", { TC("SYSTEM", XC_SYS, NCSYS, CSYS_NAMES), TP("CHAOS", XC_CHAOS), TC("OCTAVE", XC_SPEED, 5, OCT5_C), TP("FOLD", XC_FOLD) } },
   { "TONE", { TP("TUNED", XC_TONE), TP("BEND", XC_INDEX), TP("STEREO", XC_STEREO), TP("SUB", SL_SUB) } },
   XFILT, XVOICE };
 static const bank B_BYTE[4] = {
@@ -1953,37 +1953,26 @@ static void pic_xeng(const track_t *tr, int e)
   case E_CHAOS: {
     int sy = choice(p[XC_SYS], NCSYS);
     pic_frame(CSYS_NAMES[sy]);
-    /* a slow-motion view: in the sound the attractor turns hundreds of times a second (it is the oscillator). Its whole
-       shape faint, fitted to the frame; a bright head runs along it at SPEED, quicker and brighter while it sounds */
-    #define CSH 1600
-    #define CTL 90
-    static float SX[CSH], SY[CSH], x = 1, y = 1, z = 20, mnx, mxx, mny, mxy; static int last = -1, last_c = -1, head = 0;
-    static const float H[3] = { 0.006f, 0.04f, 0.08f };
-    float c = p[XC_CHAOS]; int cq = (int)(c * 20.0f);
-    if (last != sy || last_c != cq) {
-      x = 1; y = 1; z = sy == 0 ? 20.0f : 0.1f; last = sy; last_c = cq; head = 0; mnx = mny = 1e9f; mxx = mxy = -1e9f;
-      for (int i = -400; i < CSH; i++) { float dx, dy, dz, h = H[sy] * 0.7f;
-        if (sy == 0) { float rho = 20.0f + c * 28.0f; dx = 10.0f * (y - x); dy = x * (rho - z) - y; dz = x * y - 2.6667f * z; }
-        else if (sy == 1) { float cc = 3.5f + c * 6.0f; dx = -y - z; dy = x + 0.2f * y; dz = 0.2f + z * (x - cc); }
-        else { float bb = 0.22f - c * 0.05f; dx = vd_sin(y * 0.159155f) - bb * x; dy = vd_sin(z * 0.159155f) - bb * y; dz = vd_sin(x * 0.159155f) - bb * z; }
-        x += dx * h; y += dy * h; z += dz * h; if (!(x == x) || vd_absf(x) > 500) { x = 1; y = 1; z = 1; }
-        if (i < 0) continue;
-        float u = x, v = sy == 0 ? z : y; SX[i] = u; SY[i] = v;
-        if (u < mnx) mnx = u; if (u > mxx) mxx = u; if (v < mny) mny = v; if (v > mxy) mxy = v; } }
-    float sx = (PW - 60) / (mxx - mnx + 1e-6f), syy = (PH - 40) / (mxy - mny + 1e-6f), sc = sx < syy * 1.4f ? sx : syy * 1.4f;
-    float ox = cx - (mnx + mxx) * 0.5f * sc, oy = PY0 + PH * 0.5f + 10 + (mny + mxy) * 0.5f * sc * 0.72f;
-    #define PXc(i) (ox + SX[i] * sc)
-    #define PYc(i) (oy - SY[i] * sc * 0.72f)
-    for (int i = 1; i < CSH; i++) vg_line(PXc(i - 1), PYc(i - 1), PXc(i), PYc(i), 1, vg_mix(0x100E16, col, 0.22f));
-    int steps = (int)((1.0f + p[XC_SPEED] * 5.0f) * (1.0f + SIG.env[t] * 1.5f)); head = (head + steps) % CSH;
-    float glow = 0.55f + 0.45f * clampf(SIG.env[t] * 2.0f, 0, 1);
-    for (int j = CTL; j > 0; j--) { int i1 = (head - j + 1 + CSH) % CSH, i0 = (head - j + CSH) % CSH; if (i1 == 0) continue;
-      vg_line(PXc(i0), PYc(i0), PXc(i1), PYc(i1), 2, vg_mix(0x100E16, col, glow * (1.0f - (float)j / (float)CTL))); }
-    vg_circle(PXc(head), PYc(head), 4 + SIG.env[t] * 4, C_INK);
-    #undef PXc
-    #undef PYc
-    #undef CSH
-    #undef CTL
+    /* what you hear, drawn: the attractor's x is the left channel, its y the right. One turn of the figure is one period of
+       the note (hundreds a second); the figure is the last few turns as they sounded. CHAOS: how much each turn differs
+       from the last (one clean loop .. a storm). Quiet: a line that says so */
+    { int on = SIG.env[t] > 0.003f;
+      float sx = (PW - 140) * 0.5f, syy = (PH - 44) * 0.5f, ox = PX0 + 10 + sx, oy = PY0 + 22 + syy;
+      vg_line(ox - sx, oy, ox + sx, oy, 1, 0x221E2C); vg_line(ox, oy - syy, ox, oy + syy, 1, 0x221E2C);
+      vg_text("L", (int)(ox + sx) - 10, (int)oy + 2, VG_SMALL, C_DIM, 0); vg_text("R", (int)ox + 4, (int)(oy - syy), VG_SMALL, C_DIM, 0);
+      if (on) { int w = CXY_W[t], n = 300; float lx = 0, ly = 0;
+        for (int i = n; i > 0; i--) { int k = (w - i + CXYN) & (CXYN - 1); float x = ox + clampf(CXY[t][k][0], -1.2f, 1.2f) * sx * 0.8f, y = oy - clampf(CXY[t][k][1], -1.2f, 1.2f) * syy * 0.8f;
+          if (i < n) vg_line(lx, ly, x, y, 2, vg_mix(0x100E16, col, 0.25f + 0.75f * (1.0f - (float)i / (float)n))); lx = x; ly = y; }
+        vg_circle(lx, ly, 4, C_INK); }
+      else vg_text("PLAY A NOTE: ITS SOUND IS DRAWN HERE", (int)ox, (int)oy - 6, VG_SMALL, C_DIM, 1);
+      /* the side: what the knobs do to it */
+      int tx = PX0 + PW - 122, ty = PY0 + 26; char h[24];
+      vg_text("LEFT = ACROSS", tx, ty, VG_SMALL, C_DIM, 0); vg_text("RIGHT = UP", tx, ty + 16, VG_SMALL, C_DIM, 0);
+      vg_text("1 TURN = 1 CYCLE", tx, ty + 32, VG_SMALL, C_DIM, 0);
+      scpy(h, "CHAOS "); scat(h, vg_itoa((int)(p[XC_CHAOS] * 100), (char[8]){0})); vg_text(h, tx, ty + 56, VG_SMALL, col, 0);
+      vg_rect(tx, ty + 74, 100, 4, 0x2A2436); vg_rect(tx, ty + 74, (int)(100 * p[XC_CHAOS]), 4, col);
+      vg_text(p[XC_CHAOS] < 0.3f ? "CLEAN LOOPS" : p[XC_CHAOS] < 0.7f ? "LOOPS THAT WANDER" : "A STORM", tx, ty + 82, VG_SMALL, C_DIM, 0);
+      { int oc = choice(p[XC_SPEED], 5) - 2; scpy(h, "OCTAVE "); if (oc > 0) scat(h, "+"); scat(h, vg_itoa(oc, (char[8]){0})); vg_text(h, tx, ty + 102, VG_SMALL, C_DIM, 0); } }
     break; }
   case E_BYTE: {
     int f = choice(p[XY_FORM], NBYTE);
