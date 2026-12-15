@@ -28,7 +28,7 @@ Twenty-six engines, any engine on any track:
 | VOICE | formant voice: two vowels and a morph, breath, talk, vibrato |
 | PLUCK | string and modal models: string, nylon, bar, bell, wood, glass, steel |
 | PAD | PWM and ensemble pad |
-| GRAIN | granular cloud over choir, bells, wind, or four bars of your own song (resample) |
+| GRAIN | granular cloud over choir, bells, wind, four bars of your own song, or any WAV |
 | OBJECTS | objects dropped onto a surface: glass, tin, wood, stone and more, bouncing in time with the song |
 | SWARM | up to 24 partials thrown out of an emitter and pulled toward a target (harmonics, odd, octaves, fifths, chord, cluster, bell) |
 | ORBIT | up to five planets on polyrhythmic orbits; each rings a pitched FM ping when it crosses the beam |
@@ -36,14 +36,14 @@ Twenty-six engines, any engine on any track:
 | INSECT | crickets, cicadas, katydids, bees, mosquitoes or frogs, free or in time |
 | BOW | a bowed string with pressure, speed and position, and a string, wood, glass or metal body |
 | BLOW | a blown pipe: flute, pan pipe, ocarina or high whistle |
-| CHAOS | an oscillator riding a Lorenz, Rossler or Thomas attractor, with fold and stereo |
+| CHAOS | loops of a Lorenz, Rossler or Thomas attractor played as the wave, in tune, changing on the beat |
 | BYTE | eight one-line formulas played as notes, with bits and octave |
 | KEYS | electric pianos: tine, reed, sticky, felt, grand, with bark, tremolo and stretched tuning |
 | ORGAN | drawbar registers on wheels, a combo or pipes, key click, percussion, a rotor |
 | STRINGS | a section: strings, cello, choir, brass or everything, with swell and bloom |
 | CHIP | an 8-bit voice with the fast arpeggios, a drum drop and crunch |
 | METAL | twelve resonators: gamelan, gong, kalimba, bell, bowl, steel pan, beating in pairs |
-| CHOP | slices a voice, a break, stabs, your resample or the audio input into 4, 8 or 16 |
+| CHOP | slices a voice, a break, stabs, your song, the audio input or any WAV into 4, 8 or 16 |
 | CANVAS | four emitters spray grains over a source laid out as lanes; you place them on the SOUND page |
 | COMPASS | four spectra in the corners of a square and a point that travels between them |
 
@@ -86,7 +86,7 @@ HOME, F4 (OUTSIDE):
 - PEDAL: the switch starts and stops, builds and drops, stutters or fills; the expression pedal is the track's first macro.
 - OUTPUTS: on a host with more outputs, every track also on its own pair (OUT 3/4 track 1, OUT 5/6 track 2 ...).
 
-HOME > FILE > F4 records the master into `mantris take.wav` on the card; again stops it.
+HOME > F5 SAVE OPEN > F4 records the master into `mantris take.wav` on the card; again stops it.
 
 ## Stage (960 x 540)
 
@@ -105,11 +105,13 @@ Eight demo projects, each in its own style, meter and tuning: ELECTRIC MONK, NIG
 
 A knob the clip automates shows a cyan AUTO tag; turn it and the clip's movement pauses until the clip starts again. Tricks the clip plays light up cyan on FX, and pressing a trick pad pauses them the same way.
 
-It opens on a start screen and stays quiet until you pick: CONTINUE (your saved song), NEW SONG, one of the demos (it plays by itself until you touch anything) or HOW TO PLAY. HOME > FILE > F3 comes back to it.
+It opens on a start screen and stays quiet until you pick: CONTINUE (your saved song), NEW SONG, one of the demos (it plays by itself until you touch anything) or HOW TO PLAY. HOME > F5 SAVE OPEN > F3 comes back to it.
+
+SHIFT + PUSH saves the song; the disk at the top opens the eight song slots (green: saved, amber: changed since). Your own samples (recorded, from a WAV, or dropped on the window) are saved with it.
 
 ## Controls
 
-Six pages on K1-K6: HOME (the song: clips, scenes, names, files, MIND), SEQ, SOUND, MOD (envelopes, LFOs, matrix, macros), FX, MIX. PUSH (a click on DATA) does the page's main thing: on SOUND it opens every instrument in one grid, where you hear one with the song before you keep it, and MY SOUNDS, eight slots for your own sounds and kits that load on any track of any song. Taps work on most of the display. HOME shows what every control does on the current page. Everything is in the [manual](https://xforsa.github.io/mantris/manual/en.html) and on one page in the [cheat sheet](https://xforsa.github.io/mantris/#cheat).
+Six pages on K1-K6: HOME (the song: clips, scenes, names, files, MIND), SEQ, SOUND, MOD (envelopes, LFOs, matrix, macros), FX, MIX. DATA moves the one choice in the middle of the screen, ENC A the track, ENC B the bank; tap a value at the bottom and DATA turns it. PUSH (a click on DATA) does the page's main thing: on SOUND it opens every instrument in one grid, where you hear one with the song before you keep it, and MY SOUNDS, eight slots for your own sounds and kits that load on any track of any song. Taps work on most of the display. HOME shows what every control does on the current page. Everything is in the [manual](https://xforsa.github.io/mantris/manual/en.html) and on one page in the [cheat sheet](https://xforsa.github.io/mantris/#cheat).
 
 ## Site
 

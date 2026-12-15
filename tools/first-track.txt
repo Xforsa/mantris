@@ -104,6 +104,6 @@ SHOT first-play
 TAP 30 127
 WAIT 4
 SHOT first-play-groove
-F 5
-F 1
+SHIFT PUSH
+WAIT 1.5
 SHOT first-saved

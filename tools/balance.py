@@ -8,7 +8,8 @@ NODE = os.environ.get('NODE', '/opt/homebrew/opt/node/bin/node')
 TARGET = {'B': 0.15, 'L': 0.10, 'A': 0.085, 'a': 0.07, 'l': 0.065, 'V': 0.065, 'P': 0.05, 'F': 0.05, 'K': 0.05,
           'J': 0.11, 'G': 0.07, 'S': 0.065, 'C': 0.05, 'O': 0.075, 'H': 0.06, 'b': 0.10, 'X': 0.04, 'N': 0.045, 's': 0.04,
           'M': 0.065, 'c': 0.05}
-ONLY = [int(x) for x in sys.argv[1:]]           # balance only these demos (by number); all when none given
+CHECK = 'check' in sys.argv                     # measure and print, write nothing
+ONLY = [int(x) for x in sys.argv[1:] if x != 'check']   # balance only these demos (by number); all when none given
 BARS = [8, 8, 8, 16, 8, 8, 16, 8]
 roles = json.load(open('build/demo_roles.json'))
 os.makedirs('build/bal', exist_ok=True)
@@ -18,7 +19,7 @@ levels = json.load(open(lv_path)) if os.path.exists(lv_path) else {}
 
 def render(k, t):
     ev = ''.join('%.3f,4,6,0,1;' % (0.01 + i * 0.002) for i in range(k))      # the start screen: DATA to demo k, ENTER
-    ev += '0.03,3,9,1,1;0.035,3,9,0,1;0.05,3,13,1,1;0.055,3,13,0,1'      # and K4: MIX, where a pad solos a track
+    ev += '0.03,3,9,1,0;0.035,3,9,0,0;0.05,3,15,1,0;0.055,3,15,0,0'      # and K6: MIX, where a pad solos a track
     ev += ';0.6,1,%d,1,1;0.65,1,%d,0,0' % (8 + t, 8 + t)
     out = 'build/bal/d%d_t%d.wav' % (k, t)
     sc = roles[k].get('scenes', BARS); bar = 240.0 / roles[k]['bpm'] * roles[k].get('bpb', 16) / 16
@@ -28,8 +29,12 @@ def render(k, t):
     d = struct.unpack('<%dh' % (n * 2), w.readframes(n)); M = [(d[i] + d[i + 1]) / 65536 for i in range(0, len(d), 2)]
     best, start = 0.0, 0.0
     if 'scenes' in roles[k]:                    # the newer demos: per bar, the loud end of where the track plays
-        per = []
+        per = []; rise = set(); at = 0           # the build scenes and the bar after: the riser on the master sounds there for every track
+        for i, b in enumerate(sc):
+            if len(sc) == 8 and i in (2, 5): rise |= set(range(int(at), int(at + b) + 1))
+            at += b
         for b0 in range(1, int(sum(sc))):
+            if b0 in rise: continue
             x = M[int(b0 * bar * sr):int((b0 + 1) * bar * sr):4]
             if x: per.append(math.sqrt(sum(v * v for v in x) / len(x)))
         per = sorted(v for v in per if v > 0.002)
@@ -58,4 +63,4 @@ for k, t, r in res:
         levels[d['fn']][str(t) + 'x'] = round(min(0.4, boost), 3)
     flag = '  <- capped' if new >= 1.0 else ''
     print('%-15s %d %s rms %.3f level %.2f -> %.2f%s' % (d['fn'], t, role, r, cur, new, flag))
-json.dump(levels, open(lv_path, 'w'), indent=1, sort_keys=True)
+if not CHECK: json.dump(levels, open(lv_path, 'w'), indent=1, sort_keys=True)

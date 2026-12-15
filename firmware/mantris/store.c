@@ -1,6 +1,7 @@
 /* MANTRIS - saving and loading the song: the words of song_t, runs packed (most of a song is empty steps). MIT License. */
 #include "mantris.h"
 #include "store.h"
+#include "samp.h"
 
 #define WORDS ((int)(sizeof(song_t) / 4))
 #define PACK_MAX (WORDS + WORDS / 2 + 16)
@@ -46,7 +47,9 @@ int song_save(int slot)
   int n = pack((const uint32_t *)&SONG, WORDS, PACK + 2, PACK_MAX - 2);
   if (n < 0) return -1;
   char f[16]; slot_file(slot, f);
-  return vibe_store_write(f, PACK, (n + 2) * 4);
+  if (vibe_store_write(f, PACK, (n + 2) * 4) < 0) return -1;
+  if (slot >= 0) samp_song(slot, 1);
+  return 0;
 }
 
 int song_load(int slot)
@@ -69,6 +72,7 @@ int song_load(int slot)
       if (f->type == FX_GATE) { f->p[2] = (float)(int)(f->p[2] * 3.0f + 0.5f) / 4.0f; f->p[3] = (float)(int)(f->p[3] * 2.0f + 0.5f) / 3.0f; } }
   TMP.version = SONG_VERSION;
   SONG = TMP;
+  if (slot >= 0) samp_song(slot, 0);
   return 1;
 }
 

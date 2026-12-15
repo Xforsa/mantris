@@ -24,7 +24,7 @@ enum { XM_MAT, XM_OMBAK, XM_HARD, XM_DECAY, XM_DAMP, XM_STRETCH, XM_MALLET, XM_B
 enum { XV_SET, XV_MOVE, XV_SPEED, XV_SPRAY, XV_PITCH, XV_REV, XV_SHAPE, XV_COUNT, XV_WIDTH };            /* CANVAS */
 #define NEM 4                                   /* CANVAS emitters; their column, lane, size and density live in free slots */
 extern const int CV_X[NEM], CV_Y[NEM], CV_SZ[NEM], CV_DN[NEM];
-#define NVSET 4
+#define NVSET 3
 #define NVMOVE 5
 #define NVPITCH 5
 #define NVG 24
@@ -37,7 +37,7 @@ enum { XP_A, XP_B, XP_C, XP_D, XP_BLEND, XP_PATH, XP_SPEED, XP_SIZE, XP_AMT };  
 #define NPH 16
 extern const char *const PSPEC_NAMES[NPSPEC], *const PBLEND_NAMES[NPBLEND], *const PPATH_NAMES[NPPATH];
 float compass_partial(int spec, int k);   /* the amplitude of harmonic k+1 in a corner's spectrum */
-enum { XQ_SRC, XQ_SLICES, XQ_MODE, XQ_SLICE, XQ_SPEED, XQ_REV, XQ_STUT, XQ_LEN, XQ_WIDTH };               /* CHOP */
+enum { XQ_SRC, XQ_SLICES, XQ_MODE, XQ_SLICE, XQ_SPEED, XQ_REV, XQ_STUT, XQ_LEN, XQ_WIDTH, XQ_VAR };               /* CHOP */
 
 #define NSWT 7
 #define NORAT 6
@@ -57,7 +57,7 @@ enum { XQ_SRC, XQ_SLICES, XQ_MODE, XQ_SLICE, XQ_SPEED, XQ_REV, XQ_STUT, XQ_LEN, 
 #define NCARP 7
 #define NCSPD 5
 #define NMMAT 6
-#define NQSRC 5
+#define NQSRC 4
 #define NQSTUT 5
 extern const char *const SWT_NAMES[NSWT], *const ORAT_NAMES[NORAT], *const ODEG_NAMES[NODEG], *const SURF_NAMES[NSURF];
 extern const char *const RSYNC_NAMES[NRSYNC], *const SPEC_NAMES[NSPEC], *const BODY_NAMES[NBODY], *const BORE_NAMES[NBORE];
@@ -87,7 +87,7 @@ typedef struct {
   int w; float lp, bowv, vph, bz[2][2], dc[2];
 } x_wave;                                 /* BOW and BLOW: the delay lines are the voice's string buffer */
 typedef struct {
-  float x, y, z, ph, dc[2], dr, px, pdx; int cnt, win, t0, t1;
+  float ph, pos, dc[2], sm[4], oct, xf; int sy, sy0;
 } x_chaos;
 typedef struct {
   double tt; float lp, dc;
@@ -124,8 +124,12 @@ typedef struct {
 } xstate;
 
 extern const float O_RAT[NORAT][6], O_CYC[5];
-#define CXYN 512
-extern float CXY[NT][CXYN][2]; extern int CXY_W[NT];   /* CHAOS: the last turns of x / y as you hear them (every 2nd sample) */
+#define CNL 16
+#define NCMOVE 7
+extern const char *const CMOVE_NAMES[NCMOVE];
+extern volatile float CHPOS[NT];          /* CHAOS: which loop sounds now, 0 .. 16, between two: on the way from one to the next */
+void chaos_shape(int sy, float c, float pos, float ph, float *x, float *y);   /* the loop as it sounds, on the screen: about -1 .. 1 */
+extern volatile uint32_t BYTE_T[NT]; extern volatile float BYTE_R[NT];         /* BYTE: the counter now, and how fast it counts */
 extern const int CHIP_ARP[NCARP][4];
 extern volatile float XVIS[NT][XN][3];    /* what the picture draws: per engine its own meaning (audio writes) */
 
@@ -142,8 +146,9 @@ void xeng2_start(int t, xstate *x, int eng, const float *xp, int note, float vel
 void xeng2_control(int t, xstate *x, int eng, const float *xp, float hz, int gate, int vis);
 void xeng2_run(int t, xstate *x, int eng, const float *xp, float hz, int gate, float *l, float *r);
 const uint8_t *organ_reg(int r);          /* the nine drawbars of a registration, 0..8 */
-void chop_texture(int t, int kind);       /* control flow: fill a CHOP track's source (0 VOX, 1 BREAK, 2 STABS) */
+void chop_texture(int t, int kind, int var);   /* control flow: fill a CHOP track's source (0 VOICE, 1 BREAK, 2 STABS), four of each */
 void canvas_texture(int t, int set);      /* control flow: four lanes of sound for CANVAS (0 AIR, 1 RHYTHM) */
+extern volatile uint32_t EMBORN[NT][NEM];           /* CANVAS: grains each emitter has thrown */
 extern volatile float EMX[NT][NEM], EMY[NT][NEM];   /* where the emitters are now (audio writes) */
 extern volatile int GKIND[NT];            /* what the track's source holds now: -1 unknown, 100+k CHOP kinds, 3 recorded */
 extern volatile float XROT[NT][2];        /* ORGAN rotor phases, KEYS tremolo phase (audio writes, the picture reads) */

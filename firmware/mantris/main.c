@@ -5,6 +5,7 @@
 #include "synth.h"
 #include "store.h"
 #include "ui.h"
+#include "samp.h"
 #include "viz.h"
 #include "objects.h"
 
@@ -78,7 +79,7 @@ void vibe_on_init(float sr)
   vibe_params(PARAMS, P_COUNT);
   ui_init();
   stage_init();
-  io_init();
+  io_init(); samp_init();
   /* the start screen: nothing plays until something is picked (the saved song waits behind CONTINUE) */
   if (song_load(-1)) { UI.start_has = 1; UI.start_sel = 0; }
   else { demo_build(0); UI.start_has = 0; UI.start_sel = 2; }
@@ -92,6 +93,7 @@ void vibe_on_event(const vibe_event *e)
   if (e->type == VIBE_EV_PARAM) { if (e->id >= 0 && e->id < P_COUNT) param_apply(e->id, e->value); return; }
   if (e->type == VIBE_EV_SAVE) { song_save(-1); return; }
   if (e->type == VIBE_EV_STAGE) { stage_event(e); return; }
+  if (e->type == VIBE_EV_MEDIA) { ui_media(e); return; }
   if (e->type == VIBE_EV_PEDAL) { io_pedal(e); return; }
   ui_event(e);
 }

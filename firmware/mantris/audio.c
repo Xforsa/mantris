@@ -9,10 +9,12 @@
 #include "xeng.h"
 #include "io.h"
 #include "ui.h"
-float TRING[NT][TRN];
+float TRING[NT][TRN], SRING[NT][TRN];
 
 void synth_note_on(int t, int note, float vel, int row, uint32_t lock, int legato);
 void synth_note_off(int t, int note, int row);
+double seq_bar_ticks(void);
+volatile int REC_WAIT;                  /* a recording waits for the bar */
 void synth_render(int t, float *L, float *R, int n, double tick0, double tps);
 void synth_all_off(int t);
 void synth_kill(int t);
@@ -23,6 +25,8 @@ int synth_active(int t);
 static float TL_[NT][MB], TR_[NT][MB], TK_[NT][MB], KD_[NT][MB];
 float PCUR[NT][NP];
 static float SR_A = 48000.0f;
+static float rec_bar_len(void) { return (float)(seq_bar_ticks() / PPQ * 4.0) * (SEQ.step_sec > 0 ? SEQ.step_sec : 0.125f) * SR_A; }
+int rec_bars(void) { float b = rec_bar_len(); return b * 4 <= (float)GMAX ? 4 : b * 2 <= (float)GMAX ? 2 : 1; }      /* as many whole bars as fit: 4, in a slow song 2 or 1 */
 float SR_IO = 48000.0f;
 static uint32_t eng_seen[NT];
 static float mute_s[NT];
@@ -68,6 +72,7 @@ static void track_job(int t, int n)
     else eng_note_off(t, b->note, b->row);
   }
   if (pos < n) eng_render(t, L + pos, R + pos, K + pos, n - pos);
+  { uint32_t w = VZ.ring_w; for (int i = 0; i < n; i++) SRING[t][(w + (uint32_t)i) & (TRN - 1)] = (L[i] + R[i]) * 0.5f + K[i]; }   /* the instrument alone */
   int any = 0;
   for (int k = 0; k < NFX; k++) if (SONG.trk[t].fx[k].type != FX_OFF) any = 1;
   for (int i = 0; i < n; i++) KD_[t][i] = K[i];
@@ -132,14 +137,18 @@ void audio_render(const float *in, float *outL, float *outR, int n)
     if (at >= 0 && SEQ.playing && SEQ.tick0 + (double)at * SEQ.tps > KICK_TICK + PPQ / 4) KICK_TICK = SEQ.tick0 + (double)at * SEQ.tps; }
   fx_master(kL, kR, dL, dR, mL, mR, sD, sR, outL, outR, n);
   io_record_block(outL, outR, n);
-  { static uint32_t seen; static int rt = -1, rpos, rlen;
+  { static uint32_t seen; static int rt = -1, rpos, rlen, held;
     uint32_t q = REQ.resample;
     static int rin;
-    if (q != seen) { seen = q; rt = (int)(q & 7); rin = (int)((q >> 3) & 1); rpos = 0; rlen = (int)(16.0f * SEQ.step_sec * 4.0f * SR_A); if (rlen > GMAX) rlen = GMAX; if (rlen < 4800) rlen = 4800; }
-    if (rt >= 0) {
+    if (q != seen) { seen = q; rt = (int)(q & 7); rin = (int)((q >> 3) & 1); rpos = 0; held = 0; REC_WAIT = 1; rlen = clampi((int)(rec_bar_len() * (float)rec_bars()), 4800, GMAX); }
+    int at = 0;                           /* it begins with a bar, so the slices fall on the beats; with the song stopped, at once */
+    if (rt >= 0 && REC_WAIT) {
+      double b = seq_bar_ticks(), nx = (double)(long)(SEQ.tick0 / b) * b; if (nx < SEQ.tick0 - 1e-6) nx += b; double o = (nx - SEQ.tick0) / SEQ.tps;
+      if (SEQ.playing ? o < (double)n : rin || (held += n) > 4800) { REC_WAIT = 0; at = SEQ.playing ? clampi((int)o, 0, n - 1) : 0; } }
+    if (rt >= 0 && !REC_WAIT) {
       float *g = GSRC[rt];
-      if (rin) for (int i = 0; i < n && rpos < rlen; i++) g[rpos++] = in ? in[i] : 0.0f;
-      else for (int i = 0; i < n && rpos < rlen; i++) g[rpos++] = (outL[i] + outR[i]) * 0.5f;
+      if (rin) for (int i = at; i < n && rpos < rlen; i++) g[rpos++] = in ? in[i] : 0.0f;
+      else for (int i = at; i < n && rpos < rlen; i++) g[rpos++] = (outL[i] + outR[i]) * 0.5f;
       if (rpos >= rlen) { GLEN[rt] = rlen; GKIND[rt] = 3; rt = -1; VZ.resampled++; }
     } }
   uint32_t w = VZ.ring_w;

@@ -176,6 +176,5 @@ void cat_draw(float cx, float cy, float r, int with_mantis)
 void cat_header(int x, int y)
 {
   cat_draw((float)x, (float)y, 12.0f, 1);
-  if (mantis_state == 1 && mantis_x > 0) mantis_draw((float)mantis_x, 34.0f, 0.75f, VZ.beat16);
 }
 int cat_mantis_x(void) { return mantis_state == 1 ? mantis_x : -1; }

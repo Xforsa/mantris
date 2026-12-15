@@ -1,5 +1,5 @@
 {
-  "what": "Groovebox: 8 tracks, 26 engines (gamelan metal, slicer, organ, chip, spectra), 276 sounds, a chord brain, morphing kits, clips and scenes, 7 meters, locks, 26 tools, 30 effects, 16 live tricks, MIDI and CV, WAV recording, 8 tunings, a stage with a light show.",
+  "what": "Groovebox: 8 tracks, 26 engines (gamelan metal, organ, chip, spectra), 276 sounds, your own samples from a WAV, the song or the input, a chord brain, morphing kits, scenes, 7 meters, locks, 26 tools, 30 effects, 16 live tricks, MIDI and CV, WAV recording, 8 tunings, a light show.",
   "author": "Grigorii Bezborodov",
   "kinds": [
     "groove"
@@ -8,5 +8,5 @@
   "color": "#FF2E88",
   "cheat": "https://xforsa.github.io/mantris/#cheat",
   "play": "https://play.thefirmwarehub.com/?fw=mantris",
-  "sounds": "No samples: every sound, kit and grain source is synthesized in the firmware"
+  "sounds": "Every built-in sound, kit and grain source is synthesized in the firmware; your own samples load on top"
 }

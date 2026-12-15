@@ -43,11 +43,20 @@ static inline float choice_v(int i, int n) { return n > 1 ? (float)i / (float)(n
 #define GVN 24
 extern volatile float GVIS[NT][GVN];      /* position 0..1, negative = none */
 extern volatile float GVAMP[NT][GVN];
-#define GMAX 288000
+#define GMAX 400000                    /* 8.3 seconds */
 extern float GSRC[NT][GMAX];
 extern volatile int GLEN[NT];
 void grain_texture(int t, int kind);       /* control flow: fill a track's grain source */
 extern volatile float LFOV[NT][2];
+/* THE SOUND AS IT IS NOW, for the pictures and the bars under the knobs (audio writes): every parameter with the LFOs,
+   the envelopes, the matrix, the macros, the automation and the step's locks in it; the matrix's fourteen sources; the
+   strongest the voices were before their filter (0 dB of the spectrum); the ensemble's phase; the instrument alone,
+   before the track's effects */
+extern volatile float PLIVE[NT][NP], MSRCV[NT][NMSRC], PREF[NT], ENSPH[NT];
+extern volatile int PLIVE_ON[NT];
+extern volatile float PNOW[NT], PKEY[NT];   /* the newest voice's pitch as it sounds (glide, LFO, matrix) and its key, in semitones */
+extern volatile float UPH[NT][8];         /* the unison voices against the middle one, 0..1 of a cycle; [7]: oscillator B against A */
+extern float SRING[NT][TRN];
 extern volatile float PADPW[NT];
 extern volatile float VFCUT[NT], VFRES[NT], VENV[NT][2], FMAMP[NT][4], VMORPH[NT], VVOX[NT][8][3];   /* VVOX: each voice's pitch now (-1 off), level, key held */ extern volatile int VFTYPE[NT], VSTG[NT][2];   /* the newest voice's filter and envelopes, for the pictures */         /* the LFOs now, -1..1 (audio writes) */
 #endif

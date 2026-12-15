@@ -19,14 +19,14 @@ const int CHIP_ARP[NCARP][4] = { { 0, 0, 0, 0 }, { 0, 12, 0, 12 }, { 0, 4, 7, 12
 const char *const CARP_NAMES[NCARP] = { "OFF", "OCTAVE", "MAJOR", "MINOR", "SEVENTH", "POWER", "TRILL" };
 const char *const CSPD_NAMES[NCSPD] = { "1/16", "1/32", "1/64", "50 HZ", "60 HZ" };
 const char *const MMAT_NAMES[NMMAT] = { "GAMELAN", "GONG", "KALIMBA", "BELL", "BOWL", "STEEL PAN" };
-const char *const QSRC_NAMES[NQSRC] = { "VOICE", "BREAK", "STABS", "RECORDED", "INPUT" };
+const char *const QSRC_NAMES[NQSRC] = { "VOICE", "BREAK", "STABS", "MY SAMPLE" };
 const char *const QSTUT_NAMES[NQSTUT] = { "OFF", "1/2", "1/4", "1/8", "1/16" };
 
-const char *const VSET_NAMES[NVSET] = { "AIR", "RHYTHM", "RECORDED", "INPUT" };
+const char *const VSET_NAMES[NVSET] = { "AIR", "RHYTHM", "MY SAMPLE" };
 const char *const VMOVE_NAMES[NVMOVE] = { "STILL", "DRIFT", "ORBIT", "BOUNCE", "WANDER" };
 const char *const VPITCH_NAMES[NVPITCH] = { "AS PLAYED", "OCTAVES", "FIFTHS", "CHORD", "SHIMMER" };
 const int CV_X[NEM] = { 9, 10, 11, 12 }, CV_Y[NEM] = { 13, 14, 15, 18 }, CV_SZ[NEM] = { 70, 71, 72, 73 }, CV_DN[NEM] = { 76, 77, 78, 79 };
-volatile float EMX[NT][NEM], EMY[NT][NEM];
+volatile float EMX[NT][NEM], EMY[NT][NEM]; volatile uint32_t EMBORN[NT][NEM];
 static float EM_PH[NT][NEM], EM_VX[NT][NEM], EM_VY[NT][NEM], EM_BX[NT][NEM], EM_BY[NT][NEM];
 const char *const PSPEC_NAMES[NPSPEC] = { "SAW", "SQUARE", "SINE", "ORGAN", "BELL", "VOICE AH", "VOICE OO", "GLASS", "HOLLOW", "BRASS", "METAL", "BUZZ" };
 const char *const PBLEND_NAMES[NPBLEND] = { "MIX", "RING", "PHASE", "BEND" };
@@ -196,12 +196,14 @@ void xeng2_start(int t, xstate *x, int eng, const float *xp, int note, float vel
   case E_CHOP: { x_chop *s = &x->u.qc;
     int len = GLEN[t]; if (len < 1000) { s->gain = 0; s->end = 0; break; }
     int ns = Q_SL[choice(xp[XQ_SLICES], 3)];
-    int sl = choice(xp[XQ_MODE], 2) == 0 ? ((note - 48) % ns + ns + choice(xp[XQ_SLICE], 16)) % ns : choice(xp[XQ_SLICE], 16) % ns;
+    int md = choice(xp[XQ_MODE], 3);        /* KEYS: each key its slice. WHOLE: all of it, the keys pitch it. PITCHED: one slice */
+    if (md == 1) ns = 1;
+    int sl = md == 0 ? ((note - 48) % ns + ns + choice(xp[XQ_SLICE], 16)) % ns : choice(xp[XQ_SLICE], 16) % ns;
     float sz = (float)len / (float)ns;
     s->slice = sl;
     s->start = sz * (float)sl; s->end = s->start + sz * (0.08f + 0.92f * xp[XQ_LEN]);
     float sp = vd_exp2((xp[XQ_SPEED] - 0.5f) * 2.0f);
-    s->rate = choice(xp[XQ_MODE], 2) ? sp * vd_exp2(((float)note - 60.0f) / 12.0f) : sp;
+    s->rate = md ? sp * vd_exp2(((float)note - 60.0f) / 12.0f) : sp;
     s->rev = urand(t) < xp[XQ_REV];
     int st = choice(xp[XQ_STUT], NQSTUT);
     s->seg = st ? (s->end - s->start) / Q_ST[st] : 0;
@@ -224,10 +226,18 @@ void xeng2_control(int t, xstate *x, int eng, const float *xp, float hz, int gat
     s->penv *= s->pdec;
     if (vis) {
       int ro = choice(xp[XO_ROTOR], 3);
-      float th = ro == 2 ? 6.7f : ro == 1 ? 0.8f : 0, td = ro == 2 ? 5.9f : ro == 1 ? 0.7f : 0;
+      /* the cabinet turns with the song: SLOW a turn of the horn every two beats, FAST three turns a beat; the drum under
+         it the same, only slower to get there, so low registers move with the picture too. It still needs its second to speed up, then it falls in with the beat */
+      float ht = ro == 2 ? 3.0f : ro == 1 ? 0.5f : 0, dt2 = ht, th = ht * bps, td = dt2 * bps;
       ROT_SH[t] += (th - ROT_SH[t]) * (th > ROT_SH[t] ? 0.0035f : 0.002f);     /* the horn speeds up in about a second */
       ROT_SD[t] += (td - ROT_SD[t]) * (td > ROT_SD[t] ? 0.0008f : 0.0005f);    /* the drum takes longer */
-      ROT_H[t] = wrap1(ROT_H[t] + ROT_SH[t] * dt); ROT_D[t] = wrap1(ROT_D[t] + ROT_SD[t] * dt);
+      float ph = 0, pd = 0;
+      if (VZ.playing && ro) { double q = (double)VZ.tickf / PPQ; float d;
+        if (vd_absf(ROT_SH[t] - th) < th * 0.05f) { d = (float)(q * ht - (double)(long)(q * ht)) - ROT_H[t]; if (d > 0.5f) d -= 1; if (d < -0.5f) d += 1; ph = d * 0.004f; }
+        if (vd_absf(ROT_SD[t] - td) < td * 0.05f) { d = (float)(q * dt2 - (double)(long)(q * dt2)) - ROT_D[t]; if (d > 0.5f) d -= 1; if (d < -0.5f) d += 1; pd = d * 0.004f; } }
+      ROT_H[t] = wrap1(ROT_H[t] + ROT_SH[t] * dt + ph + 1.0f); ROT_D[t] = wrap1(ROT_D[t] + ROT_SD[t] * dt + pd + 1.0f);
+      { float rot = ROT_SH[t] > 0.05f ? 1.0f : ROT_SH[t] * 20.0f, horn = vd_sin(ROT_H[t]), w = xp[XO_WIDTH];          /* what each ear gets of the horn, the percussion and the click */
+        XVIS[t][0][0] = 1.0f - rot * 0.35f * (1.0f + horn) * 0.5f * (1 + w); XVIS[t][0][1] = 1.0f - rot * 0.35f * (1.0f - horn) * 0.5f * (1 + w); XVIS[t][0][2] = s->penv; XVIS[t][1][0] = clampf(s->click, 0, 1); XVIS[t][1][1] = rot; XVIS[t][1][2] = 1; }
       XROT[t][0] = ROT_H[t]; XROT[t][1] = ROT_D[t];
     }
     break; }
@@ -342,7 +352,7 @@ void xeng2_control(int t, xstate *x, int eng, const float *xp, float hz, int gat
       if (s->rev[g]) s->pos[g] += s->len[g] * s->rate[g];
       s->age[g] = 0; s->amp[g] = 0.5f + 0.5f * urand(t);
       s->pan[g] = (EMX[t][k] * 2.0f - 1.0f) * xp[XV_WIDTH] * 0.8f + frand(t) * 0.2f * xp[XV_WIDTH];
-      s->em[g] = (signed char)k;
+      s->em[g] = (signed char)k; EMBORN[t][k]++;
     }
     break; }
   case E_CHOP: { x_chop *s = &x->u.qc;
@@ -554,24 +564,27 @@ void xeng2_run(int t, xstate *x, int eng, const float *xp, float hz, int gate, f
 
 /* ---- CHOP sources: made in the control flow, one slice per eighth at 140 BPM --------------------------------------- */
 static float lcg_n(uint32_t *sd) { *sd ^= *sd << 13; *sd ^= *sd >> 17; *sd ^= *sd << 5; return (float)(int32_t)*sd * (1.0f / 2147483648.0f); }
-void chop_texture(int t, int kind)
+void chop_texture(int t, int kind, int var)
 {
   float *b = GSRC[t];
   const float e8 = 60.0f / 140.0f * 0.5f;          /* an eighth */
   int sl = (int)(e8 * SR), len = sl * 16; if (len > GMAX) len = GMAX;
   uint32_t sd = 0x2545F491u ^ (uint32_t)(t * 7919);
-  for (int i = 0; i < len; i++) b[i] = 0;
+  var &= 3; for (int i = 0; i < len; i++) b[i] = 0;
   if (kind == 0) {
     /* a voice: sixteen sung syllables, a breath, a consonant, a vowel that slides to the next */
     static const float VF[6][3] = { { 800, 1200, 2500 }, { 400, 2000, 2550 }, { 300, 2300, 3000 }, { 450, 800, 2600 }, { 350, 600, 2400 }, { 600, 1700, 2600 } };
-    static const int NOTE[16] = { 57, 60, 64, 62, 57, 55, 57, 64, 65, 64, 62, 60, 57, 60, 52, 57 };
+    /* 1 a singer, 2 a higher one, 3 a low choir man, 4 shouts on one note */
+    static const int NOTE4[4][16] = { { 57, 60, 64, 62, 57, 55, 57, 64, 65, 64, 62, 60, 57, 60, 52, 57 }, { 69, 67, 69, 72, 76, 74, 72, 69, 67, 64, 67, 69, 72, 71, 67, 69 },
+      { 45, 45, 48, 45, 43, 45, 50, 48, 45, 45, 52, 50, 48, 43, 40, 45 }, { 57, 57, 57, 57, 57, 60, 57, 57, 57, 57, 64, 57, 57, 62, 60, 57 } };
+    static const float FS[4] = { 1.0f, 1.17f, 0.84f, 1.05f }; const int *NOTE = NOTE4[var];
     static const int VOW[16] = { 0, 1, 3, 0, 5, 2, 0, 4, 0, 1, 3, 5, 0, 2, 4, 0 };
     static const int CONS[16] = { 1, 0, 2, 1, 3, 0, 1, 2, 0, 1, 3, 0, 2, 1, 0, 1 };   /* 0 none, 1 'h', 2 'y', 3 't' */
     float ph = 0, z[3][2] = { { 0 } };
     for (int s = 0; s < 16; s++) {
       int i0 = s * sl;
       float f0 = vd_mtof((float)NOTE[s]), f1 = vd_mtof((float)NOTE[(s + 1) & 15]);
-      const float *va = VF[VOW[s]], *vb = VF[VOW[(s + 3) % 16]];
+      const float *va = VF[VOW[(s + var * 5) & 15]], *vb = VF[VOW[(s + var * 5 + 3) & 15]];
       for (int i = 0; i < sl && i0 + i < len; i++) {
         float x = (float)i / (float)sl;
         float f = f0 * (1.0f + 0.012f * vd_sin(x * 5.5f * e8)) * (x > 0.8f ? vd_exp2(vd_log2(f1 / f0) * (x - 0.8f) * 1.5f) : 1.0f);
@@ -581,13 +594,13 @@ void chop_texture(int t, int kind)
         float nz = lcg_n(&sd);
         float env = clampf(x * 25.0f, 0, 1) * clampf((0.92f - x) * 10.0f, 0, 1);
         float src = glot * env;
-        int c = CONS[s];
+        int c = var == 3 ? (s & 1 ? 1 : 3) : CONS[(s + var * 3) & 15];
         if (c == 1 && x < 0.08f) src += nz * 0.5f * (1.0f - x / 0.08f);
         if (c == 3 && x < 0.02f) src += nz * 1.2f;
         src += nz * 0.03f * env;
         float o = 0;
         for (int k = 0; k < 3; k++) {
-          float fk = va[k] + (vb[k] - va[k]) * (c == 2 ? clampf(1.0f - x * 6.0f, 0, 1) : clampf((x - 0.3f) * 1.6f, 0, 1));
+          float fk = va[k] + (vb[k] - va[k]) * (c == 2 ? clampf(1.0f - x * 6.0f, 0, 1) : clampf((x - 0.3f) * 1.6f, 0, 1)); fk *= FS[var];
           float w = 2.0f * vd_sin(clampf(fk * ISR * 0.5f, 0, 0.2f));
           z[k][0] += w * z[k][1]; float hp = src - z[k][0] - 0.12f * z[k][1]; z[k][1] += w * hp;
           o += z[k][1] * (k == 0 ? 1.0f : k == 1 ? 0.6f : 0.3f);
@@ -597,7 +610,9 @@ void chop_texture(int t, int kind)
     }
   } else if (kind == 1) {
     /* a break: two bars of sixteenths, kick, snare, ghost notes, hats, an open hat */
-    static const char *const PAT = "K.hkS.hgk.hKS.oh" "K.hkS.h.k.KhS.oS";
+    static const char *const PATS[4] = { "K.hkS.hgk.hKS.oh" "K.hkS.h.k.KhS.oS",       /* 1 the roller, 2 funky, 3 half as fast, 4 a jungle */
+      "K.KhS.hg.gKhS.gh" "K.KhS.hgKg.hSgoS", "K.h.h.k.S.h.h.hg" "K.hkh.K.S.hghoSg", "KhKhSghkgKhgShgS" "KhKhSghkKghSgSoS" };
+    static const float SN[4] = { 190, 225, 165, 260 }, KD[4] = { 9, 12, 6, 14 }; const char *PAT = PATS[var];
     int s16 = sl / 2;
     float hz = 0, kph = 0, snz = 0, sph = 0, hp1 = 0, hp2 = 0;
     for (int s = 0; s < 32; s++) {
@@ -607,8 +622,8 @@ void chop_texture(int t, int kind)
         float tt = (float)i * ISR, o = 0;
         float nz = lcg_n(&sd);
         if (c == 'K' || c == 'k') { float a = c == 'K' ? 1.0f : 0.6f; hz = 45.0f + 110.0f * vd_exp2(-tt * 40.0f); kph += hz * ISR; kph -= (float)(int)kph;
-          o += vd_sin(kph) * vd_exp2(-tt * 9.0f) * a + nz * 0.3f * vd_exp2(-tt * 400.0f) * a; }
-        if (c == 'S' || c == 'g') { float a = c == 'S' ? 0.9f : 0.25f; sph += 190.0f * ISR; sph -= (float)(int)sph;
+          o += vd_sin(kph) * vd_exp2(-tt * KD[var]) * a + nz * 0.3f * vd_exp2(-tt * 400.0f) * a; }
+        if (c == 'S' || c == 'g') { float a = c == 'S' ? 0.9f : 0.25f; sph += SN[var] * ISR; sph -= (float)(int)sph;
           snz += (nz - snz) * 0.5f;
           o += (vd_sin(sph) * 0.5f * vd_exp2(-tt * 30.0f) + snz * vd_exp2(-tt * 16.0f)) * a; }
         if (c == 'h' || c == 'o') { float a = c == 'h' ? 0.25f : 0.3f; hp1 += (nz - hp1) * 0.35f; hp2 = nz - hp1;
@@ -618,7 +633,9 @@ void chop_texture(int t, int kind)
     }
   } else {
     /* chord stabs: sixteen chords around A minor, each a bright stack that closes fast */
-    static const int ROOT[16] = { 57, 53, 60, 55, 50, 52, 58, 57, 57, 60, 53, 55, 62, 52, 58, 57 };
+    static const int ROOT4[4][16] = { { 57, 53, 60, 55, 50, 52, 58, 57, 57, 60, 53, 55, 62, 52, 58, 57 }, { 45, 45, 57, 45, 48, 50, 45, 57, 45, 53, 45, 52, 50, 48, 52, 45 },
+      { 64, 62, 60, 59, 57, 55, 53, 52, 64, 67, 65, 64, 62, 60, 59, 57 }, { 57, 57, 60, 60, 53, 53, 55, 55, 50, 50, 57, 57, 52, 52, 56, 57 } };
+    static const float CD[4] = { 18, 9, 26, 12 }; const int *ROOT = ROOT4[var];
     static const int TYPE[16] = { 0, 1, 1, 1, 0, 2, 1, 3, 0, 1, 1, 4, 0, 2, 1, 0 };   /* minor, major, dominant, sus, minor 7 */
     static const int IV[5][4] = { { 0, 3, 7, 12 }, { 0, 4, 7, 12 }, { 0, 4, 7, 10 }, { 0, 5, 7, 12 }, { 0, 3, 7, 10 } };
     for (int s = 0; s < 16; s++) {
@@ -628,14 +645,14 @@ void chop_texture(int t, int kind)
         float tt = (float)i * ISR, o = 0;
         for (int k = 0; k < 8; k++) { float f = vd_mtof((float)(ROOT[s] + IV[TYPE[s]][k & 3] + (k >= 4 ? 12 : 0))) * (1.0f + (k & 1 ? 0.004f : -0.004f));
           ph[k] += f * ISR; ph[k] -= (float)(int)ph[k]; o += (2.0f * ph[k] - 1.0f) * 0.12f; }
-        float c = clampf(0.02f + 0.5f * vd_exp2(-tt * 18.0f), 0, 0.9f);
+        float c = clampf(0.02f + 0.5f * vd_exp2(-tt * CD[var]), 0, 0.9f);
         lp += (o - lp) * c; lp2 += (lp - lp2) * c;
         float env = clampf(tt * 400.0f, 0, 1) * vd_exp2(-tt * 5.0f) * clampf(((float)sl - (float)i) / 200.0f, 0, 1);
         b[i0 + i] = clampf(vd_tanh(lp2 * 2.5f) * env * 0.8f, -1, 1);
       }
     }
   }
-  GLEN[t] = len; GKIND[t] = 100 + kind;
+  GLEN[t] = len; GKIND[t] = 100 + kind + 10 * var;
 }
 
 /* CANVAS: four lanes of a quarter of the buffer each, made from the other sources */
@@ -647,7 +664,7 @@ void canvas_texture(int t, int set)
   static const int RHY[4][2] = { { 1, 1 }, { 1, 2 }, { 1, 0 }, { 0, 1 } };
   const int (*L)[2] = set == 1 ? RHY : AIR;
   for (int k = 0; k < 4; k++) {
-    if (L[k][0]) chop_texture(t, L[k][1]); else grain_texture(t, L[k][1]);
+    if (L[k][0]) chop_texture(t, L[k][1], 0); else grain_texture(t, L[k][1]);
     int n = GLEN[t] < lane ? GLEN[t] : lane, off = L[k][0] ? 0 : (int)(0.4f * SR);   /* the textures open a little late */
     if (off + n > GLEN[t]) off = 0;
     for (int i = 0; i < lane; i++) {

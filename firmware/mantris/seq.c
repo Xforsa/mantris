@@ -392,6 +392,8 @@ void seq_block(int n)
     if (SONG.trk[t].engine == E_DRUM) { row = note % 12 < 8 ? note % 12 : (note % 12) - 4; note = 60; }
     b->frame = 0; b->on = q->on; b->note = (uint8_t)note; b->row = (uint8_t)row; b->vel = (float)q->vel / 127.0f;
     b->lock = 0; b->legato = 0;
+    /* down and up within one block: the up at its end, or the sort below would put it first and the note would hang */
+    if (!q->on) for (int j = 0; j < BEVN[t] - 1; j++) if (BEV[t][j].on && BEV[t][j].note == b->note && BEV[t][j].row == b->row) { b->frame = n - 1; break; }
     if (q->on) { VZ.hits[t]++; VZ.last_note[t] = q->note; if (SONG.trk[t].engine == E_DRUM) VZ.row_hits[t][row & 7]++; }
   }
   VIBE_RELEASE();
@@ -499,6 +501,7 @@ void seq_block(int n)
 }
 
 double seq_tick_now(void) { return tick; }
+double seq_bar_ticks(void) { return BAR; }
 
 /* ---- parameter locks ---------------------------------------------------------------------------------------------- */
 #define XL_KEY(r, s) ((uint32_t)(r) << 29 | (uint32_t)(s) << 22)

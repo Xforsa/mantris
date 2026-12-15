@@ -15,7 +15,7 @@ enum {
 extern const vibe_param PARAMS[P_COUNT];
 
 enum { PG_SOUND, PG_ENV, PG_MOD, PG_MIX, PG_FX, PG_SEQ, PG_HOME, PG_COUNT };   /* ENV is part of the MOD key */
-enum { OV_NONE, OV_FILE, OV_NAME, OV_BROWSE };                                    /* screens over a page */
+enum { OV_NONE, OV_FILE, OV_NAME, OV_BROWSE, OV_SAMP };                                    /* screens over a page */
 typedef struct {
   int page, bank[PG_COUNT], track, row, cursor, step_page, shift, help, clips, view;
   int demo, octave, frame, tick, toast_until, builds, slot, dirty, last_touch, sel_clip, mslot, ins;
@@ -32,6 +32,7 @@ extern int UI_CURVE_SLOT, UI_CURVE_TRACK; extern const char *UI_CURVE_NAME;   /*
 void ui_init(void);
 void ui_event(const vibe_event *e);
 void ui_toast(const char *s);
+void ui_media(const vibe_event *e);
 void param_apply(int i, float v);
 void param_set(int i, float v);
 void params_from_song(void);

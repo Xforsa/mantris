@@ -6,7 +6,7 @@
    INSECT  a crowd of crickets, cicadas, katydids, bees, mosquitoes or frogs, chirping in time
    BOW     a bowed string (friction against a waveguide) with a body
    BLOW    a blown pipe (a jet into a bore): flute, pan pipe, ocarina, whistle
-   CHAOS   an oscillator riding a strange attractor (Lorenz, Rossler, Thomas), from raw to tuned
+   CHAOS   the loops of a strange attractor (Lorenz, Rossler, Thomas) as the wave, passing one into the next in time
    BYTE    eight one-line formulas of integer bits, played as notes
    MIT License. */
 #include "xeng.h"
@@ -22,6 +22,7 @@ const char *const SPEC_NAMES[NSPEC] = { "CRICKET", "CICADA", "KATYDID", "BEE", "
 const char *const BODY_NAMES[NBODY] = { "STRING", "WOOD", "GLASS", "METAL" };
 const char *const BORE_NAMES[NBORE] = { "FLUTE", "PAN PIPE", "OCARINA", "WHISTLE 8VA" };
 const char *const CSYS_NAMES[NCSYS] = { "LORENZ", "ROSSLER", "THOMAS" };
+const char *const CMOVE_NAMES[NCMOVE] = { "STILL", "2 BARS", "1 BAR", "1/2", "1/4", "1/8", "1/16" };
 const char *const BYTE_NAMES[NBYTE] = { "STAIRS", "CHIRPS", "MACHINE", "ARCADE", "SIERPINSKI", "BELLS", "TRAIN", "STATIC" };
 
 volatile float XVIS[NT][XN][3];
@@ -33,7 +34,10 @@ static inline float frand(int t) { return urand(t) * 2.0f - 1.0f; }
 static inline float frac1(float x) { return x - (float)(int)x; }
 static inline double fracd(double x) { return x - (double)(long)x; }
 
-void xeng_init(float sr) { xeng2_init(sr); SR = sr; ISR = 1.0f / sr; for (int t = 0; t < NT; t++) for (int i = 0; i < XN; i++) XVIS[t][i][2] = -1; }
+static float CH_INC[NT]; volatile float CHPOS[NT];
+static const float CMOVE_B[NCMOVE] = { 0, 0.125f, 0.25f, 0.5f, 1, 2, 4 };        /* loops a beat */
+static void chaos_make(void); static void chaos_read(int sy, int mip, float c, float pos, float ph, float *o);
+void xeng_init(float sr) { xeng2_init(sr); chaos_make(); SR = sr; ISR = 1.0f / sr; for (int t = 0; t < NT; t++) for (int i = 0; i < XN; i++) XVIS[t][i][2] = -1; }
 
 void xeng_defaults(int e, float *p)
 {
@@ -52,7 +56,7 @@ void xeng_defaults(int e, float *p)
   case E_BLOW: p[XF_BREATH] = 0.5f; p[XF_NOISE] = 0.3f; p[XF_JET] = 0.35f; p[XF_BORE] = 0; p[XF_VIB] = 0.3f; p[XF_BRIGHT] = 0.5f;
     p[XF_ATTACK] = 0.3f; p[XF_CHIFF] = 0.3f; p[XF_WIDTH] = 0.3f; break;
   case E_CHAOS: p[XC_SYS] = 0; p[XC_CHAOS] = 0.5f; p[XC_TONE] = 0.5f; p[XC_FOLD] = 0.1f; p[XC_SPEED] = 0.5f; p[XC_STEREO] = 0.5f;
-    p[XC_INDEX] = 0.4f; p[XC_DRIFT] = 0.2f; break;
+    p[XC_INDEX] = 0.2f; p[XC_DRIFT] = choice_v(4, NCMOVE); break;
   case E_BYTE: p[XY_FORM] = 0; p[XY_A] = 0.4f; p[XY_B] = 0.25f; p[XY_C] = 1.0f; p[XY_BITS] = 1.0f; p[XY_OCT] = 0.5f; p[XY_SMOOTH] = 0.3f; break;
   }
 }
@@ -135,6 +139,7 @@ static void rain_drop(int t, x_rain *s, const float *xp, int note, float vel)
 /* ================================================================================================================ */
 /* INSECT                                                                                                           */
 /* ================================================================================================================ */
+static float BSTR[NT];                                       /* BOW: where the bow is: 0..1 one way, 1..2 back */
 static const float I_GRID[4] = { 2, 1, 0.5f, 0.25f };       /* beats per chirp, synced */
 
 /* ================================================================================================================ */
@@ -176,11 +181,13 @@ void xeng_start(int t, xstate *x, int eng, const float *xp, int note, float vel,
     break; }
   case E_BOW: case E_BLOW: { x_wave *s = &x->u.wv;
     for (int i = 0; i < 4096; i++) buf[i] = 0;
+    if (eng == E_BOW) BSTR[t] = BSTR[t] < 1 ? 1.0f : 0.0f;       /* a new note: the bow turns round */
     s->w = 0; s->lp = 0; s->bowv = 0; s->vph = urand(t); s->bz[0][0] = s->bz[0][1] = s->bz[1][0] = s->bz[1][1] = 0; s->dc[0] = s->dc[1] = 0;
     break; }
   case E_CHAOS: { x_chaos *s = &x->u.ch;
-    s->x = 0.1f + frand(t) * 0.05f; s->y = frand(t) * 0.05f; s->z = 0.05f; s->ph = 0; s->dc[0] = s->dc[1] = 0; s->dr = 0; s->px = s->pdx = 0; s->cnt = s->win = s->t0 = s->t1 = 0;
-    if (choice(xp[XC_SYS], NCSYS) == 0) { s->x = 1; s->y = 1; s->z = 20; }
+    s->ph = 0; s->dc[0] = s->dc[1] = 0; s->pos = CHPOS[t]; s->oct = vd_exp2((float)(choice(xp[XC_SPEED], 5) - 2));
+    s->sm[0] = xp[XC_CHAOS]; s->sm[1] = xp[XC_FOLD]; s->sm[2] = xp[XC_INDEX]; s->sm[3] = xp[XC_STEREO];
+    s->sy = s->sy0 = choice(xp[XC_SYS], NCSYS); s->xf = 1;
     break; }
   case E_BYTE: x->u.by.tt = 0; x->u.by.lp = 0; x->u.by.dc = 0; break;
   }
@@ -261,8 +268,19 @@ void xeng_control(int t, xstate *x, int eng, const float *xp, float hz, int gate
       else XVIS[t][k][2] = -1;
     }
     break; }
-  case E_BOW: case E_BLOW: case E_CHAOS: case E_BYTE:
-    if (vis) { XVIS[t][0][0] = x->gate_s; XVIS[t][0][2] = 1; for (int k = 1; k < XN; k++) XVIS[t][k][2] = -1; }
+  case E_CHAOS: { x_chaos *s = &x->u.ch;
+    int sy = choice(xp[XC_SYS], NCSYS); if (sy != s->sy && s->xf >= 1) { s->sy0 = s->sy; s->sy = sy; s->xf = 0; }
+    if (vis) {                                  /* the walk from loop to loop, one for the whole track, on the song's beat */
+      float lb = CMOVE_B[choice(xp[XC_DRIFT], NCMOVE)], inc = lb * bps * ISR, pos = CHPOS[t];
+      if (VZ.playing && lb > 0) { double q = (double)VZ.tickf / PPQ * (double)lb; float want = (float)(q - (double)CNL * (double)(long)(q / (double)CNL)), d = want - pos;
+        d -= (float)(int)d; if (d > 0.5f) d -= 1; if (d < -0.5f) d += 1; inc += d * 0.004f / (float)CR;   /* a new loop lands on the beat */
+        if (inc < 0) inc = 0; }
+      pos += inc * (float)CR; if (pos >= (float)CNL) pos -= (float)CNL; CHPOS[t] = pos; CH_INC[t] = inc; s->pos = pos; }
+    break; }
+  case E_BYTE: if (vis) { BYTE_T[t] = (uint32_t)x->u.by.tt; BYTE_R[t] = 8000.0f * hz / 261.6256f * vd_exp2((float)(choice(xp[XY_OCT], 5) - 2)); } /* fall through */
+  case E_BOW: case E_BLOW:
+    if (vis && eng == E_BOW) { float v = x->u.wv.bowv / (0.03f + xp[XB_SPEED] * 0.25f); BSTR[t] += dt * bps * (0.25f + xp[XB_SPEED]) * v; if (BSTR[t] >= 2) BSTR[t] -= 2; XVIS[t][0][1] = BSTR[t]; }
+    if (vis) { XVIS[t][0][0] = eng == E_BYTE ? x->gate_s : eng == E_BOW ? x->u.wv.bowv / (0.03f + xp[XB_SPEED] * 0.25f) : x->u.wv.bowv; XVIS[t][0][2] = 1; for (int k = 1; k < XN; k++) XVIS[t][k][2] = -1; }
     break;
   }
 }
@@ -275,7 +293,80 @@ static inline float dl_read(const float *b, int mask, int w, float d)
   return b[i0] + (b[i1] - b[i0]) * m;
 }
 
-float CXY[NT][CXYN][2]; int CXY_W[NT];
+/* ================================================================================================================ */
+/* CHAOS: an attractor walks its figure loop after loop and no two loops are the same. Sixteen loops of each system are
+   drawn once, at the start. One loop is one period of the note, so the pitch always holds; MOVE says how fast the sound
+   passes from one loop to the next (on the song's grid), CHAOS how far a loop may be from the calm one. The picture draws
+   this very loop: its left-right is the left channel                                                                 */
+/* ================================================================================================================ */
+#define CTL 256
+static float CHT[NCSYS][3][CNL][CTL + 1][2], CHS[NCSYS][CNL][CTL + 1][2];      /* the sound (3 brightnesses), the shape on the screen */
+static void chaos_step(int sy, float *v, float h)
+{
+  float x = v[0], y = v[1], z = v[2], dx, dy, dz;
+  if (sy == 0) { dx = 10.0f * (y - x); dy = x * (28.0f - z) - y; dz = x * y - 2.6667f * z; }
+  else if (sy == 1) { dx = -y - z; dy = x + 0.2f * y; dz = 0.2f + z * (x - 5.7f); }
+  else { dx = vd_sin(y * 0.159155f) - 0.19f * x; dy = vd_sin(z * 0.159155f) - 0.19f * y; dz = vd_sin(x * 0.159155f) - 0.19f * z; }
+  v[0] = x + dx * h; v[1] = y + dy * h; v[2] = z + dz * h;
+}
+static void chaos_make(void)
+{
+  enum { MAXN = 4096 }; static float P[MAXN][3]; static float W[CTL][2], C[41][2];
+  static const float H[3] = { 0.002f, 0.004f, 0.02f };
+  for (int sy = 0; sy < NCSYS; sy++) {
+    float v[3] = { 1, 1.1f, sy == 0 ? 20.0f : 0.3f }, span = 0, calm = 1e9f; int n = 0, got = 0, best = 0, rec = 0;
+    for (int i = 0; i < 30000; i++) chaos_step(sy, v, H[sy]);
+    for (int it = 0; it < 3000000 && got < CNL; it++) {
+      float px = v[0], py = v[1]; chaos_step(sy, v, H[sy]);
+      int cross = sy == 1 ? (py < 0 && v[1] >= 0) : (px < 0 && v[0] >= 0);
+      if (cross) {
+        if (rec && n > 60) {                          /* a whole loop: how many tops it has says how wild it is */
+          int tops = 0; for (int i = 1; i < n - 1; i++) if (P[i][0] > P[i - 1][0] && P[i][0] >= P[i + 1][0]) tops++;
+          if (tops <= 6) {
+            /* evenly in time onto the table, its ends joined */
+            for (int i = 0; i <= CTL; i++) { float u = (float)i / (float)CTL, q = u * (float)(n - 1); int a = (int)q; if (a > n - 2) a = n - 2; float m = q - (float)a, e[3];
+              for (int k = 0; k < 3; k++) e[k] = P[a][k] + (P[a + 1][k] - P[a][k]) * m - (P[n - 1][k] - P[0][k]) * (u - 0.5f);
+              float sx = sy == 0 ? e[0] / 20.0f : sy == 1 ? e[0] / 12.0f : e[0] / 4.5f, yy = sy == 0 ? (e[2] - 25.0f) / 25.0f : e[1] / (sy == 1 ? 12.0f : 4.5f);
+              CHS[sy][got][i][0] = sx; CHS[sy][got][i][1] = yy;
+              if (i < CTL) { W[i][0] = sx + (sy == 1 ? e[2] / 24.0f : 0); W[i][1] = sy == 0 ? e[1] / 22.0f + (e[2] - 25.0f) / 60.0f : e[1] / (sy == 1 ? 12.0f : 4.5f); } }
+            float pw = 0;
+            for (int ch = 0; ch < 2; ch++) {
+              for (int h = 1; h <= 40; h++) { float re = 0, im = 0; for (int i = 0; i < CTL; i++) { float a = (float)((h * i) & (CTL - 1)) / (float)CTL; re += W[i][ch] * vd_sin(a + 0.25f); im += W[i][ch] * vd_sin(a); } C[h][0] = re * 2 / CTL; C[h][1] = im * 2 / CTL; }
+              pw = 0; for (int h = 1; h <= 40; h++) pw += (C[h][0] * C[h][0] + C[h][1] * C[h][1]) * 0.5f;
+              float g = 0.5f / vd_sqrt(pw + 1e-9f);
+              for (int mp = 0; mp < 3; mp++) { int top = mp == 0 ? 40 : mp == 1 ? 16 : 6;
+                for (int i = 0; i <= CTL; i++) { float o = 0; for (int h = 1; h <= top; h++) { float a = (float)((h * i) & (CTL - 1)) / (float)CTL, w = h > top * 3 / 4 ? (float)(top + 1 - h) / (float)(top / 4 + 1) : 1.0f; o += (C[h][0] * vd_sin(a + 0.25f) + C[h][1] * vd_sin(a)) * w; } CHT[sy][mp][got][i][ch] = o * g; } } }
+            float c = (float)tops * 100.0f + (float)n * 0.01f; if (c < calm) { calm = c; best = got; }
+            got++; } }
+        n = 0; rec = 1; }
+      if (n < MAXN) { P[n][0] = v[0]; P[n][1] = v[1]; P[n][2] = v[2]; n++; } else { rec = 0; n = 0; }
+    }
+    { float m[2] = { 0.01f, 0.01f }, lo[2] = { 9, 9 }, hi[2] = { -9, -9 }; for (int g = 0; g < got; g++) for (int i = 0; i <= CTL; i++) for (int k = 0; k < 2; k++) { float q = CHS[sy][g][i][k]; if (q < lo[k]) lo[k] = q; if (q > hi[k]) hi[k] = q; }
+      for (int k = 0; k < 2; k++) { m[k] = (hi[k] - lo[k]) * 0.5f; if (m[k] < 0.01f) m[k] = 0.01f; }
+      for (int g = 0; g < got; g++) for (int i = 0; i <= CTL; i++) for (int k = 0; k < 2; k++) CHS[sy][g][i][k] = (CHS[sy][g][i][k] - (lo[k] + hi[k]) * 0.5f) / m[k]; }       /* for the screen: the whole figure fills -1..1 */
+    /* the calmest one first */
+    if (best) { for (int i = 0; i <= CTL; i++) for (int k = 0; k < 2; k++) { float q = CHS[sy][0][i][k]; CHS[sy][0][i][k] = CHS[sy][best][i][k]; CHS[sy][best][i][k] = q;
+      for (int mp = 0; mp < 3; mp++) { q = CHT[sy][mp][0][i][k]; CHT[sy][mp][0][i][k] = CHT[sy][mp][best][i][k]; CHT[sy][mp][best][i][k] = q; } } }
+    (void)span;
+  }
+}
+static inline void loop_mix(float c, float pos, int *a, int *b, float *w0, float *wa, float *wb)
+{
+  int i = (int)pos; if (i < 0 || i >= CNL) i = 0; float m = pos - (float)i; m = m * m * (3 - 2 * m);
+  *a = i; *b = i + 1 < CNL ? i + 1 : 0; *w0 = 1 - c; *wa = c * (1 - m); *wb = c * m;
+}
+static inline void chaos_read(int sy, int mip, float c, float pos, float ph, float *o)
+{
+  int a, b; float w0, wa, wb; loop_mix(c, pos, &a, &b, &w0, &wa, &wb);
+  float q = ph * (float)CTL; int i = (int)q; if (i >= CTL) i = CTL - 1; float m = q - (float)i; const float (*T)[CTL + 1][2] = CHT[sy][mip];
+  for (int k = 0; k < 2; k++) { float u = T[0][i][k] * w0 + T[a][i][k] * wa + T[b][i][k] * wb, v = T[0][i + 1][k] * w0 + T[a][i + 1][k] * wa + T[b][i + 1][k] * wb; o[k] = u + (v - u) * m; }
+}
+void chaos_shape(int sy, float c, float pos, float ph, float *x, float *y)
+{
+  int a, b; float w0, wa, wb; loop_mix(c, pos, &a, &b, &w0, &wa, &wb); int i = (int)(ph * (float)CTL); if (i < 0) i = 0; if (i > CTL) i = CTL;
+  *x = CHS[sy][0][i][0] * w0 + CHS[sy][a][i][0] * wa + CHS[sy][b][i][0] * wb; *y = CHS[sy][0][i][1] * w0 + CHS[sy][a][i][1] * wa + CHS[sy][b][i][1] * wb;
+}
+volatile uint32_t BYTE_T[NT]; volatile float BYTE_R[NT];
 
 uint32_t byte_formula(int f, uint32_t t, uint32_t a, uint32_t b, uint32_t c)
 {
@@ -470,44 +561,20 @@ void xeng_run(int t, xstate *x, int eng, const float *xp, float hz, int gate, fl
     L = R = o;
     break; }
   case E_CHAOS: { x_chaos *s = &x->u.ch;
-    int sy = choice(xp[XC_SYS], NCSYS);
-    static const float TL[3] = { 0.75f, 5.7f, 40.0f }, HM[3] = { 0.006f, 0.04f, 0.08f }, NRM[3] = { 1.0f / 20.0f, 1.0f / 11.0f, 1.0f / 4.0f };
-    /* the attractor turns once per cycle of the note: one loop is one period, so its x is a wave at the note's pitch.
-       How fast a system loops is not a constant: each track counts the loops (the tops of x) and corrects itself.
-       SPEED moves it by whole octaves, -2 .. +2 */
-    static float KC[NT][3] = { { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 } };
-    float kc = t >= 0 ? KC[t][sy] : 1.0f;
-    float sp = vd_exp2((float)(choice(xp[XC_SPEED], 5) - 2));
-    float h = hz * TL[sy] * sp * kc * ISR;
-    int ns = 1 + (int)(h / HM[sy]); if (ns > 12) ns = 12;
-    h /= (float)ns;
-    float c = xp[XC_CHAOS];
-    for (int i = 0; i < ns; i++) {
-      float dx, dy, dz;
-      if (sy == 0) { float rho = 20.0f + c * 28.0f; dx = 10.0f * (s->y - s->x); dy = s->x * (rho - s->z) - s->y; dz = s->x * s->y - 2.6667f * s->z; }
-      else if (sy == 1) { float cc = 3.5f + c * 6.0f; dx = -s->y - s->z; dy = s->x + 0.2f * s->y; dz = 0.2f + s->z * (s->x - cc); }
-      else { float b = 0.22f - c * 0.05f; dx = vd_sin(s->y * 0.159155f) - b * s->x; dy = vd_sin(s->z * 0.159155f) - b * s->y; dz = vd_sin(s->x * 0.159155f) - b * s->z; }
-      s->x += dx * h; s->y += dy * h; s->z += dz * h;
-    }
-    { float d = s->x - s->px; s->px = s->x;
-      if (s->pdx > 0 && d <= 0) { if (!s->cnt) s->t0 = s->win; s->t1 = s->win; s->cnt++; }
-      s->pdx = d;
-      if (++s->win >= 6000) {
-        if (s->cnt >= 4 && t >= 0 && s->t1 > s->t0) { float fe = (float)(s->cnt - 1) * SR / (float)(s->t1 - s->t0), r = clampf(hz * sp / fe, 0.5f, 2.0f);
-          KC[t][sy] = clampf(KC[t][sy] * vd_sqrt(r), 0.1f, 10.0f); }
-        s->win = 0; s->cnt = 0; } }
-    if (!(s->x == s->x) || vd_absf(s->x) > 1000.0f || vd_absf(s->y) > 1000.0f || vd_absf(s->z) > 1000.0f) { s->x = 1; s->y = 1; s->z = sy == 0 ? 20.0f : 0.1f; }
-    float xn = clampf(s->x * NRM[sy], -1.5f, 1.5f), yn = clampf(s->y * NRM[sy], -1.5f, 1.5f);
-    s->ph += hz * ISR; if (s->ph >= 1) s->ph -= 1;
-    float idx = xp[XC_INDEX] * 0.8f, tone = xp[XC_TONE];
-    float tl = vd_sin(s->ph + xn * idx), tr = vd_sin(s->ph + 0.25f * xp[XC_STEREO] + yn * idx);
-    float ol = xn * (1 - tone) + tl * tone, orr = (xn * (1 - xp[XC_STEREO]) + yn * xp[XC_STEREO]) * (1 - tone) + tr * tone;
-    float fo = xp[XC_FOLD];
-    if (fo > 0.01f) { ol = vd_sin(ol * (0.25f + fo * 1.5f)); orr = vd_sin(orr * (0.25f + fo * 1.5f)); }
+    float g = x->gate_s < -1 ? 0 : 0.0015f;                    /* every knob glides: nothing here moves by a jump */
+    s->sm[0] += (xp[XC_CHAOS] - s->sm[0]) * g; s->sm[1] += (xp[XC_FOLD] - s->sm[1]) * g; s->sm[2] += (xp[XC_INDEX] - s->sm[2]) * g; s->sm[3] += (xp[XC_STEREO] - s->sm[3]) * g;
+    s->oct += (vd_exp2((float)(choice(xp[XC_SPEED], 5) - 2)) - s->oct) * 0.002f;
+    float f = hz * s->oct, inc = f * ISR; if (inc > 0.4f) inc = 0.4f;
+    s->ph += inc; if (s->ph >= 1) s->ph -= 1;
+    s->pos += CH_INC[t]; if (s->pos >= (float)CNL) s->pos -= (float)CNL;
+    int mip = f < 420.0f ? 0 : f < 1100.0f ? 1 : 2;
+    float ph = s->ph + s->sm[2] * 0.14f * vd_sin(s->ph); ph -= (float)(int)ph; if (ph < 0) ph += 1;      /* BEND: the turn runs faster on one side */
+    float o[2]; chaos_read(s->sy, mip, s->sm[0], s->pos, ph, o);
+    if (s->xf < 1) { float q[2]; chaos_read(s->sy0, mip, s->sm[0], s->pos, ph, q); s->xf += ISR * 8.0f; float m = clampf(s->xf, 0, 1); o[0] = q[0] + (o[0] - q[0]) * m; o[1] = q[1] + (o[1] - q[1]) * m; }
+    float ol = o[0], orr = o[0] + (o[1] - o[0]) * s->sm[3], fo = s->sm[1];
+    if (fo > 0.001f) { float w = clampf(fo * 3.0f, 0, 1), d = 0.25f + fo * 0.9f; ol += (vd_sin(ol * d) * 0.75f - ol) * w; orr += (vd_sin(orr * d) * 0.75f - orr) * w; }
     s->dc[0] += (ol - s->dc[0]) * 0.001f; s->dc[1] += (orr - s->dc[1]) * 0.001f;
     L = (ol - s->dc[0]) * 0.6f; R = (orr - s->dc[1]) * 0.6f;
-    if (x->gate_s > 0 && t >= 0) { XVIS[t][1][0] = xn; XVIS[t][1][1] = yn;
-      if (s->win & 1) { int w = CXY_W[t]; CXY[t][w][0] = xn; CXY[t][w][1] = yn; CXY_W[t] = (w + 1) & (CXYN - 1); } }
     break; }
   case E_BYTE: { x_byte *s = &x->u.by;
     int f = choice(xp[XY_FORM], NBYTE);

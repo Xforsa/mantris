@@ -3,6 +3,7 @@
 #include "synth.h"
 #include "drum.h"
 #include "xeng.h"
+#include "samp.h"
 #include "mind.h"
 #include "tables.h"
 #include "objects.h"
@@ -103,15 +104,20 @@ static void defaults_into(int t, int e, float *p, int side)
     if (e == E_KEYS) p[SL_R1] = 0.35f;
     if (e == E_COMPASS) { p[SL_A1] = 0.05f; p[SL_R1] = 0.45f; p[SL_CUT] = 0.85f; }
     if (e == E_ORGAN || e == E_CHIP) p[SL_R1] = 0.12f;
-    if (e == E_CANVAS) { p[SL_A1] = 0.25f; p[SL_R1] = 0.6f; if (side) { if (GKIND[t] < 200) canvas_texture(t, 0); } }
-    if (e == E_CHOP) { p[SL_R1] = 0.08f; if (side) { if (GKIND[t] < 100 && GKIND[t] != 3) chop_texture(t, 0); } }
+    if (e == E_CANVAS) { p[SL_A1] = 0.25f; p[SL_R1] = 0.6f; if (side) { canvas_texture(t, 0); } }
+    if (e == E_CHOP) { p[SL_R1] = 0.08f; if (side) { chop_texture(t, 0, 0); } }
     break;
   case E_GRAIN:
     p[G_POS] = 0.3f; p[G_SPRAY] = 0.3f; p[G_SIZE] = 0.45f; p[G_DENS] = 0.4f; p[G_PRAND] = 0.1f; p[G_REV] = 0.2f; p[G_SPREAD] = 0.6f;
     p[G_SRC] = 0; p[G_SCAN] = 0.55f; p[G_EMIT] = choice_v(1, 4); p[SL_FTYPE] = choice_v(0, NFTYPE); p[SL_CUT] = 0.8f;
     p[SL_A1] = 0.4f; p[SL_R1] = 0.6f; p[SL_S1] = 0.9f; p[SL_MDST0 + 2] = choice_v(D_SLOT0 + G_POS, NMDST);
-    if (side) { if (GLEN[t] < 1000) grain_texture(t, 0); } break;
+    if (side) { grain_texture(t, 0); } break;
   }
+}
+int slice_of(int t, int note)
+{
+  const track_t *tr = &SONG.trk[t]; if (tr->engine != E_CHOP || choice(tr->p[XQ_MODE], 3) != 0) return -1;
+  int ns = 4 << choice(tr->p[XQ_SLICES], 3); return ((note - 48) % ns + ns + choice(tr->p[XQ_SLICE], 16)) % ns;
 }
 void track_engine(int t, int e)
 {
@@ -133,7 +139,7 @@ static const preset_def PRESETS[] = {
   { "GROWLER", E_BASS, 6, { SL_B_LVL, V(0.6f), SL_B_FINE, V(0.62f), SL_DRIVE, V(0.6f), SL_CUT, V(0.4f), SL_RES, V(0.6f), SL_L1RATE, V(0.55f) } },
   { "PLASTIC", E_BASS, 5, { SL_A_POS, V(0.5f), SL_FTYPE, V(0.0f), SL_CUT, V(0.35f), SL_RES, V(0.6f), SL_D2, V(0.25f) } },
   /* WAVE */
-  { "GLASS RAIN", E_WAVE, 6, { SL_A_TAB, V(8.0f / 28), SL_A_POS, V(0.4f), SL_B_LVL, V(0), SL_A1, V(0.1f), SL_D1, V(0.45f), SL_S1, V(0.2f) } },
+  { "GLASS RAIN", E_WAVE, 7, { SL_A_TAB, V(8.0f / 28), SL_A_POS, V(0.4f), SL_CUT, V(0.85f), SL_B_LVL, V(0), SL_A1, V(0.1f), SL_D1, V(0.45f), SL_S1, V(0.2f) } },
   { "VOX TABLE", E_WAVE, 6, { SL_A_TAB, V(4.0f / 28), SL_A_POS, V(0.5f), SL_B_TAB, V(5.0f / 28), SL_B_LVL, V(0.5f), SL_UNI, V(3.0f / 6), SL_CUT, V(0.8f) } },
   { "SYNC LEAD", E_WAVE, 6, { SL_A_TAB, V(1.0f / 28), SL_A_WMODE, V(1.0f / 9), SL_A_WARP, V(0.5f), SL_B_LVL, V(0), SL_UNI, V(2.0f / 6), SL_GLIDE, V(0.3f) } },
   { "DIGI SPRAY", E_WAVE, 6, { SL_A_TAB, V(12.0f / 28), SL_A_WMODE, V(8.0f / 9), SL_A_WARP, V(0.4f), SL_L1SHAPE, V(5.0f / 7), SL_L1RATE, V(0.6f), SL_CUT, V(0.75f) } },
@@ -249,7 +255,7 @@ static const preset_def PRESETS[] = {
   { "STUTTER", E_GRAIN, 5, { G_SIZE, V(0.13f), G_DENS, V(0.55f), G_SPRAY, V(0.0f), G_SCAN, V(0.5f), G_EMIT, V(1.0f) } },
   { "WHALE", E_GRAIN, 7, { G_SRC, V(0.0f / 3), G_PRAND, V(0.2f), G_SIZE, V(0.9f), G_DENS, V(0.4f), SL_CUT, V(0.4f), SL_A1, V(0.7f), SL_R1, V(0.9f) } },
   { "SCAN DRIFT", E_GRAIN, 7, { G_SCAN, V(0.62f), G_SPRAY, V(0.2f), G_SIZE, V(0.4f), G_DENS, V(0.55f), SL_MSRC0 + 4, V(2.0f / 13), SL_MDST0 + 4, V(9.0f / 28), SL_MAMT0 + 4, V(0.7f) } },
-  { "RESAMPLED", E_GRAIN, 4, { G_SRC, V(3.0f / 3), G_SIZE, V(0.3f), G_DENS, V(0.6f), G_SPRAY, V(0.25f) } },
+  { "MY SAMPLE", E_GRAIN, 4, { G_SRC, V(3.0f / 3), G_SIZE, V(0.3f), G_DENS, V(0.6f), G_SPRAY, V(0.25f) } },
   { "RAIN ON TIN", E_OBJ, 6, { O_MAT, V(1.0f / 7), O_COUNT, V(1.0f), O_SCATTER, V(0.9f), O_SIZE, V(0.8f), O_SYNC, V(0), O_DECAY, V(0.25f) } },
   { "GLASS BALLS", E_OBJ, 4, { O_MAT, V(0), O_BOUNCE, V(0.8f), O_SIZE, V(0.55f), O_DECAY, V(0.55f) } },
   { "DRUM CIRCLE", E_OBJ, 5, { O_MAT, V(3.0f / 7), O_COUNT, V(2.0f / 3), O_SYNC, V(1.0f / 4), O_BOUNCE, V(0.55f), O_SIZE, V(0.3f) } },
@@ -326,15 +332,15 @@ static const preset_def PRESETS[] = {
   { "AIR PAD", E_BLOW, 4, { XF_NOISE, V(0.5f), SL_A1, V(0.7f), SL_R1, V(0.8f), XF_ATTACK, V(0.9f) } },
   /* CHAOS */
   { "LORENZ", E_CHAOS, 0, { 0 } },
-  { "ROSSLER HUM", E_CHAOS, 2, { XC_SYS, V(0.5f), XC_TONE, V(0.8f) } },
-  { "THOMAS DRIFT", E_CHAOS, 2, { XC_SYS, V(1), XC_SPEED, V(0.2f) } },
-  { "RAW STORM", E_CHAOS, 3, { XC_TONE, V(0), XC_CHAOS, V(1), XC_FOLD, V(0) } },
-  { "FOLDED STAR", E_CHAOS, 2, { XC_FOLD, V(0.8f), XC_TONE, V(0.6f) } },
-  { "BENT BASS", E_CHAOS, 4, { XC_TONE, V(0.9f), XC_INDEX, V(0.8f), SL_VMODE, V(0.5f), SL_CUT, V(0.5f) } },
-  { "ORBIT NOISE", E_CHAOS, 3, { XC_SYS, V(0.5f), XC_TONE, V(0.2f), XC_SPEED, V(0.9f) } },
-  { "WIDE STORM", E_CHAOS, 2, { XC_STEREO, V(1), XC_CHAOS, V(0.8f) } },
-  { "CALM ATTRACTOR", E_CHAOS, 2, { XC_CHAOS, V(0), XC_TONE, V(0.7f) } },
-  { "GLITCH THROAT", E_CHAOS, 3, { XC_SYS, V(1), XC_FOLD, V(0.5f), XC_SPEED, V(1) } },
+  { "ROSSLER HUM", E_CHAOS, 4, { XC_SYS, V(0.5f), XC_CHAOS, V(0.25f), XC_DRIFT, V(2.0f / 6), SL_SUB, V(0.3f) } },
+  { "THOMAS DRIFT", E_CHAOS, 5, { XC_SYS, V(1), XC_DRIFT, V(1.0f / 6), XC_STEREO, V(0.9f), SL_A1, V(0.5f), SL_R1, V(0.7f) } },
+  { "RAW STORM", E_CHAOS, 4, { XC_CHAOS, V(1), XC_DRIFT, V(1), XC_INDEX, V(0.6f), XC_FOLD, V(0.45f) } },
+  { "FOLDED STAR", E_CHAOS, 3, { XC_FOLD, V(0.8f), XC_CHAOS, V(0.4f), XC_DRIFT, V(5.0f / 6) } },
+  { "BENT BASS", E_CHAOS, 6, { XC_INDEX, V(0.8f), XC_SPEED, V(0.25f), XC_CHAOS, V(0.35f), XC_DRIFT, V(5.0f / 6), SL_VMODE, V(0.5f), SL_CUT, V(0.5f) } },
+  { "ROSSLER RATTLE", E_CHAOS, 4, { XC_SYS, V(0.5f), XC_CHAOS, V(1), XC_DRIFT, V(1), XC_FOLD, V(0.3f) } },
+  { "WIDE STORM", E_CHAOS, 3, { XC_STEREO, V(1), XC_CHAOS, V(0.8f), XC_DRIFT, V(4.0f / 6) } },
+  { "CALM ATTRACTOR", E_CHAOS, 2, { XC_CHAOS, V(0), XC_DRIFT, V(0) } },
+  { "GLITCH THROAT", E_CHAOS, 6, { XC_SYS, V(1), XC_CHAOS, V(1), XC_FOLD, V(0.5f), XC_DRIFT, V(1), SL_CUT, V(0.55f), SL_RES, V(0.5f) } },
   /* BYTE */
   { "STAIRS", E_BYTE, 0, { 0 } },
   { "CHIRPS", E_BYTE, 1, { XY_FORM, V(1.0f / 7) } },
@@ -403,21 +409,21 @@ static const preset_def PRESETS[] = {
   /* CHOP */
   { "VOCAL CHOPS", E_CHOP, 0, { 0 } },
   { "VOCAL STUTTER", E_CHOP, 1, { XQ_STUT, V(3.0f / 4) } },
-  { "BREAK", E_CHOP, 1, { XQ_SRC, V(1.0f / 4) } },
-  { "BROKEN BREAK", E_CHOP, 3, { XQ_SRC, V(1.0f / 4), XQ_REV, V(0.3f), XQ_STUT, V(2.0f / 4) } },
-  { "STAB KEYS", E_CHOP, 2, { XQ_SRC, V(2.0f / 4), XQ_MODE, V(1) } },
-  { "STABS", E_CHOP, 1, { XQ_SRC, V(2.0f / 4) } },
-  { "RECORDED", E_CHOP, 2, { XQ_SRC, V(3.0f / 4), XQ_SLICES, V(0.5f) } },
-  { "LIVE INPUT", E_CHOP, 2, { XQ_SRC, V(1), XQ_SLICES, V(0.5f) } },
+  { "BREAK", E_CHOP, 1, { XQ_SRC, V(1.0f / 3) } },
+  { "BROKEN BREAK", E_CHOP, 3, { XQ_SRC, V(1.0f / 3), XQ_REV, V(0.3f), XQ_STUT, V(2.0f / 4) } },
+  { "STAB KEYS", E_CHOP, 2, { XQ_SRC, V(2.0f / 3), XQ_MODE, V(1) } },
+  { "STABS", E_CHOP, 1, { XQ_SRC, V(2.0f / 3) } },
+  { "MY SAMPLE", E_CHOP, 2, { XQ_SRC, V(1), XQ_SLICES, V(1) } },
+  { "MY SAMPLE WHOLE", E_CHOP, 2, { XQ_SRC, V(1), XQ_MODE, V(0.5f) } },
   /* CANVAS */
   { "EMITTER FIELD", E_CANVAS, 0, { 0 } },
-  { "BOUNCING BREAK", E_CANVAS, 3, { XV_SET, V(1.0f / 3), XV_MOVE, V(3.0f / 4), XV_SPEED, V(0.5f) } },
+  { "BOUNCING BREAK", E_CANVAS, 3, { XV_SET, V(1.0f / 2), XV_MOVE, V(3.0f / 4), XV_SPEED, V(0.5f) } },
   { "FROZEN AIR", E_CANVAS, 9, { XV_MOVE, V(0), 70, V(0.8f), 71, V(0.8f), 72, V(0.85f), 73, V(0.9f), 76, V(0.6f), 77, V(0.6f), 78, V(0.6f), 79, V(0.6f) } },
   { "ORBIT CHOIR", E_CANVAS, 3, { XV_MOVE, V(2.0f / 4), XV_PITCH, V(3.0f / 4), XV_COUNT, V(1) } },
   { "OCTAVE CLOUD", E_CANVAS, 2, { XV_PITCH, V(1.0f / 4), XV_SPRAY, V(0.6f) } },
   { "SHIMMER WANDER", E_CANVAS, 4, { XV_MOVE, V(1), XV_PITCH, V(1), XV_REV, V(0.4f), XV_COUNT, V(1) } },
-  { "GRAIN RHYTHM", E_CANVAS, 11, { XV_SET, V(1.0f / 3), XV_SHAPE, V(1), XV_MOVE, V(2.0f / 4), 70, V(0.12f), 71, V(0.1f), 72, V(0.15f), 73, V(0.1f), 76, V(0.75f), 77, V(0.8f), 78, V(0.7f), 79, V(0.85f) } },
-  { "RECORDED CANVAS", E_CANVAS, 2, { XV_SET, V(2.0f / 3), XV_MOVE, V(1.0f / 4) } },
+  { "GRAIN RHYTHM", E_CANVAS, 11, { XV_SET, V(1.0f / 2), XV_SHAPE, V(1), XV_MOVE, V(2.0f / 4), 70, V(0.12f), 71, V(0.1f), 72, V(0.15f), 73, V(0.1f), 76, V(0.75f), 77, V(0.8f), 78, V(0.7f), 79, V(0.85f) } },
+  { "MY SAMPLE", E_CANVAS, 2, { XV_SET, V(1), XV_MOVE, V(1.0f / 4) } },
   /* COMPASS */
   { "COMPASS ROSE", E_COMPASS, 0, { 0 } },
   { "VOWEL ORBIT", E_COMPASS, 4, { XP_A, V(5.0f / 11), XP_B, V(6.0f / 11), XP_C, V(9.0f / 11), XP_D, V(0) } },
@@ -440,9 +446,9 @@ void sources_follow(void)
 {
   for (int t = 0; t < NT; t++) {
     const track_t *tr = &SONG.trk[t];
-    if (tr->engine == E_CHOP) { int k = choice(tr->p[XQ_SRC], NQSRC); if (k < 3 && GKIND[t] != 100 + k) chop_texture(t, k); }
-    else if (tr->engine == E_CANVAS) { int k = choice(tr->p[XV_SET], NVSET); if (k < 2 && GKIND[t] != 200 + k) canvas_texture(t, k); }
-    else if (tr->engine == E_GRAIN) { int k = choice(tr->p[G_SRC], 4); if (k < 3 && GKIND[t] != k) grain_texture(t, k); }
+    if (tr->engine == E_CHOP) { int k = choice(tr->p[XQ_SRC], NQSRC); int v = choice(tr->p[XQ_VAR], 4); if (k < NQSRC - 1) { if (GKIND[t] != 100 + k + 10 * v) chop_texture(t, k, v); } else if (samp_stale(t)) samp_recall(t); }
+    else if (tr->engine == E_CANVAS) { int k = choice(tr->p[XV_SET], NVSET); if (k < NVSET - 1) { if (GKIND[t] != 200 + k) canvas_texture(t, k); } else if (samp_stale(t)) samp_recall(t); }
+    else if (tr->engine == E_GRAIN) { int k = choice(tr->p[G_SRC], 4); if (k < 3) { if (GKIND[t] != k) grain_texture(t, k); } else if (samp_stale(t)) samp_recall(t); }
   }
 }
 
@@ -454,9 +460,7 @@ void preset_apply(int t, int k)
   track_engine(t, e);
   for (int i = 0; i < d->n; i++) SONG.trk[t].p[d->kv[i * 2]] = (float)d->kv[i * 2 + 1] / 255.0f;
   if (e != E_OBJ && (int)(d - PRESETS) < (int)sizeof PTRIM) SONG.trk[t].p[SL_LEVEL] = (float)PTRIM[d - PRESETS] / 255.0f;
-  if (e == E_GRAIN) grain_texture(t, choice(SONG.trk[t].p[G_SRC], 4) > 2 ? 0 : choice(SONG.trk[t].p[G_SRC], 4));
-  if (e == E_CHOP) { int k = choice(SONG.trk[t].p[XQ_SRC], NQSRC); if (k < 3) chop_texture(t, k); }
-  if (e == E_CANVAS) { int k = choice(SONG.trk[t].p[XV_SET], NVSET); if (k < 2) canvas_texture(t, k); }
+  sources_follow();
 }
 
 /* ---- kits ---------------------------------------------------------------------------------------------------- */

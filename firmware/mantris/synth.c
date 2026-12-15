@@ -18,7 +18,7 @@ const char *const LSYNC_NAMES[NLSYNC] = { "FREE", "8 BARS", "4 BARS", "2 BARS", 
 const char *const MSRC_NAMES[NMSRC] = { "-", "ENV 2", "LFO 1", "LFO 2", "VELOCITY", "NOTE", "RANDOM", "MACRO 1", "MACRO 2", "MACRO 3", "MACRO 4", "MOD WHEEL", "FOLLOW", "ENV 1" };
 const char *const VMODE_NAMES[3] = { "POLY", "MONO", "LEGATO" };
 const char *const PLUCK_NAMES[7] = { "STRING", "NYLON", "BAR", "BELL", "WOOD", "GLASS", "STEEL" };
-const char *const GSRC_NAMES[4] = { "CHOIR", "BELLS", "WIND", "RESAMPLE" };
+const char *const GSRC_NAMES[4] = { "CHOIR", "BELLS", "WIND", "MY SAMPLE" };
 const char *const VOWEL_NAMES[5] = { "A", "E", "I", "O", "U" };
 const char *const ALGO_NAMES[11] = { "STACK", "Y", "BRANCH", "THREE ON ONE", "TWO STACKS", "ONE ON THREE", "ONE PAIR", "ADDITIVE", "PAIR + 2", "TWO ON TWO", "DIAMOND" };
 const char *const MDST_NAMES[NMDST] = { "-", "PITCH", "CUTOFF", "RESO", "DRIVE", "AMP", "PAN", "LFO1 RATE", "LFO2 RATE",
@@ -30,6 +30,8 @@ float GSRC[NT][GMAX];
 volatile int GLEN[NT];
 volatile float LFOV[NT][2];
 volatile float PADPW[NT];
+volatile float PLIVE[NT][NP], MSRCV[NT][NMSRC], PREF[NT], ENSPH[NT]; volatile int PLIVE_ON[NT]; volatile float UPH[NT][8], PNOW[NT], PKEY[NT];
+static float pre_pk[NT]; static int live_vi[NT];
 volatile float VFCUT[NT], VFRES[NT], VENV[NT][2], FMAMP[NT][4], VMORPH[NT], VVOX[NT][8][3]; volatile int VFTYPE[NT], VSTG[NT][2];   /* the filter as it is now, on the newest voice (the picture) */                  /* PAD: where its PWM is, 0..1 (one sweep a bar while the song plays) */
 static float pwm_inc;
 
@@ -396,6 +398,15 @@ static void voice_control(int t, voice *v, const float *p, int eng, const float 
   v->amp = clampf(1.0f + dm[D_AMP], 0, 2) * (1.0f - p[SL_VELS] + p[SL_VELS] * v->vel) * (1.0f + acc * 0.4f);
   v->pan = clampf(dm[D_PAN], -1, 1);
   if (eng >= E_SWARM) for (int i = 0; i < XNP; i++) v->xp[i] = clampf(PS(i), 0, 1);   /* (counts index arrays) */
+  if (v == &s->v[live_vi[t]]) {                  /* the newest voice: everything as it is this moment, for the pictures */
+    for (int i = 0; i < 20; i++) PLIVE[t][i] = PS(i);
+    for (int i = 20; i < NP; i++) PLIVE[t][i] = p[i];
+    for (int k = 0; k < v->nl; k++) if (v->ls[k] >= 20 && v->ls[k] < NP) PLIVE[t][v->ls[k]] = v->lv[k];
+    PLIVE[t][SL_CUT] = cut; PLIVE[t][SL_RES] = res; PLIVE[t][SL_DRIVE] = v->drive;
+    for (int i = 0; i < NMSRC; i++) MSRCV[t][i] = src[i];
+    PNOW[t] = pitch; PKEY[t] = v->target;
+    { int mid = v->uni / 2; for (int u = 0; u < 7; u++) { float d = v->ph[0][u] - v->ph[0][mid]; UPH[t][u] = d < 0 ? d + 1 : d; } float d = v->ph[1][mid] - v->ph[0][mid]; UPH[t][7] = d < 0 ? d + 1 : d; }
+    PLIVE_ON[t] = 1; }
   #undef PS
 }
 
@@ -546,6 +557,7 @@ static void voice_run(int t, voice *v, const float *p, int eng, float *L, float 
       float so = vd_sin(v->sub) * v->lvS; v->sub += v->dtS; if (v->sub >= 1) v->sub -= 1; l += so; r += so; }
     if (v->lvN > 0.001f && eng != E_GRAIN) { float nn = vd_noise_next(nz) * v->lvN * 0.5f; l += nn; r += nn; }
     if (eng == E_VOICE) { l = filter_tick(v, 0, t, 9, l, 0) ; r = l; }
+    { float q = (vd_absf(l) + vd_absf(r)) * 0.5f * v->amp; if (q > pre_pk[t]) pre_pk[t] = q; }
     if (ft != 10) {
       if (U > 1 || eng == E_GRAIN || (eng >= E_SWARM && eng != E_BOW && eng != E_BLOW && eng != E_BYTE)) { l = filter_tick(v, 0, t, ft, l, v->drive); r = filter_tick(v, 1, t, ft, r, v->drive); }
       else { l = filter_tick(v, 0, t, ft, l, v->drive); r = l; }
@@ -638,6 +650,8 @@ void synth_render(int t, float *L, float *R, int n, double tick0, double tps)
         for (int vi = 0; vi < NV; vi++) s->v[vi].pwm = ph; pwm_inc = (float)(tps / q); PADPW[t] = ph; }
       else { pwm_inc = 0.6f * ISR; for (int vi = 0; vi < NV; vi++) if (s->v[vi].on) { PADPW[t] = s->v[vi].pwm; break; } } }
     int vis = 1;
+    { int b = -1; for (int vi = 0; vi < NV; vi++) if (s->v[vi].on && (b < 0 || (s->v[vi].gate && !s->v[b].gate) || (s->v[vi].gate == s->v[b].gate && s->v[vi].age > s->v[b].age))) b = vi;
+      live_vi[t] = b < 0 ? 0 : b; if (b < 0) { PLIVE_ON[t] = 0; for (int i = 0; i < NP; i++) PLIVE[t][i] = p[i]; } }
     for (int vi = 0; vi < NV; vi++) { voice *v = &s->v[vi];                      /* the voices, for the picture */
       VVOX[t][vi][0] = v->on ? v->pitch : -1;   /* the note it plays, gliding, as the keys and SEQ name it */
       VVOX[t][vi][1] = v->on ? v->e1.level * v->vel : 0; VVOX[t][vi][2] = v->gate; }
@@ -673,6 +687,8 @@ void synth_render(int t, float *L, float *R, int n, double tick0, double tps)
       R[i] = x * (1 - wet) + (o[2] + o[1] * 0.6f) * wet;
     }
   }
+  ENSPH[t] = s->ens_ph;
+  PREF[t] = pre_pk[t]; pre_pk[t] *= 1.0f - (float)n * ISR * 0.7f;      /* it falls slowly: a decay shows as a decay */
   /* the picture: where the grains are */
   if (eng == E_GRAIN) {
     int k = 0, len = GLEN[t] > 0 ? GLEN[t] : 1;

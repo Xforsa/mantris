@@ -145,6 +145,8 @@ extern const char *const SCENE_NAMES[NSCN];
 #define SONG_GDRAWN (SONG.spare[39])
 /* how the song falls into a drop: spare[53]. 0 BOOM (a beat of nothing, a sub boom), CUT, SWEEP, DEEP, NONE */
 #define SONG_DROP (SONG.spare[53])
+#define SONG_CHANGED (SONG.spare[55])       /* 1: changed since it was saved there */
+#define SONG_SLOT (SONG.spare[54])          /* the slot it was saved in or opened from, 1-8; 0: none yet */
 #define NDROP 5
 const char *scene_name(int i);
 #define NMETER 7
@@ -240,6 +242,8 @@ void drum_init(float sr);
 void fx_init(float sr);
 void seq_init(float sr);
 void song_default(void);
+int slice_of(int t, int note);           /* a CHOP whose keys are its slices: which one (0..), else -1 */
+int rec_bars(void);                      /* how many bars a recording takes at this tempo */
 void track_engine(int t, int engine);      /* sets the engine and its default sound */
 void engine_defaults(int t, int engine, float *p);
 void song_new(void);                       /* the sounds of demo 1, nothing written */   /* only the default sound, into p */

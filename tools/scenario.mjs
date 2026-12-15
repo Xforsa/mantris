@@ -1,36 +1,45 @@
 // plays a scenario on MANTRIS with the VIBE's own controls and keeps screenshots and the sound:
 // node tools/scenario.mjs build/mantris.wasm scenario.txt outdir
 // a line: NOTEON n | NOTEOFF n | HOLD n secs | K n | F n | SHIFT <line> | PUSH | RETURN | HOME | PLAY | STOP | REC | OCT- | OCT+
-//         DATA n | ENC n d | A d | B d | PAD n | KEY n | TAP x y | DRAG x1 y1 x2 y2 | WAIT s | SHOT name | SHOTNOW name (no settling: a struck sound still rings) | WAV name | # note
+//         DATA n | ENC n d | A d | B d | PAD n | KEY n | TAP x y | DRAG x1 y1 x2 y2 | WAIT s | SHOT name | SHOTNOW name (no settling: a struck sound still rings) | WAV name | DROP path | INPUT hz (a saw on IN 1, 0: nothing) | RESTART | # note
+// MEDIA=folder: what is in it is there as a stick (for MY SAMPLE); RESTART switches the box off and on, the storage stays
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 const [wasm, scen, outdir = 'build/scenario', plain] = process.argv.slice(2);   // plain: shots by name only
 await mkdir(outdir, { recursive: true });
 const files = new Map();
 let mem;
 const str = (p, n) => Buffer.from(new Uint8Array(mem.buffer, p, n)).toString('latin1');
-const { instance } = await WebAssembly.instantiate(await readFile(wasm), {
+let media = null, dropped = null;
+if (process.env.MEDIA) { const { MediaHost } = await import(new URL('../../mantris-sdk/tools/media-host.mjs', import.meta.url)); media = new MediaHost({ fw: 'mantris', sources: { 'usb-1': { dir: process.env.MEDIA, usb: true, label: 'STICK' } } }); }
+const bytes = await readFile(wasm);
+const imports = {
   env: {
     vibe_host_log() {}, vibe_host_request() {},
     vibe_host_store(op, np, nl, dp, len) {
       const name = nl > 0 ? str(np, nl) : '';
       if (op === 0) { const f = files.get(name); if (!f) return -1; const n = Math.min(len, f.length); new Uint8Array(mem.buffer, dp, n).set(f.subarray(0, n)); return f.length; }
-      if (op === 1) { files.set(name, Buffer.from(new Uint8Array(mem.buffer, dp, len))); return len; }
+      if (op === 1) { files.set(name, Buffer.from(new Uint8Array(mem.buffer, dp, len))); return 0; }
       if (op === 2) { const f = files.get(name); return f ? f.length : -1; }
       if (op === 3) { files.delete(name); return 0; }
+      if (op === 13) { if (!dropped) return 0; const b = new Uint8Array(mem.buffer, dp, len), q = Buffer.from(dropped + '\0'); b.fill(255, 0, 12); b.set(q, 12); dropped = null; return 1; }
+      if (op >= 6 && media) return media.store(op, mem.buffer, np, nl, dp, len);
       return -1;
     }
   }
-});
-const e = instance.exports; mem = e.memory;
+};
+let e;
+async function start() { const { instance } = await WebAssembly.instantiate(bytes, imports); e = instance.exports; mem = e.memory; e.vibe_wasm_init(SR); }
 const SR = 48000, BL = 128;
-e.vibe_wasm_init(SR);
-let blocks = 0, rec = null;
+await start();
+let blocks = 0, rec = null, inHz = 0, inPh = 0;
 const L = [], R = [];
 function run(sec) {
   const n = Math.max(1, Math.round(sec * SR / BL));
   for (let i = 0; i < n; i++) {
-    e.vibe_wasm_audio(BL, 0);
+    if (inHz) { const io = new Float32Array(mem.buffer, e.vibe_wasm_io(), BL); for (let k = 0; k < BL; k++) { inPh = (inPh + inHz / SR) % 1; io[k] = 0.2 * (2 * inPh - 1); } }
+    e.vibe_wasm_audio(BL, inHz ? 1 : 0);
     if (rec) { const io = new Float32Array(mem.buffer, e.vibe_wasm_io(), 768); L.push(Float32Array.from(io.subarray(256, 256 + BL))); R.push(Float32Array.from(io.subarray(512, 512 + BL))); }
+    if (media) for (const m of media.events()) e.vibe_wasm_event(12, m.id, m.down, m.value, 0);
     if (blocks++ % 6 === 0) e.vibe_wasm_draw();
   }
 }
@@ -87,6 +96,9 @@ async function line(s) {
     for (let i = 1; i <= st; i++) { const x = Math.round(n[0] + (n[2] - n[0]) * i / st), y = Math.round(n[1] + (n[3] - n[1]) * i / st); ev(16, 1, 1, y * 512 + x); run(0.02); }
     ev(16, 2, 0, n[3] * 512 + n[2]); run(0.1); return; }
   if (c === 'WAIT') return run(n[0]);
+  if (c === 'INPUT') { inHz = +w[1]; return; }
+  if (c === 'RESTART') { await start(); run(0.5); return; }
+  if (c === 'DROP') { dropped = 'usb-1/' + w.slice(1).join(' '); ev(12, 3, 1, 1); run(0.5); return; }
   if (c === 'SHOT' || c === 'SHOTNOW') { if (plain && c === 'SHOT') run(1.8); e.vibe_wasm_draw(); const p = plain ? `${outdir}/${w[1]}.png` : `${outdir}/${String(++shot).padStart(2, '0')}-${w[1]}.png`; await png(p); console.log('shot', p); return; }
   if (c === 'WAV') { if (!rec) { rec = true; L.length = R.length = 0; return; } rec = null; const r = await wav(`${outdir}/${w[1]}.wav`); console.log('wav', w[1], r.secs.toFixed(1) + 's', 'peak', r.peak.toFixed(3), 'rms', r.rms.toFixed(4)); return; }
   throw new Error('unknown: ' + s);

@@ -52,7 +52,7 @@ int mind_step_at(double tick)
 int mind_map(int t, int note, double tick)
 {
   int f = TRK_FOLLOW(t);
-  if (!MIND_ON || f == MF_OFF || SONG.trk[t].engine == E_DRUM || SONG.trk[t].engine == E_OBJ) return note;
+  if (!MIND_ON || f == MF_OFF || SONG.trk[t].engine == E_DRUM || SONG.trk[t].engine == E_OBJ || slice_of(t, note) >= 0) return note;   /* (slices are not notes) */
   int i = mind_step_at(tick), deg = (int)(MIND_CH(i) & 15);
   if (deg >= sc_n()) deg %= sc_n();
   if (f == MF_MOVE) return clampi(note_of(deg_of(note) + deg), 0, 127);
