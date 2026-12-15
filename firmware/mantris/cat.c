@@ -59,11 +59,13 @@ static uint32_t crr = 0x5EED5u;
 static float crnd(void) { crr ^= crr << 13; crr ^= crr >> 17; crr ^= crr << 5; return (float)(crr & 0xFFFF) / 65535.0f; }
 
 static int frames;
+static int awake;   /* the song runs, or you play: it wakes for any sound, not only the sequencer */
 void cat_tick(void)
 {
   frames++;
-  bob = ease(bob, VZ.playing ? SIG.kick : 0.0f, 0.5f);
-  ears = ease(ears, VZ.playing ? SIG.high * 2.0f : 0.0f, 0.3f);
+  { static int quiet; quiet = SIG.level > 0.012f ? 0 : quiet + 1; awake = VZ.playing || quiet < 90; }
+  bob = ease(bob, awake ? (VZ.playing ? SIG.kick : SIG.level * 3.0f) : 0.0f, 0.5f);
+  ears = ease(ears, awake ? SIG.high * 2.0f : 0.0f, 0.3f);
   wide = ease(wide, VZ.build_on ? VZ.build : 0.0f, 0.2f);
   if (VZ.drops != (uint32_t)last_drops) { last_drops = (int)VZ.drops; chomp = 1.0f; }
   chomp *= 0.93f;
@@ -149,7 +151,7 @@ void cat_draw(float cx, float cy, float r, int with_mantis)
   }
   /* eyes: asleep when stopped, > < when screaming, wide when the build climbs, following the mantis otherwise */
   float ex = r * 0.4f, ey = cy - r * 0.08f;
-  if (!VZ.playing) {
+  if (!awake) {
     vg_line(cx - ex - ew, ey, cx - ex + ew, ey + eh * 0.3f, lw, 0x2A2830);
     vg_line(cx + ex - ew, ey + eh * 0.3f, cx + ex + ew, ey, lw, 0x2A2830);
     float z = (float)(frames % 120) / 120.0f;
@@ -167,7 +169,7 @@ void cat_draw(float cx, float cy, float r, int with_mantis)
       vg_rect((int)(cx + (float)s * ex - pw + look * ew), (int)(ey - eh * 0.85f), (int)(pw * 2) + 1, (int)(eh * 1.7f), 0x101010);
     }
   }
-  if (with_mantis && !VZ.playing) mantis_draw(cx + r * 1.32f, cy + r * 0.92f, r * 0.036f, 0);   /* asleep: the mantis sits next to it, facing it */
+  if (with_mantis && !awake) mantis_draw(cx + r * 1.32f, cy + r * 0.92f, r * 0.036f, 0);   /* asleep: the mantis sits next to it, facing it */
 }
 
 /* the header strip on the display: the cat at the left, the mantis on its way */

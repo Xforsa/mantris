@@ -392,7 +392,7 @@ void seq_block(int n)
     if (SONG.trk[t].engine == E_DRUM) { row = note % 12 < 8 ? note % 12 : (note % 12) - 4; note = 60; }
     b->frame = 0; b->on = q->on; b->note = (uint8_t)note; b->row = (uint8_t)row; b->vel = (float)q->vel / 127.0f;
     b->lock = 0; b->legato = 0;
-    if (q->on) { VZ.hits[t]++; VZ.last_note[t] = q->note; }
+    if (q->on) { VZ.hits[t]++; VZ.last_note[t] = q->note; if (SONG.trk[t].engine == E_DRUM) VZ.row_hits[t][row & 7]++; }
   }
   VIBE_RELEASE();
   LQ_r = w;

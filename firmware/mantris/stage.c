@@ -371,7 +371,7 @@ static void drawview(void)
   { int t = UI.track, ny = DW_Y + DW_H + 14, nw = 300, nh = 50; char h[72];
     vg_rect_a(DW_X, ny, nw, nh, 0x0E0C14, 0.85f); vg_frame(DW_X, ny, nw, nh, 1, 0x2A2436);
     float cyy = (float)ny + (float)nh * 0.5f;
-    if (VZ.env[t] > 0.002f) { float hz = vd_mtof((float)VZ.last_note[t]); if (hz < 20) hz = 20; int per = (int)(48000.0f / hz), win = per * 2; if (win < 96) win = 96; if (win > 1400) win = 1400;
+    if (VZ.env[t] > 0.002f) { int per = sig_period(t), win = per * 2; if (win < 96) win = 96; if (win > 1400) win = 1400;
       uint32_t st = VZ.ring_w - 64u - (uint32_t)win - (uint32_t)per; for (int i = 0; i < per && i < 1000; i++) { if (TRING[t][(st + (uint32_t)i) & (TRN - 1)] <= 0 && TRING[t][(st + (uint32_t)i + 1) & (TRN - 1)] > 0) { st += (uint32_t)i; break; } }
       float pk = 0.02f; for (int i = 0; i < win; i++) { float a = TRING[t][(st + (uint32_t)i) & (TRN - 1)]; a = a < 0 ? -a : a; if (a > pk) pk = a; }
       float lx = 0, ly = 0; for (int i = 0; i <= nw - 8; i += 2) { float v = TRING[t][(st + (uint32_t)(i * win / (nw - 8))) & (TRN - 1)] / pk, x = (float)(DW_X + 4 + i), y = cyy - v * (float)nh * 0.4f; if (i) vg_line(lx, ly, x, y, 2, c); lx = x; ly = y; } }

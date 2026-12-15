@@ -23,7 +23,8 @@ enum { PL_MODE = 0, PL_BRIGHT, PL_DECAY, PL_POS, PL_EXC, PL_DAMP };
 enum { PD_ENS = SL_EA, PD_ENSR = SL_EB, PD_PWM = SL_EC };
 enum { G_POS = 0, G_SPRAY, G_SIZE, G_DENS, G_PRAND, G_REV, G_SPREAD, G_SRC, G_SCAN, G_EMIT };
 
-int fm_carrier(int alg, int op);                                    /* an op the ear hears, not a modulator */
+int fm_carrier(int alg, int op);
+int fm_mods(int alg, int op);                                       /* bit j: op j modulates this op */                                    /* an op the ear hears, not a modulator */
 #define NFTYPE 11
 #define NWARP 10
 #define NLFO 8
@@ -47,5 +48,6 @@ extern float GSRC[NT][GMAX];
 extern volatile int GLEN[NT];
 void grain_texture(int t, int kind);       /* control flow: fill a track's grain source */
 extern volatile float LFOV[NT][2];
-extern volatile float PADPW[NT];         /* the LFOs now, -1..1 (audio writes) */
+extern volatile float PADPW[NT];
+extern volatile float VFCUT[NT], VFRES[NT], VENV[NT][2], FMAMP[NT][4], VMORPH[NT], VVOX[NT][8][3];   /* VVOX: each voice's pitch now (-1 off), level, key held */ extern volatile int VFTYPE[NT], VSTG[NT][2];   /* the newest voice's filter and envelopes, for the pictures */         /* the LFOs now, -1..1 (audio writes) */
 #endif

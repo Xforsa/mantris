@@ -237,7 +237,7 @@ static void geo_draw(int g, float a)
 static void cut_geo(int g) { if (g == geo) return; geo_old = geo; geo = g; fade_new = 0; }
 static void direct(void)
 {
-  int phrase = VZ.playing ? VZ.bar / 8 : (int)(frames / 720);
+  int phrase = VZ.playing ? VZ.bar / 8 : (int)(SIG.mt / 12.0f);   /* stopped: it changes as you play, not by itself */
   if (VZ.drops != drop_seen) {                           /* a drop: everything new, with a flash */
     drop_seen = VZ.drops; flash = 1.0f;
     if (show_auto) { cut_geo((geo + 3 + (int)(rnd01() * 5.0f)) % NGEO); look = (look + 1 + (int)(rnd01() * 6.0f)) % NLOOK; }

@@ -7,8 +7,9 @@
 #define TR_TWIST_BREAK TR_ALT
 enum { VT_NONE, VT_FILTER, VT_TABLE, VT_ENV, VT_LFO, VT_FM, VT_DRIVE, VT_FX, VT_OTHER };
 typedef struct {
-  float spec[256], band[32], bass, mid, high, centroid, width, kick, level, build, beat, t;
-  float env[NT], hit[NT]; int note[NT]; uint32_t nhits, trick;
+  float spec[256], band[32], bass, mid, high, centroid, width, kick, level, build, beat, t, mt;   /* mt: the music's clock, it runs only while something sounds, faster when it is loud and on the hits */
+  float env[NT], hit[NT], tt[NT], row[NT][8];   /* row: a flash per row (each drum, each note row) on its hit, it fades */   /* tt: each track's own clock */
+  int note[NT]; uint32_t nhits, trick;
   int touch; float touch_v, touch_d, touch_t;
 } sig_t;
 extern sig_t SIG;

@@ -29,7 +29,8 @@ volatile float GVIS[NT][GVN], GVAMP[NT][GVN];
 float GSRC[NT][GMAX];
 volatile int GLEN[NT];
 volatile float LFOV[NT][2];
-volatile float PADPW[NT];                  /* PAD: where its PWM is, 0..1 (one sweep a bar while the song plays) */
+volatile float PADPW[NT];
+volatile float VFCUT[NT], VFRES[NT], VENV[NT][2], FMAMP[NT][4], VMORPH[NT], VVOX[NT][8][3]; volatile int VFTYPE[NT], VSTG[NT][2];   /* the filter as it is now, on the newest voice (the picture) */                  /* PAD: where its PWM is, 0..1 (one sweep a bar while the song plays) */
 static float pwm_inc;
 
 static float SR = 48000.0f, ISR = 1.0f / 48000.0f;
@@ -196,6 +197,7 @@ static const uint8_t ALG_MOD[11][4] = {          /* bit j = op j modulates this 
   { 2, 4, 8, 0 }, { 2, 12, 0, 0 }, { 6, 0, 8, 0 }, { 14, 0, 0, 0 }, { 2, 0, 8, 0 }, { 8, 8, 8, 0 },
   { 2, 0, 0, 0 }, { 0, 0, 0, 0 }, { 2, 4, 0, 0 }, { 4, 4, 8, 0 }, { 6, 8, 8, 0 } };
 static const uint8_t ALG_CAR[11] = { 1, 1, 1, 1, 5, 7, 13, 15, 9, 3, 1 };
+int fm_mods(int alg, int op) { return alg >= 0 && alg < 11 && op >= 0 && op < 4 ? ALG_MOD[alg][op] : 0; }
 int fm_carrier(int alg, int op) { return alg >= 0 && alg < 11 && op >= 0 && op < 4 && (ALG_CAR[alg] >> op & 1); }
 static const float FM_RATIOS[16] = { 0.5f, 1, 1.5f, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 16 };
 
@@ -388,6 +390,9 @@ static void voice_control(int t, voice *v, const float *p, int eng, const float 
   float res = clampf(p_of(v, p, SL_RES) + dm[D_RES] + acc * 0.15f, 0, 0.99f);
   float hz = 20.0f * vd_exp2(cut * 10.0f);
   if (v->ftype != 10) filter_coefs(v, v->ftype, clampf(hz, 20.0f, SR * 0.45f), res);
+  if (v->gate || v->e1.stage == 3) { VFCUT[t] = hz; VFRES[t] = res; VFTYPE[t] = v->ftype;
+    VENV[t][0] = v->e1.level; VSTG[t][0] = v->e1.stage; VENV[t][1] = v->e2.level; VSTG[t][1] = v->e2.stage;
+    if (eng == E_FM4) { int alg = choice(p[SL_EA], 11); for (int k = 0; k < 4; k++) FMAMP[t][k] = v->fml[k] * v->e1.level * ((ALG_CAR[alg] >> k & 1) ? 1.0f : clampf(v->fenv[k] * 4.0f, 0, 1.5f)); } }
   v->amp = clampf(1.0f + dm[D_AMP], 0, 2) * (1.0f - p[SL_VELS] + p[SL_VELS] * v->vel) * (1.0f + acc * 0.4f);
   v->pan = clampf(dm[D_PAN], -1, 1);
   if (eng >= E_SWARM) for (int i = 0; i < XNP; i++) v->xp[i] = clampf(PS(i), 0, 1);   /* (counts index arrays) */
@@ -559,6 +564,7 @@ static void voice_formants(int t, voice *v, const float *p)
   float morph = p_of(v, p, V_MORPH);
   float talk = p[V_TALK];
   if (talk > 0.01f) morph = clampf(morph + (1.0f - v->ev2) * talk, 0, 1);   /* the syllable: vowel A slides to B as ENV 2 falls */
+  if (v->gate) VMORPH[t] = morph;
   int a = choice(p_of(v, p, V_VOWA), 5), b = choice(p_of(v, p, V_VOWB), 5);
   float sh = 0.7f + p_of(v, p, V_SHIFT) * 0.9f;
   for (int i = 0; i < 3; i++) {
@@ -632,6 +638,9 @@ void synth_render(int t, float *L, float *R, int n, double tick0, double tps)
         for (int vi = 0; vi < NV; vi++) s->v[vi].pwm = ph; pwm_inc = (float)(tps / q); PADPW[t] = ph; }
       else { pwm_inc = 0.6f * ISR; for (int vi = 0; vi < NV; vi++) if (s->v[vi].on) { PADPW[t] = s->v[vi].pwm; break; } } }
     int vis = 1;
+    for (int vi = 0; vi < NV; vi++) { voice *v = &s->v[vi];                      /* the voices, for the picture */
+      VVOX[t][vi][0] = v->on ? v->pitch + (float)(choice(p[SL_A_OCT], 7) - 3) * 12.0f * (eng == E_WAVE || eng == E_SAW7 || eng == E_BASS || eng == E_PAD) : -1;
+      VVOX[t][vi][1] = v->on ? v->e1.level * v->vel : 0; VVOX[t][vi][2] = v->gate; }
     for (int vi = 0; vi < NV; vi++) {
       voice *v = &s->v[vi];
       if (!v->on) continue;

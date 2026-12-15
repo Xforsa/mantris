@@ -49,4 +49,5 @@ void ui_track(int t);
 const char *gate_name(int k);   /* the gate pad k (0..3): its rhythm, short */
 void ui_scene(int s);           /* launch scene s, the demo stops */
 void ui_wake(void);             /* anything touched: the demo stops */
+int sig_period(int t);   /* the period of a track's sound in samples, from the sound itself */
 #endif
