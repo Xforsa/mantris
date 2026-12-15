@@ -4,22 +4,33 @@
 #include "tools.h"
 #include "seq.h"
 
-/* ---- undo: the last 16 changes of any clip --------------------------------------------------------------------- */
+/* ---- undo: the last 16 changes, of a clip or of a track's sound (knobs, presets, the instrument). Each has a number:
+   the page remembers the number when you came to it, so RETURN knows whether there is something of yours here to undo */
 #define NUNDO 16
-typedef struct { int t, c; clip_t cl; } snap;
+typedef struct { int t, c, kind, tag; uint32_t seq, at; union { clip_t cl; track_t tr; } u; } snap;
 static snap UNDO[NUNDO];
 static int und_n, und_w;
+uint32_t UNDO_SEQ;
 void undo_push(int t, int c)
 {
-  snap *s = &UNDO[und_w]; s->t = t; s->c = c; s->cl = SONG.clip[t][c];
+  snap *s = &UNDO[und_w]; s->t = t; s->c = c; s->kind = 0; s->tag = 0; s->seq = ++UNDO_SEQ; s->u.cl = SONG.clip[t][c];
   und_w = (und_w + 1) % NUNDO; if (und_n < NUNDO) und_n++;
 }
-int undo_pop(void)
+/* the sound of track t, before a change. The same knob (tag) turned again within two seconds is one change */
+void undo_track(int t, int tag, uint32_t now)
+{
+  if (und_n) { snap *l = &UNDO[(und_w + NUNDO - 1) % NUNDO]; if (l->kind == 1 && l->t == t && l->tag == tag && now - l->at < 120) { l->at = now; return; } }
+  snap *s = &UNDO[und_w]; s->t = t; s->c = 0; s->kind = 1; s->tag = tag; s->at = now; s->seq = ++UNDO_SEQ; s->u.tr = SONG.trk[t];
+  und_w = (und_w + 1) % NUNDO; if (und_n < NUNDO) und_n++;
+}
+uint32_t undo_top(void) { return und_n ? UNDO[(und_w + NUNDO - 1) % NUNDO].seq : 0; }
+int undo_pop(void)                       /* 0: nothing; 1: a clip; 2: a sound */
 {
   if (!und_n) return 0;
   und_w = (und_w + NUNDO - 1) % NUNDO; und_n--;
-  snap *s = &UNDO[und_w]; SONG.clip[s->t][s->c] = s->cl;
-  return 1;
+  snap *s = &UNDO[und_w];
+  if (s->kind == 1) { SONG.trk[s->t] = s->u.tr; return 2; }
+  SONG.clip[s->t][s->c] = s->u.cl; return 1;
 }
 
 static uint32_t rs = 0xC0FFEEu;

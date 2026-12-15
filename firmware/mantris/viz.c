@@ -179,7 +179,7 @@ static void a_skin(void)
   for (int t = 0; t < NT; t++) if (SIG.env[t] > 0.05f || SIG.hit[t] > 0.95f) {
     float a = SIG.t * (0.05f + 0.01f * (float)t) + (float)SIG.note[t] / 24.0f + (float)t / 8.0f;
     int sx = (int)(CW * 0.5f + fcos(a) * (30.0f + 60.0f * fsin(SIG.t * 0.03f + (float)t))), sy = (int)(CH * 0.5f + fsin(a * 1.7f) * 50.0f);
-    int rr = SIG.hit[t] > 0.95f ? 3 : 1;
+    int rr = SIG.hit[t] > 0.95f ? 4 : 1;
     for (int y = -rr; y <= rr; y++) for (int x = -rr; x <= rr; x++) { int yy = sy + y, xx = sx + x; if (yy >= 0 && yy < CH && xx >= 0 && xx < CW) { RV[yy][xx] = 0.5f; RU[yy][xx] = 0.25f; } }
   }
   if (SIG.kick > 0.95f) { float rad = 12.0f + rndf() * 40.0f; for (int k = 0; k < 64; k++) { float a = (float)k / 64.0f; int xx = (int)(CW * 0.5f + fcos(a) * rad * 1.6f), yy = (int)(CH * 0.5f + fsin(a) * rad);
@@ -189,7 +189,8 @@ static void a_skin(void)
       for (int y = 0; y < CH; y++) { float u0, v0;
         if (dir & 1) { u0 = RU[y][CW - 1]; v0 = RV[y][CW - 1]; for (int x = CW - 1; x > 0; x--) { RU[y][x] = RU[y][x - 1]; RV[y][x] = RV[y][x - 1]; } RU[y][0] = u0; RV[y][0] = v0; }
         else { u0 = RU[y][0]; v0 = RV[y][0]; for (int x = 0; x < CW - 1; x++) { RU[y][x] = RU[y][x + 1]; RV[y][x] = RV[y][x + 1]; } RU[y][CW - 1] = u0; RV[y][CW - 1] = v0; } } } }
-  float f = 0.026f + SIG.mid * 0.010f, k = 0.059f + SIG.high * 0.004f;
+  /* the music keeps it alive: loud, it spreads; quiet, the kill wins and it shrinks back to what the notes paint */
+  float f = 0.026f + SIG.mid * 0.008f, k = 0.0655f - clampf(SIG.level * 1.5f, 0, 1) * 0.0075f + SIG.high * 0.002f;
   if (SIG.touch_t > 0.1f && (SIG.touch == VT_FILTER)) { f = 0.018f + SIG.touch_v * 0.04f; k = 0.050f + SIG.touch_v * 0.015f; }
   int frozen = (SIG.trick >> TR_FREEZE & 1) || (SIG.trick >> TR_FREEZE_ALL & 1);
   int iters = frozen ? 0 : 6 + (int)(SIG.kick * 6.0f);
@@ -208,7 +209,7 @@ static void a_skin(void)
     int xp = x < CW - 1 ? x + 1 : x, yp = y < CH - 1 ? y + 1 : y;
     float gr = absf(RV[y][xp] - RV[y][x]) + absf(RV[yp][x] - RV[y][x]);          /* the edges of the cells shine */
     float r, g, b; pal(v * 0.7f + SIG.centroid * 0.3f + SIG.t * 0.02f, &r, &g, &b);
-    float l = v * 0.35f + clampf(gr * 12.0f, 0, 1) * (0.5f + SIG.level * 0.8f + SIG.kick * 0.5f);
+    float l = v * (0.15f + SIG.kick * 0.6f) + clampf(gr * 12.0f, 0, 1) * (0.25f + SIG.level * 0.9f + SIG.kick * 1.2f);
     CR[y][x] = r * l; CG[y][x] = g * l; CB[y][x] = b * l;
   }
 }
@@ -496,22 +497,32 @@ static inline uint16_t rgb565(float r, float g, float b)
 }
 void viz_blit(uint16_t *fb, int stride, int x0, int y0, int w, int h, float gain, uint32_t bg)
 {
-  /* the canvas is 240 x 135: one sample per 2 x 2 pixels is still finer than it, and a quarter of the work (the stage is
-     drawn on the audio thread in the browser) */
-  float br = (float)(bg >> 16 & 255) / 255.0f, bgc = (float)(bg >> 8 & 255) / 255.0f, bb = (float)(bg & 255) / 255.0f;
-  int hw = (w + 1) / 2, hh = (h + 1) / 2;
+  /* the canvas is 240 x 135. The colour (soft knee, gain, background) is worked out once per canvas cell into bytes,
+     then stretched with integer bilinear steps, one sample per 2 x 2 pixels (the stage is drawn on the audio thread) */
+  static uint8_t QR[CH][CW], QG[CH][CW], QB[CH][CW]; static int cx_i[1280 / 2 + 2], cx_f[1280 / 2 + 2];
+  float br = (float)(bg >> 16 & 255), bgc = (float)(bg >> 8 & 255), bb = (float)(bg & 255), g255 = gain * 255.0f;
+  for (int y = 0; y < CH; y++) for (int x = 0; x < CW; x++) {
+    float r = CR[y][x], g = CG[y][x], b = CB[y][x];
+    r = r / (1.0f + r * 0.6f) * 1.4f; g = g / (1.0f + g * 0.6f) * 1.4f; b = b / (1.0f + b * 0.6f) * 1.4f;   /* a soft knee: bright, never flat white */
+    float R = br + r * g255, G = bgc + g * g255, B = bb + b * g255;
+    QR[y][x] = (uint8_t)(R < 0 ? 0 : R > 255 ? 255 : R); QG[y][x] = (uint8_t)(G < 0 ? 0 : G > 255 ? 255 : G); QB[y][x] = (uint8_t)(B < 0 ? 0 : B > 255 ? 255 : B);
+  }
+  int st = gain < 0.4f && w >= 640 ? 4 : 2;                       /* dimmed under the pages: 4 x 4 blocks are enough, a quarter of the work */
+  int hw = (w + st - 1) / st, hh = (h + st - 1) / st; if (hw > 1280 / 2 + 1) hw = 1280 / 2 + 1;
+  for (int x = 0; x < hw; x++) { int s = (int)((float)(x * st) * (float)(CW - 1) / (float)w * 256.0f); int ix = s >> 8; if (ix >= CW - 1) { ix = CW - 2; s = (ix + 1) << 8; } cx_i[x] = ix; cx_f[x] = s - (ix << 8); }
   for (int y = 0; y < hh; y++) {
-    float sy = (float)(y * 2) * (float)(CH - 1) / (float)h; int iy = (int)sy; float fy = sy - (float)iy; if (iy >= CH - 1) { iy = CH - 2; fy = 1; }
-    uint16_t *row0 = fb + (y0 + y * 2) * stride + x0, *row1 = y * 2 + 1 < h ? row0 + stride : row0;
+    int s = (int)((float)(y * st) * (float)(CH - 1) / (float)h * 256.0f), iy = s >> 8; if (iy >= CH - 1) { iy = CH - 2; s = (iy + 1) << 8; }
+    int fy = s - (iy << 8), gy = 256 - fy;
+    const uint8_t *r0 = QR[iy], *r1 = QR[iy + 1], *g0 = QG[iy], *g1 = QG[iy + 1], *b0 = QB[iy], *b1 = QB[iy + 1];
+    uint16_t *row = fb + (y0 + y * st) * stride + x0; int rows = h - y * st < st ? h - y * st : st;
     for (int x = 0; x < hw; x++) {
-      float sx = (float)(x * 2) * (float)(CW - 1) / (float)w; int ix = (int)sx; float fx = sx - (float)ix; if (ix >= CW - 1) { ix = CW - 2; fx = 1; }
-      #define BL(A) ((A[iy][ix] * (1 - fx) + A[iy][ix + 1] * fx) * (1 - fy) + (A[iy + 1][ix] * (1 - fx) + A[iy + 1][ix + 1] * fx) * fy)
-      float r = BL(CR), g = BL(CG), b = BL(CB);
-      #undef BL
-      /* a soft knee: bright, never flat white */
-      r = r / (1.0f + r * 0.6f) * 1.4f; g = g / (1.0f + g * 0.6f) * 1.4f; b = b / (1.0f + b * 0.6f) * 1.4f;
-      uint16_t c = rgb565(br + r * gain, bgc + g * gain, bb + b * gain);
-      int xx = x * 2; row0[xx] = c; row1[xx] = c; if (xx + 1 < w) { row0[xx + 1] = c; row1[xx + 1] = c; }
+      int ix = cx_i[x], fx = cx_f[x], gx = 256 - fx;
+      int R = ((r0[ix] * gx + r0[ix + 1] * fx) * gy + (r1[ix] * gx + r1[ix + 1] * fx) * fy) >> 16;
+      int G = ((g0[ix] * gx + g0[ix + 1] * fx) * gy + (g1[ix] * gx + g1[ix + 1] * fx) * fy) >> 16;
+      int B = ((b0[ix] * gx + b0[ix + 1] * fx) * gy + (b1[ix] * gx + b1[ix + 1] * fx) * fy) >> 16;
+      uint16_t c = (uint16_t)(((R & 0xF8) << 8) | ((G & 0xFC) << 3) | (B >> 3));
+      int xx = x * st, cols = w - xx < st ? w - xx : st;
+      for (int q = 0; q < rows; q++) { uint16_t *d = row + q * stride + xx; for (int k = 0; k < cols; k++) d[k] = c; }
     }
   }
 }

@@ -195,21 +195,33 @@ static void g_mandala(float a)                           /* the spectrum turned 
 }
 
 #define NDROP 96
-typedef struct { float x, y, v; int t; float life; } drop_t;
-static drop_t DR[NDROP]; static uint32_t rain_seen[NT];
-static void g_rain(float a)                              /* every note falls from where it sits on the keys, in its track's colour */
+typedef struct { float x, z, age, amp; int t; } drop_t;
+static drop_t DR[NDROP]; static uint32_t rain_seen[NT]; static float rain_beat = -1;
+static void g_rain(float a)              /* water seen from above the shore: every note splashes at once, in its track's colour, at its
+                                            pitch (left low, right high) and its track's distance; the rings run out over one beat */
 {
+  float hy = CY * 0.62f, by = CY * 2.0f - 10.0f * S;         /* the horizon and the near shore */
+  if (rain_beat < 0) for (int i = 0; i < NDROP; i++) DR[i].age = 1;
+  float db = rain_beat < 0 ? 0 : SIG.beat - rain_beat; if (db <= 0 || db > 1) db = 0.02f; rain_beat = SIG.beat;   /* (stopped: they still fade) */
   for (int t = 0; t < NT; t++) if (VZ.hits[t] != rain_seen[t]) { rain_seen[t] = VZ.hits[t];
-    for (int i = 0; i < NDROP; i++) if (DR[i].life <= 0) { int n = VZ.last_note[t]; DR[i].x = ((float)t + 0.15f + 0.7f * (float)((n % 24 + 24) % 24) / 23.0f) / (float)NT * CX * 2.0f + (rnd01() - 0.5f) * 10.0f * S;
-      DR[i].y = 50.0f * S; DR[i].v = (2.0f + rnd01() * 2.0f) * S; DR[i].t = t; DR[i].life = 1; break; } }
-  float floor_y = CY * 2.0f - 30.0f * S;
-  for (int i = 0; i < NDROP; i++) { drop_t *d = &DR[i]; if (d->life <= 0) continue;
-    d->y += d->v; d->v += 0.35f * S;
-    float len = d->v * 5.0f;
-    if (d->y >= floor_y) { float k = d->life; vg_line(d->x - 30.0f * S * (1.2f - k), floor_y, d->x + 30.0f * S * (1.2f - k), floor_y, 3.0f * S, dim(TC[d->t], a * k));
-      d->life -= 0.06f; d->y = floor_y; d->v = 0; continue; }
-    vg_line(d->x, d->y - len, d->x, d->y, 4.0f * S, dim(TC[d->t], a)); vg_circle(d->x, d->y, 4.0f * S, dim(0xFFFFFF, a * 0.8f)); }
-  for (int b = 0; b < 32; b++) { float v = SIG.band[b]; vg_rect((int)((float)b * CX * 2.0f / 32.0f), (int)(floor_y + 4 * S), (int)(CX * 2.0f / 32.0f) - 2, (int)(v * 24.0f * S) + 1, pcol((float)b / 32.0f, a * 0.8f)); }
+    for (int i = 0; i < NDROP; i++) if (DR[i].age >= 1) { int n = VZ.last_note[t];
+      DR[i].x = 0.08f + 0.84f * (float)((n % 36 + 36) % 36) / 35.0f + (rnd01() - 0.5f) * 0.03f; DR[i].z = 0.95f - 0.7f * (float)t / (float)(NT - 1);
+      DR[i].age = 0; DR[i].amp = 0.6f + SIG.env[t] * 0.8f; DR[i].t = t; break; } }
+  /* the water: lines towards the horizon, they swell with the bass and the kick */
+  for (int k = 0; k < 14; k++) { float z = (float)k / 13.0f, y = hy + (by - hy) * z * z, w = (0.3f + 0.7f * z) * CX;
+    float sw = (SIG.bass * 4.0f + SIG.kick * 6.0f) * S * z, lx = 0, ly = 0;
+    for (int i = 0; i <= 32; i++) { float u = (float)i / 32.0f, x = CX - w + u * 2.0f * w, yy = y + vd_sin(u * 3.0f + SIG.beat * 0.25f + z) * sw;
+      if (i) vg_line(lx, ly, x, yy, 1.0f * S, pcol(0.6f + z * 0.2f, a * (0.12f + 0.25f * z))); lx = x; ly = yy; } }
+  for (int i = 0; i < NDROP; i++) { drop_t *d = &DR[i]; if (d->age >= 1) continue;
+    float z = d->z, y = hy + (by - hy) * z * z, w = (0.3f + 0.7f * z) * CX, x = CX - w + d->x * 2.0f * w, sc = (0.35f + 0.9f * z) * S;
+    uint32_t c = TC[d->t];
+    for (int r = 0; r < 3; r++) { float ra = d->age - (float)r * 0.14f; if (ra <= 0) continue;
+      float rr = ra * 130.0f * sc * d->amp, al = a * (1.0f - d->age) * (1.0f - (float)r * 0.25f);
+      float lx = 0, ly = 0; for (int q = 0; q <= 28; q++) { float u = (float)q / 28.0f, px = x + vd_sin(u) * rr, py = y + vd_sin(u + 0.25f) * rr * (0.18f + 0.2f * z);
+        if (q) vg_line(lx, ly, px, py, (3.0f - (float)r) * S, dim(c, al)); lx = px; ly = py; } }
+    if (d->age < 0.12f) { float h = (1.0f - d->age / 0.12f) * 40.0f * sc * d->amp;    /* the splash: a column and drops */
+      vg_line(x, y, x, y - h, 4.0f * sc, dim(0xFFFFFF, a)); for (int q = -2; q <= 2; q++) vg_circle(x + (float)q * 9.0f * sc, y - h * (0.5f + 0.1f * (float)(2 - (q < 0 ? -q : q))), 3.0f * sc, dim(c, a)); }
+    d->age += db; }
 }
 
 static void geo_draw(int g, float a)

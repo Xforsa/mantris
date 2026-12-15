@@ -72,6 +72,7 @@ async function line(s) {
   if (c === 'SHIFT') { ev(3, 6, 1, 0); run(0.02); await line(w.slice(1).join(' ')); ev(3, 6, 0, 0); run(0.05); return; }
   if (c === 'K') return btn(9 + n[0]);
   if (c === 'F') return btn(n[0] - 1);
+  if (c === 'FS') { ev(3, n[0] - 1, 1, 0.9); run(0.05); ev(3, n[0] - 1, 0, 0); run(0.1); return; }   // an F key from a click low on the display
   if (c in BN) return btn(BN[c]);
   if (c === 'DATA') { const d = Math.sign(n[0]); for (let i = 0; i < Math.abs(n[0]); i++) { ev(4, 6, 0, d); run(0.02); } run(0.1); return; }
   if (c === 'ENC') { for (let i = 0; i < Math.abs(n[1]); i++) { ev(4, n[0] - 1, 0, Math.sign(n[1])); run(0.02); } run(0.08); return; }

@@ -257,7 +257,7 @@ void xeng_control(int t, xstate *x, int eng, const float *xp, float hz, int gate
   case E_INSECT: { x_insect *s = &x->u.in;
     int nc = 1 + (int)(xp[XI_CROWD] * 5.0f + 0.5f);
     if (vis) for (int k = 0; k < XN; k++) {
-      if (k < nc) { XVIS[t][k][0] = s->pan[k] * xp[XI_WIDTH]; XVIS[t][k][1] = 0.5f + s->det[k] * 0.3f + 0.1f * vd_sin(s->wph[k]); XVIS[t][k][2] = s->g[k]; }
+      if (k < nc) { XVIS[t][k][0] = s->pan[k] * xp[XI_WIDTH]; XVIS[t][k][1] = s->cp[k]; XVIS[t][k][2] = gate ? s->g[k] : 0.0f; }
       else XVIS[t][k][2] = -1;
     }
     break; }
@@ -366,7 +366,7 @@ void xeng_run(int t, xstate *x, int eng, const float *xp, float hz, int gate, fl
     vd_svf_set(&bp, fq, sp == 1 ? 9.0f : 3.0f, SR);
     for (int k = 0; k < nc; k++) {
       float cp = (float)fracd(s->beat * (double)cpb * (1.0 + (double)s->det[k] * 0.02 * (double)xp[XI_WANDER]) + (double)s->off[k]);
-      float g = 0;
+      float g = 0; s->cp[k] = cp;
       float det = 1.0f + s->det[k] * 0.015f * (0.3f + xp[XI_WANDER]);
       switch (sp) {
       case 0: case 2: case 5: {                          /* pulses inside the first part of each chirp */

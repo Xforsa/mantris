@@ -15,6 +15,7 @@ const char *const OREG_NAMES[NOREG] = { "JAZZ", "BALLAD", "GOSPEL", "ROCK", "FUL
 const char *const OMOD_NAMES[NOMOD] = { "WHEELS", "COMBO", "PIPES" };
 const char *const SECT_NAMES[NSECT] = { "STRINGS", "CELLO", "CHOIR", "BRASS", "EVERYTHING" };
 const char *const CHW_NAMES[NCHW] = { "PULSE", "SAW", "TRIANGLE", "NOISE", "SYNC", "RING", "PULSE+SAW" };
+const int CHIP_ARP[NCARP][4] = { { 0, 0, 0, 0 }, { 0, 12, 0, 12 }, { 0, 4, 7, 12 }, { 0, 3, 7, 12 }, { 0, 4, 7, 10 }, { 0, 7, 12, 7 }, { 0, 2, 0, 2 } };
 const char *const CARP_NAMES[NCARP] = { "OFF", "OCTAVE", "MAJOR", "MINOR", "SEVENTH", "POWER", "TRILL" };
 const char *const CSPD_NAMES[NCSPD] = { "1/16", "1/32", "1/64", "50 HZ", "60 HZ" };
 const char *const MMAT_NAMES[NMMAT] = { "GAMELAN", "GONG", "KALIMBA", "BELL", "BOWL", "STEEL PAN" };
@@ -245,6 +246,7 @@ void xeng2_control(int t, xstate *x, int eng, const float *xp, float hz, int gat
     float rate = sp == 3 ? 50.0f : sp == 4 ? 60.0f : bps * (sp == 0 ? 4.0f : sp == 1 ? 8.0f : 16.0f);
     s->arpt += dt * rate; while (s->arpt >= 1) { s->arpt -= 1; s->step++; }
     s->drop *= 1.0f - dt * 18.0f;
+    if (vis) { XVIS[t][0][0] = (float)(s->step & 3); XVIS[t][0][1] = s->drop; XVIS[t][0][2] = s->vage; }
     break; }
   case E_METAL: { x_metal *s = &x->u.mt;
     float target = 1.0f;
@@ -453,7 +455,7 @@ void xeng2_run(int t, xstate *x, int eng, const float *xp, float hz, int gate, f
     *l = *r = out;
     break; }
   case E_CHIP: { x_chip *s = &x->u.cp;
-    static const int ARP[NCARP][4] = { { 0, 0, 0, 0 }, { 0, 12, 0, 12 }, { 0, 4, 7, 12 }, { 0, 3, 7, 12 }, { 0, 4, 7, 10 }, { 0, 7, 12, 7 }, { 0, 2, 0, 2 } };
+    const int (*ARP)[4] = CHIP_ARP;
     int ar = choice(xp[XH_ARP], NCARP), wv = choice(xp[XH_WAVE], NCHW);
     float semi = (float)ARP[ar][s->step & 3] + s->drop * -1.0f;
     float vib = s->vage > 0.25f ? vd_sin(wrap1(s->vage * 6.0f)) * xp[XH_VIB] * 0.35f * clampf((s->vage - 0.25f) * 3.0f, 0, 1) : 0;

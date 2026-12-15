@@ -94,7 +94,7 @@ sheet</a> has every control on one page, and on the device <kbd>HOME</kbd> lists
 <tr><td><kbd>DATA</kbd></td><td>the main choice of the page: a clip on HOME, the cursor on SEQ, presets on SOUND, the effect on FX</td></tr>
 <tr><td><kbd>PUSH</kbd></td><td>HOME: play the picked scene. SEQ: the step on or off. SOUND: the instruments. Elsewhere: FILE</td></tr>
 <tr><td><kbd>SHIFT</kbd> + <kbd>PUSH</kbd></td><td>quick save into the song's slot (on SEQ: clear the row)</td></tr>
-<tr><td><kbd>RETURN</kbd></td><td>undo the last step edit, or close what is open (<kbd>SHIFT</kbd>: clear the clip's recorded automation)</td></tr>
+<tr><td><kbd>RETURN</kbd></td><td>close what is open; else undo what you changed on this page (steps, knobs, a preset, the instrument); with nothing left to undo, press it again to go back to the page before (<kbd>SHIFT</kbd>: clear the clip's recorded automation)</td></tr>
 <tr><td><kbd>PLAY</kbd> / <kbd>STOP</kbd></td><td>start and stop; <kbd>STOP</kbd> while stopped goes back to scene 1</td></tr>
 <tr><td><kbd>HOME</kbd></td><td>what every control does on this page</td></tr>
 </table></div>
@@ -228,19 +228,19 @@ instrument's name at the top right, or <kbd>PUSH</kbd>.</p>
 <tr><td>OBJECTS</td><td>things dropped onto a surface: glass, metal, wood, skin, stone, bell, chime, plastic, bouncing in time; every new note jolts the box, so what lies on the floor hops and rings again</td></tr>
 <tr><td>SWARM</td><td>a cloud of up to 24 partials thrown out of an emitter and pulled toward a target (harmonics, odd, octaves, fifths, chord, cluster, bell), with chaos and spread</td></tr>
 <tr><td>ORBIT</td><td>up to five planets on polyrhythmic orbits over half a bar to eight bars, running on the song's clock; each rings a pitched FM ping when it crosses the beam while a note is held</td></tr>
-<tr><td>RAIN</td><td>drops on water, leaves, a tin roof, glass or wood, free or on 1/8, 1/16, 1/32, with wind and a downpour bed</td></tr>
-<tr><td>INSECT</td><td>a crowd of crickets, cicadas, katydids, bees, mosquitoes or frogs, chirping free or in time</td></tr>
+<tr><td>RAIN</td><td>drops on water, leaves, a tin roof, glass or wood, free or on 1/8, 1/16, 1/32, with wind and a downpour bed; the picture shows only the drops you hear, on the surface, and the grid they land on</td></tr>
+<tr><td>INSECT</td><td>a crowd of crickets, cicadas, katydids, bees, mosquitoes or frogs, chirping free or in time; on the picture they sit in the grass while the track is quiet, fly up and call as it plays, and the CALL strip shows one chirp</td></tr>
 <tr><td>BOW</td><td>a bowed string: pressure, speed and position of the bow, and a string, wood, glass or metal body</td></tr>
 <tr><td>BLOW</td><td>a blown pipe: flute, pan pipe, ocarina or high whistle, with breath, air, chiff and embouchure</td></tr>
-<tr><td>CHAOS</td><td>an oscillator riding a Lorenz, Rossler or Thomas attractor, from tuned to wild, with fold and stereo</td></tr>
+<tr><td>CHAOS</td><td>an oscillator riding a Lorenz, Rossler or Thomas attractor, from tuned to wild, with fold and stereo; the picture is its whole shape with a bright point running along it, faster as it sounds</td></tr>
 <tr><td>BYTE</td><td>eight one-line formulas (stairs, chirps, machine, arcade, sierpinski, bells, train, static) played as notes, with bits and octave</td></tr>
 <tr><td>KEYS</td><td>electric pianos: TINE, REED, STICKY, FELT, GRAND, with hardness, bell, bark, tremolo and stretched tuning</td></tr>
 <tr><td>ORGAN</td><td>drawbar registers (JAZZ, BALLAD, GOSPEL, ROCK, FULL, FLUTE, REED, SQUEAL) on wheels, a combo or pipes, key click, percussion on the 2nd or 3rd, a rotor that stops, runs slow or fast</td></tr>
 <tr><td>STRINGS</td><td>an ensemble section: STRINGS, CELLO, CHOIR, BRASS or EVERYTHING, with swell, bloom, bite and ensemble</td></tr>
-<tr><td>CHIP</td><td>an 8-bit voice: pulse, saw, 4-bit triangle, noise, sync, ring, with the classic fast arpeggios (1/16 to 60 Hz), a drum drop and crunch</td></tr>
+<tr><td>CHIP</td><td>an 8-bit voice: pulse, saw, 4-bit triangle, noise, sync, ring, with the classic fast arpeggios (1/16 to 60 Hz), a drum drop and crunch; the picture reads like a tracker: the wave in pixels, the arpeggio notes with the step you hear, the pitch curve</td></tr>
 <tr><td>METAL</td><td>struck metal from twelve resonators: GAMELAN, GONG, KALIMBA, BELL, BOWL, STEEL PAN; BEATING detunes them in pairs so they shimmer, BEND makes a gong sag</td></tr>
 <tr><td>CHOP</td><td>a sampler that cuts a source into 4, 8 or 16 slices: a voice, a break, stabs, four bars you resampled, or the audio input. Keys pick slices or play one pitched, with speed, reverse and stutter</td></tr>
-<tr><td>CANVAS</td><td>four emitters spray grains over a source laid out as lanes (AIR, RHYTHM, RECORDED, INPUT); they sit still, drift, orbit, bounce or wander, and the SOUND page is where you place them</td></tr>
+<tr><td>CANVAS</td><td>four emitters spray grains over a source laid out as lanes (AIR, RHYTHM, RECORDED, INPUT); they sit still, drift, orbit, bounce or wander, and the SOUND page is where you place them: drag one on the picture, or F1-F4 (EMIT 1-4) for its column, lane, size and density; the cross is its home</td></tr>
 <tr><td>COMPASS</td><td>four spectra in the corners of a square (saw, square, organ, bell, voices, glass, brass, metal ...), and a point that travels between them on a path: circle, eight, diamond, sweep or wander. BLEND mixes, rings, bends the phase or distorts it</td></tr>
 </table></div>
 <p>Every synth engine shares a filter with eleven types (LP 12, LP 24, BP, HP 12, HP 24, notch, ladder, two combs,
@@ -542,7 +542,7 @@ touch, so the Playground needs no extra knobs.</p>
 <div class="shots two">
   <figure><img src="../shots/stage-play.png" alt="PLAY" loading="lazy"><figcaption>PLAY: each track's sound as it goes by. Touch a lane to play it: left to right up the scale, top to bottom loud to soft</figcaption></figure>
   <figure><img src="../shots/stage-perform.png" alt="PERFORM" loading="lazy"><figcaption>PERFORM: the scenes, the four macros and the sixteen tricks under your fingers. The macros play the track named over them, with what each one moves; a tap on that line goes to the next synth track. The arrows change the visual, a tap in the middle its colours</figcaption></figure>
-  <figure><img src="../shots/stage-draw.png" alt="DRAW" loading="lazy"><figcaption>DRAW: draw the wavetable (WAVE tracks play it; on another track a tap takes you to a WAVE track), the two LFO shapes (an LFO that goes nowhere is sent to the cutoff, the label says where it goes) and the curve over the steps</figcaption></figure>
+  <figure><img src="../shots/stage-draw.png" alt="DRAW" loading="lazy"><figcaption>DRAW: draw the wavetable (WAVE tracks play it; on another track a tap takes you to a WAVE track), the two LFO shapes (an LFO that goes nowhere is sent to the cutoff, the label says where it goes) and the step curve: it sets the knob you turned last on each step, and follows the playhead page by page. Under the wave: the track as it sounds now, and which table OSC A plays</figcaption></figure>
   <figure><img src="../shots/stage-show.png" alt="SHOW" loading="lazy"><figcaption>SHOW: a show for a projector, directed by the music; the bar at the bottom picks the shape, the look and the colours</figcaption></figure>
 </div>
 <p>Eleven visuals: WARP, SKIN, SMOKE, SWARM, SILK, JULIA, MIRROR, SCOPE, TERRAIN, CELLS, VINE. Every one is a small

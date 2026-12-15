@@ -46,5 +46,6 @@ extern volatile float GVAMP[NT][GVN];
 extern float GSRC[NT][GMAX];
 extern volatile int GLEN[NT];
 void grain_texture(int t, int kind);       /* control flow: fill a track's grain source */
-extern volatile float LFOV[NT][2];         /* the LFOs now, -1..1 (audio writes) */
+extern volatile float LFOV[NT][2];
+extern volatile float PADPW[NT];         /* the LFOs now, -1..1 (audio writes) */
 #endif

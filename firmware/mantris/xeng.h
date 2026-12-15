@@ -81,7 +81,7 @@ typedef struct {
   double beat; float next, bed, bed2, wph; int last; x_drop d[12];
 } x_rain;
 typedef struct {
-  double beat; float ph[6], aph[6], det[6], pan[6], off[6], z[6][2], wph[6], g[6], lp;
+  double beat; float ph[6], aph[6], det[6], pan[6], off[6], z[6][2], wph[6], g[6], lp, cp[6];
 } x_insect;
 typedef struct {
   int w; float lp, bowv, vph, bz[2][2], dc[2];
@@ -124,6 +124,7 @@ typedef struct {
 } xstate;
 
 extern const float O_RAT[NORAT][6], O_CYC[5];
+extern const int CHIP_ARP[NCARP][4];
 extern volatile float XVIS[NT][XN][3];    /* what the picture draws: per engine its own meaning (audio writes) */
 
 void xeng_init(float sr);

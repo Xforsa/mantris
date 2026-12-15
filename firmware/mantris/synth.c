@@ -29,6 +29,8 @@ volatile float GVIS[NT][GVN], GVAMP[NT][GVN];
 float GSRC[NT][GMAX];
 volatile int GLEN[NT];
 volatile float LFOV[NT][2];
+volatile float PADPW[NT];                  /* PAD: where its PWM is, 0..1 (one sweep a bar while the song plays) */
+static float pwm_inc;
 
 static float SR = 48000.0f, ISR = 1.0f / 48000.0f;
 #define NV 8
@@ -446,7 +448,7 @@ static void voice_run(int t, voice *v, const float *p, int eng, float *L, float 
         l += o * gl[u]; r += o * gr[u];
         pa += dt; if (pa >= 1) pa -= 1; v->ph[0][u] = pa;
       }
-      if (eng == E_PAD) v->pwm += 0.6f * ISR, v->pwm -= (float)(int)v->pwm;
+      if (eng == E_PAD) v->pwm += pwm_inc, v->pwm -= (float)(int)v->pwm;
       l *= norm * v->lvA; r *= norm * v->lvA;
       break; }
     case E_BASS: {
@@ -619,6 +621,10 @@ void synth_render(int t, float *L, float *R, int n, double tick0, double tps)
         s->lfo_val[k] *= s->lfo_g[k]; }
       LFOV[t][k] = s->lfo_val[k];
     }
+    if (eng == E_PAD) {                 /* the PWM sweeps once a bar with the song, on the bar line; stopped: 0.6 Hz free */
+      if (VZ.playing && tps > 0) { double tk = tick0 + (double)i0 * tps, q = 4.0 * PPQ; float ph = (float)(tk / q - (double)(long)(tk / q));
+        for (int vi = 0; vi < NV; vi++) s->v[vi].pwm = ph; pwm_inc = (float)(tps / q); PADPW[t] = ph; }
+      else { pwm_inc = 0.6f * ISR; for (int vi = 0; vi < NV; vi++) if (s->v[vi].on) { PADPW[t] = s->v[vi].pwm; break; } } }
     int vis = 1;
     for (int vi = 0; vi < NV; vi++) {
       voice *v = &s->v[vi];
