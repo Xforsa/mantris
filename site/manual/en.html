@@ -60,13 +60,14 @@ sheet</a> has every control on one page, and on the device <kbd>HOME</kbd> lists
 <p>It starts on the start screen, quiet until you pick something. <kbd>DATA</kbd> moves the choice, <kbd>PUSH</kbd>
 (or <kbd>PLAY</kbd>, or a tap) takes it.</p>
 <ul>
-  <li><b>CONTINUE:</b> your song as you left it, stopped. Shown when there is one.</li>
+  <li><b>CONTINUE:</b> your last song as you left it, stopped. Lit when there is one.</li>
+  <li><b>MY SONGS</b> (<kbd>F5</kbd>)<b>:</b> the songs you saved, by name. Pick one, <kbd>PUSH</kbd> or a tap opens it.</li>
   <li><b>NEW SONG:</b> eight tracks with sounds on them and every clip empty: the place to start your own.</li>
   <li><b>DEMO:</b> eight demo projects. One plays by itself, with tricks and builds, until you touch anything: then
     the display says <b>YOUR TURN</b>, the song keeps playing and it is yours.</li>
   <li><b>HOW TO PLAY:</b> the controls on one screen.</li>
 </ul>
-<p>Later, HOME &gt; <kbd>F5</kbd> SAVE OPEN &gt; <kbd>F3</kbd> comes back here. Your work is also kept by itself while you play.</p>
+<p>Later, HOME &gt; <kbd>F5</kbd> SONGS &gt; <kbd>F3</kbd> comes back here. Your work is also kept by itself while you play.</p>
   </div>
 </div>
 
@@ -108,7 +109,7 @@ sheet</a> has every control on one page, and on the device <kbd>HOME</kbd> lists
   <img class="screen" src="../shots/first-name.png" alt="Naming the song" width="480" height="320" loading="lazy">
   <div>
 <ol>
-  <li><b>Name it.</b> Tap the disk at the top (or <kbd>K1</kbd> HOME, <kbd>F5</kbd> SAVE OPEN), <kbd>F5</kbd> NAME. Tap the letters (or <kbd>DATA</kbd> and
+  <li><b>Name it.</b> Tap SONGS at the top (or <kbd>K1</kbd> HOME, <kbd>F5</kbd> SONGS), then NAME (<kbd>F5</kbd>). Tap the letters (or <kbd>DATA</kbd> and
     <kbd>PUSH</kbd>); the first one replaces the old name. <kbd>F6</kbd> DONE.</li>
   <li><b>Tempo and key.</b> Back on HOME, <kbd>F1</kbd> SONG: <kbd>ENC 1</kbd> tempo, <kbd>ENC 3</kbd> key,
     <kbd>ENC 4</kbd> scale. Notes that sat on the scale move with it.</li>
@@ -189,21 +190,25 @@ sheet</a> has every control on one page, and on the device <kbd>HOME</kbd> lists
 <tr><td>F2 SCENE</td><td>for the picked scene: THEN (stay, or which scene comes next), AFTER (1 to 64 bars), EMPTY TRACKS (play on, or stop tracks without a clip there, so a break really empties the room), its NAME. Chained scenes play a song by themselves</td></tr>
 <tr><td>F3 TUNING</td><td>tuning, cents, meter, keys (see <a href="#outside">tuning</a>)</td></tr>
 <tr><td>F4 OUTSIDE</td><td>MIDI out, CV and gate, pedal, outputs</td></tr>
-<tr><td>F5 SAVE OPEN</td><td>the eight songs, new song and demos, recording, the song's name. A tap on the disk at the top opens the same from any page</td></tr>
+<tr><td>F5 SONGS</td><td>save and open the eight songs, new song and demos, the song's name, recording. A tap on SONGS at the top opens the same from any page</td></tr>
 <tr><td>F6 MIND</td><td>the <a href="#mind">chord brain</a></td></tr>
 </table></div>
 <div class="shots">
-  <figure><img src="../shots/file.png" alt="FILE" loading="lazy"><figcaption>Save and open: eight songs by name. DATA or a tap picks a slot, PUSH or a second tap does what it says there: save or open</figcaption></figure>
+  <figure><img src="../shots/file.png" alt="SONGS" loading="lazy"><figcaption>SONGS: tap a song, then OPEN or SAVE. The green button is what PUSH does</figcaption></figure>
+  <figure><img src="../shots/my-songs.png" alt="MY SONGS" loading="lazy"><figcaption>MY SONGS on the start screen: the saved songs after switching on</figcaption></figure>
   <figure><img src="../shots/first-name.png" alt="NAME" loading="lazy"><figcaption>NAME: tap letters or DATA and PUSH; F1 delete, F2 space, F3 clear, F6 done</figcaption></figure>
   <figure><img src="../shots/home-scene.png" alt="SCENE" loading="lazy"><figcaption>F2 SCENE: what the picked scene does next</figcaption></figure>
 </div>
 <h3 id="save">Save and open a song</h3>
 <ul>
-  <li><b>The disk at the top</b> carries the song's name. Green: saved. Amber: changed since, or not saved yet.</li>
-  <li><b>Save:</b> <kbd>SHIFT</kbd> + <kbd>PUSH</kbd> on any page. Or tap the disk, pick a slot, <kbd>PUSH</kbd> (or
-    <kbd>F1</kbd> SAVE HERE). Over another song it asks once more.</li>
-  <li><b>Open:</b> tap the disk, pick a song with <kbd>DATA</kbd> or a tap, <kbd>PUSH</kbd> or tap it again
-    (<kbd>F2</kbd> OPEN). If the song you have is not saved, it asks once more.</li>
+  <li><b>SONGS at the top</b>, the button with the disk, opens the eight songs. Once the song has a name, the button
+    shows it. Green disk: saved. Amber: changed since, or not saved yet.</li>
+  <li><b>Open:</b> tap SONGS, tap the song (or <kbd>DATA</kbd>), tap OPEN (<kbd>F2</kbd> or <kbd>PUSH</kbd>). If the song
+    you have is not saved, the button asks SURE?: tap it again.</li>
+  <li><b>Save:</b> <kbd>SHIFT</kbd> + <kbd>PUSH</kbd> on any page. Or tap SONGS, pick a slot, tap SAVE (<kbd>F1</kbd>).
+    Over another song it asks once more.</li>
+  <li><b>After switching on:</b> MY SONGS on the start screen lists the saved songs.</li>
+  <li>A song without a name gets one from its slot: SONG 1 to SONG 8.</li>
   <li>The song you work on is also kept by itself: after a restart it waits under CONTINUE. Samples you recorded or
     loaded are kept with the song.</li>
 </ul>
@@ -593,7 +598,7 @@ scenes. The arrows of SHAPE take over by hand; AUTO gives it back to the music.<
 
 <h2 id="demos"><span class="n">19</span>Demo projects</h2>
 <p>Eight examples, each in its own style, tempo, meter, tuning and drop. They are on the start screen (HOME &gt;
-SAVE OPEN &gt; NEW / DEMOS). Take them apart, borrow a kit or a sound into MY SOUNDS, then make your own.</p>
+SONGS &gt; NEW / DEMOS). Take them apart, borrow a kit or a sound into MY SOUNDS, then make your own.</p>
 <div class="tw"><table>
 <tr><td>ELECTRIC MONK</td><td>145, E phrygian dominant, 4/4: a rolling bass through COMP, a chopped chant, sitar runs, FM zaps, a PAD in MOTION, tablas through TRANSIENT. Tabla notes on 1:2, 2:2, 1:4 and 3:4, closed hats in PING-PONG, every other clap a hair late</td></tr>
 <tr><td>NIGHT DRIVE</td><td>145, D phrygian, 3/4, JUST: a SQUELCH bass three sixteenths after every kick, a SAW7 screamer with the hook and locked brighter notes, an ACID LINE whose filter opens, CHOP voice cuts, a VOICE shout opening each drop, a PWM pad through WIDE in the intro and the break, CHIP noise hits sweeping up each build (in 1/16T in the twist). Open and closed hats in one group, a row BACKWARD, hats at 1/32 into the second drop, open hats on WALK, a roll that only a fill plays (FILL) and a crash that waits for it (NOT FILL), velocity deviation on the hats. MIND: LAMENT, the bass and the acid walk down</td></tr>

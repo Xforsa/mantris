@@ -4,9 +4,6 @@ PUSH
 WAIT 6
 K 1
 SHOT home
-F 5
-SHOT file
-F 6
 F 1
 SHOT home-song
 F 2

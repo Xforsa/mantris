@@ -86,7 +86,7 @@ HOME, F4 (OUTSIDE):
 - PEDAL: the switch starts and stops, builds and drops, stutters or fills; the expression pedal is the track's first macro.
 - OUTPUTS: on a host with more outputs, every track also on its own pair (OUT 3/4 track 1, OUT 5/6 track 2 ...).
 
-HOME > F5 SAVE OPEN > F4 records the master into `mantris take.wav` on the card; again stops it.
+HOME > F5 SONGS > F4 records the master into `mantris take.wav` on the card; again stops it.
 
 ## Stage (960 x 540)
 
@@ -105,9 +105,9 @@ Eight demo projects, each in its own style, meter and tuning: ELECTRIC MONK, NIG
 
 A knob the clip automates shows a cyan AUTO tag; turn it and the clip's movement pauses until the clip starts again. Tricks the clip plays light up cyan on FX, and pressing a trick pad pauses them the same way.
 
-It opens on a start screen and stays quiet until you pick: CONTINUE (your saved song), NEW SONG, one of the demos (it plays by itself until you touch anything) or HOW TO PLAY. HOME > F5 SAVE OPEN > F3 comes back to it.
+It opens on a start screen and stays quiet until you pick: CONTINUE (your last song), MY SONGS (the saved ones by name), NEW SONG, one of the demos (it plays by itself until you touch anything) or HOW TO PLAY. HOME > F5 SONGS > F3 comes back to it.
 
-SHIFT + PUSH saves the song; the disk at the top opens the eight song slots (green: saved, amber: changed since). Your own samples (recorded, from a WAV, or dropped on the window) are saved with it.
+SHIFT + PUSH saves the song. The SONGS button at the top (a disk with the song's name) opens the eight songs: tap one, then OPEN or SAVE. The disk is green when the song is saved, amber when it changed since. Your own samples (recorded, from a WAV, or dropped on the window) are saved with it.
 
 ## Controls
 

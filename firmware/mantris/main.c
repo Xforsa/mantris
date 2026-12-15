@@ -81,9 +81,8 @@ void vibe_on_init(float sr)
   stage_init();
   io_init(); samp_init();
   /* the start screen: nothing plays until something is picked (the saved song waits behind CONTINUE) */
-  if (song_load(-1)) { UI.start_has = 1; UI.start_sel = 0; }
-  else { demo_build(0); UI.start_has = 0; UI.start_sel = 2; }
-  params_from_song(); UI.demo = 0; UI.start = 1; if (REQ.play & 1) REQ.play++;
+  int has = song_load(-1); if (!has) demo_build(0);
+  params_from_song(); UI.demo = 0; ui_start(has); if (REQ.play & 1) REQ.play++;
 }
 
 void vibe_on_audio(const float *in, float *l, float *r, int n) { audio_render(in, l, r, n); }

@@ -16,11 +16,12 @@ extern const vibe_param PARAMS[P_COUNT];
 
 enum { PG_SOUND, PG_ENV, PG_MOD, PG_MIX, PG_FX, PG_SEQ, PG_HOME, PG_COUNT };   /* ENV is part of the MOD key */
 enum { OV_NONE, OV_FILE, OV_NAME, OV_BROWSE, OV_SAMP };                                    /* screens over a page */
+enum { ST_CONT, ST_SONGS, ST_NEW, ST_DEMO, ST_HOW = ST_DEMO + NDEMO, NSTART };   /* the rows of the start screen */
 typedef struct {
   int page, bank[PG_COUNT], track, row, cursor, step_page, shift, help, clips, view;
   int demo, octave, frame, tick, toast_until, builds, slot, dirty, last_touch, sel_clip, mslot, ins;
   int held_step, held_edit, pads_held[16], latched[16], rec, fold, tool, tool_live, resampling;
-  int start, start_sel, start_has;   /* the start screen: 1 the choice, 2 how to play; the row; a song to go back to */
+  int start, start_sel, start_has;   /* the start screen: 1 the choice, 2 how to play, 3 my songs; the row; a song to go back to */
   int over, over_sel, over_arm, name_pos, browse_from;   /* the screen over the page, its pick, a press to confirm, the name typed */
   int layout, half, mind, mind_sel, lab, lab_u, lab_bank;   /* LAB: open, which LAB table, which bank */                 /* pads: 0 steps / notes, 1 rows + steps, 2 slices; the eight-step window in ROWS */
   float tool_p[32][4];   /* (NTOOL <= 32) */
@@ -30,6 +31,7 @@ extern ui_state UI;
 extern int UI_CURVE_SLOT, UI_CURVE_TRACK; extern const char *UI_CURVE_NAME;   /* the last sound knob turned: the stage draws its curve over the steps */
 
 void ui_init(void);
+void ui_start(int has);          /* the start screen; has: the last song is loaded (CONTINUE) */
 void ui_event(const vibe_event *e);
 void ui_toast(const char *s);
 void ui_media(const vibe_event *e);

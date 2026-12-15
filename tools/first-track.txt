@@ -107,3 +107,27 @@ SHOT first-play-groove
 SHIFT PUSH
 WAIT 1.5
 SHOT first-saved
+# a second song under its own name, then back to the first: the songs' window and MY SONGS on the start screen
+TAP 78 19
+F 3
+DATA 1
+PUSH
+WAIT 1
+TAP 78 19
+F 5
+TAP 168 164
+TAP 398 130
+TAP 306 130
+TAP 352 130
+TAP 444 164
+F 6
+F 1
+WAIT 2
+TAP 100 110
+SHOT file
+F 2
+WAIT 2
+RESTART
+F 5
+WAIT 0.5
+SHOT my-songs
