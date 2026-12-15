@@ -11,8 +11,8 @@ $N tools/scenario.mjs $W tools/first-track.txt $O plain >/dev/null
 P="0.5,3,24,1,0;0.55,3,24,0,0"            # PUSH on the start screen: the first demo plays
 T="4.8,3,8,1,1;4.85,3,7,1,1"              # OCT+ OCT-: the demo hands over, so the views stay where they are tapped
 s() { $N tools/stage-shot.mjs $W $O/$1.png $2 "$P;$T${3:+;$3}" >/dev/null; }
-s stage-play 8
-s stage-perform 8 "5,19,0,1,82254;5.05,19,2,0,82254"
-s stage-draw 8 "5,19,0,1,82350;5.05,19,2,0,82350"
-s stage-show 8 "5,19,0,1,82446;5.05,19,2,0,82446"
+s stage-perform 8
+s stage-play 8 "5,19,0,1,69921;5.05,19,2,0,69921"
+s stage-draw 8 "5,19,0,1,70005;5.05,19,2,0,70005"
+s stage-show 8 "5,19,0,1,70088;5.05,19,2,0,70088"
 echo "$O"

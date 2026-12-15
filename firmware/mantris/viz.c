@@ -510,7 +510,7 @@ void viz_blit(uint16_t *fb, int stride, int x0, int y0, int w, int h, float gain
     float R = br + r * g255, G = bgc + g * g255, B = bb + b * g255;
     QR[y][x] = (uint8_t)(R < 0 ? 0 : R > 255 ? 255 : R); QG[y][x] = (uint8_t)(G < 0 ? 0 : G > 255 ? 255 : G); QB[y][x] = (uint8_t)(B < 0 ? 0 : B > 255 ? 255 : B);
   }
-  int st = gain < 0.4f && w >= 640 ? 4 : 2;                       /* dimmed under the pages: 4 x 4 blocks are enough, a quarter of the work */
+  int st = 2;
   int hw = (w + st - 1) / st, hh = (h + st - 1) / st; if (hw > 1280 / 2 + 1) hw = 1280 / 2 + 1;
   for (int x = 0; x < hw; x++) { int s = (int)((float)(x * st) * (float)(CW - 1) / (float)w * 256.0f); int ix = s >> 8; if (ix >= CW - 1) { ix = CW - 2; s = (ix + 1) << 8; } cx_i[x] = ix; cx_f[x] = s - (ix << 8); }
   for (int y = 0; y < hh; y++) {

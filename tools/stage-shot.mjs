@@ -1,4 +1,4 @@
-// renders MANTRIS' stage (960 x 540) to PNG: node tools/stage-shot.mjs build/mantris.wasm out.png SECONDS ['t,type,id,down,value;...']
+// renders MANTRIS' stage (832 x 468) to PNG: node tools/stage-shot.mjs build/mantris.wasm out.png SECONDS ['t,type,id,down,value;...']
 import { readFile, writeFile } from 'node:fs/promises';
 import { deflateSync } from 'node:zlib';
 const [wasm, out, secs = '6', evs = ''] = process.argv.slice(2);
@@ -16,7 +16,7 @@ for (let b = 0; b < blocks; b++) {
   api.vibe_wasm_audio(256, 0);
   if (b % 3 === 0) { api.vibe_wasm_draw(); api.vibe_wasm_stage_draw(); }
 }
-const W = 960, H = 540;
+const W = 832, H = 468;
 const pic = new Uint16Array(api.memory.buffer, api.vibe_wasm_stage_draw(), W * H);
 const rows = Buffer.alloc((W * 3 + 1) * H);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {

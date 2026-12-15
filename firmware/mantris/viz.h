@@ -20,7 +20,7 @@ void viz_run(void);
 extern const char *const LOOK_NAMES[NLOOK];
 void viz_blit_look(uint16_t *fb, int stride, int W, int H, int look, float turn, float amt);
 void viz_palette(float t, float *r, float *g, float *b);
-void show_draw(uint16_t *fb, int W, int H);
+void show_draw(uint16_t *fb, int W, int H, float n);
 void show_wheel(int d);
 const char *show_geo_name(void);
 void show_auto_on(void);

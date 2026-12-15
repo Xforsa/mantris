@@ -88,12 +88,12 @@ HOME, F4 (OUTSIDE):
 
 HOME > F5 SONGS > F4 records the master into `mantris take.wav` on the card; again stops it.
 
-## Stage (960 x 540)
+## Stage (832 x 468)
 
 Tap the title to switch views; everything works by touch. The wheel changes the visual, SHIFT + wheel the palette.
 
-- PLAY: one lane per track with its recent history; touch a lane to play it in the song's scale.
 - PERFORM: a visual with the scenes, the four macros and the sixteen tricks under your fingers; arrows change the visual, a tap its colours.
+- PLAY: one lane per track with its recent history; touch a lane to play it in the song's scale.
 - DRAW: draw the wavetable, the two LFO shapes and the curve over the steps.
 - SHOW: a show for a projector. A visual, a look over it (mirror, quad, kaleido, tunnel, split, mosaic) and a shape in lines in front (tunnel, stars, horizon, solids, orbits, scope, ridges, mandala, rain). The music changes one layer every eight bars and cuts with a flash on drops and new scenes; the bar at the bottom picks the shape, the look and the colours, or gives it back to AUTO.
 

@@ -1,4 +1,4 @@
-/* MANTRIS - the stage (960 x 540): three views.
+/* MANTRIS - the stage (832 x 468, laid out on a 960 x 540 grid): four views.
    CANVAS: eight lanes, each its track's sound drawn as it goes by, the steps on top, sparks where notes land; you play
            a lane by touching it (left to right: up the scale, top to bottom: loud to soft), drag to glide through notes.
    PERFORM: the visual, with a side panel: clips (click to launch), four macros (drag), the trick pads (hold).
@@ -11,45 +11,82 @@
 #include "tables.h"
 #include "drum.h"
 
+/* The Web Player shows a stage of more than 400,000 pixels only every third picture (10 a second), a smaller one every
+   second (15 a second). So the picture is 832 x 468. Everything here is placed on a grid of 960 x 540 (SW x SH) and the
+   g_ calls below put it on the picture; fonts keep their size. What moves goes by the sound's time, never by pictures */
 #define SW 960
 #define SH 540
-static uint16_t STAGE[SW * SH];
+#define RW 832
+#define RH 468
+static uint16_t STAGE[RW * RH];
+#define GK ((float)RW / (float)SW)
+static inline int gx(int v) { return v < 0 ? -((-v * RW + SW / 2) / SW) : (v * RW + SW / 2) / SW; }
+static const int FONT_H[VG_FONT_COUNT] = { 14, 16, 18, 26, 34, 34 };
+static void g_rect(int x, int y, int w, int h, uint32_t c) { if (w <= 0 || h <= 0) return; int a = gx(x), b = gx(y), e = gx(x + w), f = gx(y + h); vg_rect(a, b, e > a ? e - a : 1, f > b ? f - b : 1, c); }
+static void g_rect_a(int x, int y, int w, int h, uint32_t c, float al) { int a = gx(x), b = gx(y); vg_rect_a(a, b, gx(x + w) - a, gx(y + h) - b, c, al); }
+static void g_frame(int x, int y, int w, int h, int th, uint32_t c) { int a = gx(x), b = gx(y); vg_frame(a, b, gx(x + w) - a, gx(y + h) - b, th, c); }
+static void g_line(float x0, float y0, float x1, float y1, float w, uint32_t c) { vg_line(x0 * GK, y0 * GK, x1 * GK, y1 * GK, w * GK < 1 ? 1 : w * GK, c); }
+static void g_circle(float x, float y, float rr, uint32_t c) { vg_circle(x * GK, y * GK, rr * GK, c); }
+static void g_text(const char *s, int x, int y, int f, uint32_t c, int al) { vg_text(s, gx(x), gx(y + FONT_H[f] / 2) - FONT_H[f] / 2, f, c, al); }
+static int g_text_width(const char *s, int f) { return vg_text_width(s, f) * SW / RW; }
+static void g_text_fit(const char *s, int x, int y, int f, uint32_t c, int w)    /* in its box: a smaller font, then whole words, then letters */
+{
+  char b[24]; int i = 0; for (; s[i] && i < 23; i++) b[i] = s[i]; b[i] = 0;
+  if (f == VG_BOLD && g_text_width(b, f) > w) f = VG_SMALL;
+  if (g_text_width(b, f) > w) for (int k = i - 1; k > 2; k--) if (b[k] == ' ') { b[k] = 0; i = k; break; }
+  while (i > 1 && g_text_width(b, f) > w) b[--i] = 0;
+  g_text(b, x, y, f, c, 0);
+}
 static const uint32_t SCOL[NT] = { 0xFF2E88, 0xFFB020, 0xB8FF3C, 0x38E8FF, 0xA070FF, 0xFF6040, 0x40FFB0, 0xF0F0F0 };
-enum { SV_CANVAS, SV_VISION, SV_DRAW, SV_PICTURE, SV_COUNT };
-static const char *const SV_NAMES[SV_COUNT] = { "PLAY", "PERFORM", "DRAW", "SHOW" };
-static int sview = SV_CANVAS;
+enum { SV_VISION, SV_CANVAS, SV_DRAW, SV_PICTURE, SV_COUNT };
+static const char *const SV_NAMES[SV_COUNT] = { "PERFORM", "PLAY", "DRAW", "SHOW" };
+static int sview = SV_VISION;                        /* the stage opens on PERFORM */
 static const char *const TRK_SHORT[16] = { "FRZ", "ALL", "DIVE", "STUT", "ALT", "UP", "TALK", "DOWN", "G1", "G2", "G3", "G4", "LP", "HP", "REV", "TAPE" };
 
 static const char *trk_short(int k) { return k >= TR_GATE1 && k < TR_GATE1 + 4 ? gate_name(k - TR_GATE1) : TRK_SHORT[k]; }
 static int tab_at(int x);
 static int streq(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
-void stage_init(void) { vibe_stage(STAGE, SW, SH, 0x0B0A10, 0); }
+void stage_init(void) { vibe_stage(STAGE, RW, RH, 0x0B0A10, 0); }
 
-/* ---- the lanes' history: each track's loudness, one column per frame ------------------------------------------------ */
-#define HN 420
+/* ---- the lanes' history: each track's loudness, 30 columns a second of sound --------------------------------------- */
+#define HN 400
+#define TICK 1600u                                    /* frames of sound per column */
 static float HIS[NT][HN]; static uint8_t HHIT[NT][HN]; static int hw;
-static void history(void)
+static uint32_t hits_at[NT]; static uint8_t hit_wait[NT]; static uint32_t tick_at; static int tick_ok;
+static void note_burst(int t);
+static uint64_t shown_at; static int shown;            /* when the stage was drawn last */
+void stage_tick(void)                                 /* with every picture of the display too, so no note is missed between two of the stage */
 {
-  for (int t = 0; t < NT; t++) { HIS[t][hw] = SIG.env[t]; HHIT[t][hw] = SIG.hit[t] > 0.95f; }
-  hw = (hw + 1) % HN;
+  uint32_t now = (uint32_t)(vibe_frames() / TICK);
+  if (!tick_ok) { tick_ok = 1; tick_at = now; for (int t = 0; t < NT; t++) hits_at[t] = VZ.hits[t]; }
+  for (int t = 0; t < NT; t++) if (VZ.hits[t] != hits_at[t]) { hits_at[t] = VZ.hits[t]; hit_wait[t] = 1; note_burst(t); }
+  if (shown && vibe_frames() - shown_at < 24000u) viz_run();      /* the visual moves with every picture of the display, not only with the stage's fewer ones */
+  uint32_t n = now - tick_at; if (n == 0) return; tick_at = now; if (n > 30) n = 30;
+  for (uint32_t i = 0; i < n; i++) {
+    for (int t = 0; t < NT; t++) { float e = clampf(VZ.env[t] * 2.0f, 0, 1); int pv = (hw + HN - 1) % HN; HIS[t][hw] = i + 1 < n ? HIS[t][pv] + (e - HIS[t][pv]) * 0.5f : e; HHIT[t][hw] = i == 0 && hit_wait[t]; }
+    hw = (hw + 1) % HN; }
+  for (int t = 0; t < NT; t++) hit_wait[t] = 0;
 }
 
 /* ---- sparks ---------------------------------------------------------------------------------------------------- */
 #define NSP 300
-typedef struct { float x, y, vx, vy, life; uint32_t c; } spark;
+typedef struct { float x, y, vx, vy, life, ox, oy; uint32_t c; } spark;
 static spark SP[NSP]; static int spw;
 static uint32_t sr = 0xC0FFEEu;
 static float srnd(void) { sr ^= sr << 13; sr ^= sr >> 17; sr ^= sr << 5; return (float)(sr & 0xFFFF) / 65535.0f; }
 static void burst(float x, float y, uint32_t c, int n, float pow)
 {
-  for (int i = 0; i < n; i++) { spark *s = &SP[spw]; spw = (spw + 1) % NSP; float a = srnd(); s->x = x; s->y = y;
+  for (int i = 0; i < n; i++) { spark *s = &SP[spw]; spw = (spw + 1) % NSP; float a = srnd(); s->x = s->ox = x; s->y = s->oy = y;
     s->vx = vd_sin(a + 0.25f) * pow * (0.3f + srnd()); s->vy = vd_sin(a) * pow * (0.3f + srnd()); s->life = 1; s->c = c; }
 }
-static void sparks(void)
+static float STEPS;                                   /* sixtieths of a second since the last picture of the stage */
+static void sparks(void)                              /* each one a streak from where it was: at 15 pictures a second a dot would jump */
 {
+  int n = (int)(STEPS + 0.5f);
   for (int i = 0; i < NSP; i++) { spark *s = &SP[i]; if (s->life <= 0) continue;
-    s->x += s->vx; s->y += s->vy; s->vx *= 0.95f; s->vy *= 0.95f; s->life -= 0.025f;
-    float r = 1.0f + s->life * 2.5f; vg_circle(s->x, s->y, r, vg_mix(0x0B0A10, s->c, s->life)); }
+    for (int k = 0; k < n && s->life > 0; k++) { s->x += s->vx; s->y += s->vy; s->vx *= 0.95f; s->vy *= 0.95f; s->life -= 0.025f; }
+    if (s->life > 0) { float r = 1.0f + s->life * 2.5f; uint32_t c = vg_mix(0x0B0A10, s->c, s->life); g_line(s->ox, s->oy, s->x, s->y, r * 1.6f, vg_mix(0x0B0A10, c, 0.6f)); g_circle(s->x, s->y, r, c); }
+    s->ox = s->x; s->oy = s->y; }
 }
 
 /* ---- touch ------------------------------------------------------------------------------------------------------- */
@@ -84,6 +121,8 @@ static void lane_touch(int x, int y, int down)
 }
 /* VISION panel geometry */
 #define PX 648
+static int has_macros(int t) { return SONG.trk[t].engine != E_DRUM && SONG.trk[t].engine != E_OBJ; }
+static int mac_track(void) { for (int i = 0; i < NT; i++) { int t = (UI.track + i) % NT; if (has_macros(t)) return t; } return -1; }   /* the macros' track: yours, or the next synth if yours is drums; -1: none at all */
 static void panel_touch(int x, int y, int down)
 {
   if (down == 0) {
@@ -91,9 +130,9 @@ static void panel_touch(int x, int y, int down)
     t_trick = -1; t_mac = -1; return;
   }
   if (down == 2) {                                   /* a drag: the macro under the finger */
-    if (t_mac >= 0) { float d = (t_my - (float)y) / 150.0f; t_my = (float)y;
-      track_t *tr = &SONG.trk[UI.track]; float v = clampf(tr->p[SL_MAC0 + t_mac] + d, 0, 1); ui_take_knob(UI.track, SL_MAC0 + t_mac);
-      tr->p[SL_MAC0 + t_mac] = v; vibe_param_set(P_MAC0 + UI.track * 4 + t_mac, v); mac_route(tr, t_mac); viz_touch(VT_OTHER, v, d * 20.0f); }
+    int mt = mac_track(); if (t_mac >= 0 && mt >= 0) { float d = (t_my - (float)y) / 150.0f; t_my = (float)y;
+      track_t *tr = &SONG.trk[mt]; float v = clampf(tr->p[SL_MAC0 + t_mac] + d, 0, 1); ui_take_knob(mt, SL_MAC0 + t_mac);
+      tr->p[SL_MAC0 + t_mac] = v; vibe_param_set(P_MAC0 + mt * 4 + t_mac, v); mac_route(tr, t_mac); viz_touch(VT_OTHER, v, d * 20.0f); }
     return;
   }
   if (y >= 78 && y < 78 + 4 * 28 && x >= PX + 10) {  /* the scenes: 2 columns x 4 rows */
@@ -101,7 +140,7 @@ static void panel_touch(int x, int y, int down)
     return;
   }
   if (y >= 196 && y < 214) {                         /* the track the macros play: tap for the next synth track */
-    for (int i = 1; i <= NT; i++) { int t = (UI.track + i) % NT; if (SONG.trk[t].engine != E_DRUM && SONG.trk[t].engine != E_OBJ) { ui_track(t); break; } }
+    int m0 = mac_track(); for (int i = 1; i <= NT && m0 >= 0; i++) { int t = (m0 + i) % NT; if (has_macros(t)) { ui_track(t); break; } }
     return; }
   if (y >= 214 && y < 300) { int m = (x - PX - 8) / 76; if (m >= 0 && m < 4) { t_mac = m; t_my = (float)y; } return; }
   if (y >= 312 && y < 358) {                          /* the visual: arrows round it, the middle changes the colours */
@@ -199,7 +238,7 @@ static void draw_touch(int x, int y, int down)
 void stage_event(const vibe_event *e)
 {
   if (e->midi[0] != 0) return;                       /* one finger is enough */
-  int x = VIBE_STAGE_X(e), y = VIBE_STAGE_Y(e);
+  int x = VIBE_STAGE_X(e) * SW / RW, y = VIBE_STAGE_Y(e) * SH / RH;      /* on the grid */
   if (e->id == VIBE_STAGE_WHEEL) {
     if (e->midi[1] & VIBE_STAGE_MOD_SHIFT) viz_pal = (viz_pal + (e->value > 0 ? 1 : NPAL - 1)) % NPAL;
     else if (sview == SV_PICTURE) show_wheel(e->value);
@@ -226,58 +265,62 @@ static int tab_at(int x) { int k = (x - TAB_X) / TAB_W; return x >= TAB_X && k >
 static void tabs(void)
 {
   for (int k = 0; k < SV_COUNT; k++) { int x = TAB_X + k * TAB_W, on = k == sview;
-    vg_rect(x + 2, 8, TAB_W - 4, 30, on ? 0x2A2238 : 0x14121C); if (on) vg_rect(x + 2, 35, TAB_W - 4, 3, 0xFF2E88);
-    vg_text(SV_NAMES[k], x + TAB_W / 2, 15, VG_SMALL, on ? 0xFFFFFF : 0x8A80A0, 1); }
+    g_rect(x + 2, 8, TAB_W - 4, 30, on ? 0x2A2238 : 0x14121C); if (on) g_rect(x + 2, 35, TAB_W - 4, 3, 0xFF2E88);
+    g_text(SV_NAMES[k], x + TAB_W / 2, 15, VG_SMALL, on ? 0xFFFFFF : 0x8A80A0, 1); }
 }
 static void title(void)
 {
   char b[48], n[12];
-  cat_draw(30, 24, 17, 1);
-  vg_text("MANTRIS", 58, 8, VG_BIG, 0xFF2E88, 0);
-  (void)n; vg_text(scene_name(VZ.scene), 592, 14, VG_MED, 0xC8C0D8, 0);
+  cat_draw((int)(30 * GK), (int)(24 * GK), 15, 1);
+  g_text("MANTRIS", 58, 8, VG_BIG, 0xFF2E88, 0);
+  (void)n; g_text(scene_name(VZ.scene), 592, 14, VG_MED, 0xC8C0D8, 0);
   tabs();
-  { int mx = cat_mantis_x(); if (mx > 0) mantis_draw((float)mx * 2.0f, 42.0f, 1.3f, VZ.beat16); }   /* the mantis runs over the tabs, drawn last */
+  { int mx = cat_mantis_x(); if (mx > 0) mantis_draw((float)mx * 2.0f * GK, 42.0f * GK, 1.15f, VZ.beat16); }   /* the mantis runs over the tabs, drawn last */
   { char *d = b; const char *s = KEY_NAMES[SONG.key % 12]; while (*s) *d++ = *s++; *d++ = ' '; s = SCALE_NAMES[SONG.scale % NSCALE]; while (*s) *d++ = *s++; *d = 0; }
-  vg_text(b, 880, 18, VG_SMALL, 0xA098B0, 2);
-  vg_text(vg_itoa((int)(SONG.bpm + 0.5f), n), 944, 6, VG_BIG, 0x38E8FF, 2);
-  if (VZ.build_on) { vg_rect(0, 44, (int)(960 * VZ.build), 3, 0xB8FF3C); }
+  g_text(b, 880, 18, VG_SMALL, 0xA098B0, 2);
+  g_text(vg_itoa((int)(SONG.bpm + 0.5f), n), 944, 6, VG_BIG, 0x38E8FF, 2);
+  if (VZ.build_on) { g_rect(0, 44, (int)(960 * VZ.build), 3, 0xB8FF3C); }
 }
 
+static void note_burst(int t)
+{
+  if (!shown || sview != SV_CANVAS || vibe_frames() - shown_at > 24000u) return;
+  int drum = SONG.trk[t].engine == E_DRUM; burst((float)(SW - 16), (float)(LANE_Y0 + t * LANE_H + LANE_H / 2), SCOL[t], drum ? 6 : 12, drum ? 3.0f : 5.0f);
+}
 static void canvas(void)
 {
-  viz_blit(STAGE, SW, 0, 0, SW, SH, 0.22f, 0x0B0A10);
+  viz_blit(STAGE, RW, 0, 0, RW, RH, 0.22f, 0x0B0A10);
   title();
   int px = SW - 16;                                    /* the newest column is at the right, the past scrolls left */
   for (int t = 0; t < NT; t++) {
     int y0 = LANE_Y0 + t * LANE_H, cy = y0 + LANE_H / 2; uint32_t c = SCOL[t]; track_t *tr = &SONG.trk[t];
     int muted = tr->mute != 0;
-    vg_rect(8, y0 + 2, 80, LANE_H - 4, vg_mix(0x0B0A10, c, t == UI.track ? 0.55f : 0.25f));
-    vg_text(tr->name[0] ? tr->name : ENGINE_NAMES[tr->engine], 14, y0 + 6, VG_BOLD, muted ? 0x605870 : c, 0);
-    if (tr->name[0] && !streq(tr->name, ENGINE_NAMES[tr->engine])) vg_text(ENGINE_NAMES[tr->engine], 14, y0 + 26, VG_SMALL, vg_mix(c, 0x0B0A10, 0.4f), 0);
-    else { char n[4]; vg_text(vg_itoa(t + 1, n), 14, y0 + 26, VG_SMALL, vg_mix(c, 0x0B0A10, 0.4f), 0); }
-    vg_rect_a(LANE_X0, y0 + 2, SW - LANE_X0 - 8, LANE_H - 4, 0x14121C, 0.55f);
+    g_rect(8, y0 + 2, 80, LANE_H - 4, vg_mix(0x0B0A10, c, t == UI.track ? 0.55f : 0.25f));
+    g_text_fit(tr->name[0] ? tr->name : ENGINE_NAMES[tr->engine], 14, y0 + 5, VG_BOLD, muted ? 0x605870 : c, 72);
+    if (tr->name[0] && !streq(tr->name, ENGINE_NAMES[tr->engine])) g_text(ENGINE_NAMES[tr->engine], 14, y0 + 26, VG_SMALL, t == UI.track ? 0xF0E8F4 : vg_mix(c, 0x0B0A10, 0.4f), 0);
+    else { char n[4]; g_text(vg_itoa(t + 1, n), 14, y0 + 26, VG_SMALL, t == UI.track ? 0xF0E8F4 : vg_mix(c, 0x0B0A10, 0.4f), 0); }
+    g_rect_a(LANE_X0, y0 + 2, SW - LANE_X0 - 8, LANE_H - 4, 0x14121C, 0.55f);
     /* the sound so far: a mirrored band, its thickness the loudness, a drum's hits as spikes */
     int drum = tr->engine == E_DRUM;
+    { int rx = gx(px), rl = gx(LANE_X0 + 2); float rc = (float)cy * GK, rh = (float)LANE_H * GK;                  /* in the picture's own pixels, two a column: it scrolls without a shimmer */
     for (int i = 0; i < HN; i++) {
-      int k = (hw - 1 - i + HN) % HN; float x = (float)(px - i * 2); if (x < LANE_X0 + 2) break;
-      float v = HIS[t][k], h = v * (LANE_H * 0.45f);
-      float fade = 1.0f - (float)i / (float)HN * 0.75f;
+      int k = (hw - 1 - i + HN) % HN, x = rx - i * 2; if (x < rl) break;
+      float h = HIS[t][k] * rh * 0.45f, fade = 1.0f - (float)i / (float)HN * 0.75f;
       uint32_t col = vg_mix(0x0B0A10, c, (muted ? 0.25f : 0.85f) * fade);
-      if (drum) { if (HHIT[t][k]) vg_line(x, (float)cy - LANE_H * 0.42f, x, (float)cy + LANE_H * 0.42f, 2, col); else if (h > 1) vg_rect((int)x, cy - (int)h / 3, 2, (int)h * 2 / 3 + 1, vg_mix(0x0B0A10, c, 0.4f * fade)); }
-      else if (h > 0.5f) vg_rect((int)x, cy - (int)h, 2, (int)h * 2 + 1, col);
-      if (HHIT[t][k] && !drum) vg_circle(x, (float)cy - h - 3, 2, 0xFFFFFF);
-    }
+      if (drum) { if (HHIT[t][k]) vg_rect(x, (int)(rc - rh * 0.42f), 2, (int)(rh * 0.84f), col); else if (h > 1) vg_rect(x, (int)(rc - h / 3), 2, (int)(h * 2 / 3) + 1, vg_mix(0x0B0A10, c, 0.4f * fade)); }
+      else if (h > 0.5f) vg_rect(x, (int)(rc - h), 2, (int)(h * 2) + 1, col);
+      if (HHIT[t][k] && !drum) vg_circle((float)x, rc - h - 3, 2, 0xFFFFFF);
+    } }
     /* the playing clip's steps of the first rows as marks over the lane, the playhead on them */
     int ci = VZ.cur_clip[t];
     if (ci >= 0) {
       clip_t *cl = &SONG.clip[t][ci]; int len = R_LEN(cl->row[0]); if (len > 64) len = 64;
       float w = (float)(SW - LANE_X0 - 24) / (float)len;
       for (int s = 0; s < len; s++) { int on = 0; for (int r = 0; r < NROW; r++) if (S_VEL(cl->st[r][s])) { on = 1; break; }
-        if (on) vg_rect(LANE_X0 + 6 + (int)((float)s * w), y0 + 4, (int)w - 2 > 2 ? (int)w - 2 : 2, 3, vg_mix(0x0B0A10, c, VZ.row_pos[t][0] == s ? 1.0f : 0.5f)); }
-      int pp = VZ.row_pos[t][0]; if (pp >= 0 && pp < len) vg_rect(LANE_X0 + 6 + (int)((float)pp * w), y0 + 2, 2, LANE_H - 4, 0xFFFFFF);
+        if (on) g_rect(LANE_X0 + 6 + (int)((float)s * w), y0 + 4, (int)w - 2 > 2 ? (int)w - 2 : 2, 3, vg_mix(0x0B0A10, c, VZ.row_pos[t][0] == s ? 1.0f : 0.5f)); }
+      int pp = VZ.row_pos[t][0]; if (pp >= 0 && pp < len) g_rect(LANE_X0 + 6 + (int)((float)pp * w), y0 + 2, 2, LANE_H - 4, 0xFFFFFF);
     }
-    if (SIG.hit[t] > 0.95f) burst((float)px, (float)cy, c, drum ? 6 : 12, drum ? 3.0f : 5.0f);
-    if (t_track == t && t_note >= 0) vg_frame(LANE_X0, y0 + 2, SW - LANE_X0 - 8, LANE_H - 4, 2, c);
+    if (t_track == t && t_note >= 0) g_frame(LANE_X0, y0 + 2, SW - LANE_X0 - 8, LANE_H - 4, 2, c);
   }
   sparks();
   /* below: what is held, the level */
@@ -285,142 +328,141 @@ static void canvas(void)
   uint32_t tr_ = REQ.trick; char b[64]; b[0] = 0; int bi = 0;
   for (int k = 0; k < TR_COUNT; k++) if (tr_ >> k & 1) { const char *s = trk_short(k); while (*s && bi < 60) b[bi++] = *s++; b[bi++] = ' '; }
   b[bi] = 0;
-  vg_text(bi ? b : "TOUCH A LANE TO PLAY IT", 16, y, VG_MED, bi ? 0xB8FF3C : 0x4A4058, 0);
-  vg_rect(700, y + 6, 240, 8, 0x1E1A28); vg_rect(700, y + 6, (int)(240 * clampf(SIG.level * 1.4f, 0, 1)), 8, SIG.level > 0.7f ? 0xFF6040 : 0x40FFB0);
+  g_text(bi ? b : "TOUCH A LANE TO PLAY IT", 16, y, VG_MED, bi ? 0xB8FF3C : 0x4A4058, 0);
+  g_rect(700, y + 6, 240, 8, 0x1E1A28); g_rect(700, y + 6, (int)(240 * clampf(SIG.level * 1.4f, 0, 1)), 8, SIG.level > 0.7f ? 0xFF6040 : 0x40FFB0);
 }
 
 static void arc(float cx, float cy, float r, float v, uint32_t c)
 {
   for (int i = 0; i < 40; i++) { float a0 = 0.625f - (float)i / 40.0f * 0.75f, a1 = 0.625f - (float)(i + 1) / 40.0f * 0.75f;
     uint32_t col = (float)i / 40.0f < v ? c : 0x2A2436;
-    vg_line(cx + vd_sin(a0 + 0.25f) * r, cy - vd_sin(a0) * r, cx + vd_sin(a1 + 0.25f) * r, cy - vd_sin(a1) * r, 5, col); }
-  float a = 0.625f - v * 0.75f; vg_circle(cx + vd_sin(a + 0.25f) * r, cy - vd_sin(a) * r, 5, 0xFFFFFF);
+    g_line(cx + vd_sin(a0 + 0.25f) * r, cy - vd_sin(a0) * r, cx + vd_sin(a1 + 0.25f) * r, cy - vd_sin(a1) * r, 5, col); }
+  float a = 0.625f - v * 0.75f; g_circle(cx + vd_sin(a + 0.25f) * r, cy - vd_sin(a) * r, 5, 0xFFFFFF);
 }
 static void vision(int panel)
 {
-  if (!panel) { show_draw(STAGE, SW, SH); vg_rect_a(0, 0, SW, 46, 0x000000, 0.45f); title();
-    vg_rect_a(0, SH - 40, SW, 40, 0x000000, 0.5f);                    /* the show's own buttons, along the bottom */
+  if (!panel) { show_draw(STAGE, RW, RH, STEPS); g_rect_a(0, 0, SW, 46, 0x000000, 0.45f); title();
+    g_rect_a(0, SH - 40, SW, 40, 0x000000, 0.5f);                    /* the show's own buttons, along the bottom */
     static const char *const SB[4] = { "<  SHAPE  >", "LOOK", "COLOURS", "AUTO" };
-    for (int k = 0; k < 4; k++) { int x = 12 + k * 236; vg_rect(x, SH - 34, 224, 28, 0x1E1A28);
+    for (int k = 0; k < 4; k++) { int x = 12 + k * 236; g_rect(x, SH - 34, 224, 28, 0x1E1A28);
       char t[32]; int i = 0; const char *s = k == 0 ? show_geo_name() : k == 2 ? PAL_NAMES[viz_pal] : SB[k];
       if (k == 0) { t[i++] = '<'; t[i++] = ' '; t[i++] = ' '; } while (*s && i < 26) t[i++] = *s++; if (k == 0) { t[i++] = ' '; t[i++] = ' '; t[i++] = '>'; } t[i] = 0;
-      vg_text(t, x + 112, SH - 28, VG_SMALL, 0xE8E0F0, 1); }
+      g_text(t, x + 112, SH - 28, VG_SMALL, 0xE8E0F0, 1); }
     return; }
-  viz_blit(STAGE, SW, 0, 0, PX, SH - 40, 1.0f, 0x000000);
-  vg_rect(PX, 0, SW - PX, SH, 0x0E0C14); vg_rect(PX, 0, 1, SH, 0x2A2436);
-  vg_rect(0, SH - 40, PX, 40, 0x0B0A10);
-  cat_draw(30, 24, 17, 1);
-  vg_text("MANTRIS", 58, 8, VG_BIG, 0xFF2E88, 0);
+  viz_blit(STAGE, RW, 0, 0, gx(PX), gx(SH - 40), 1.0f, 0x000000);
+  g_rect(PX, 0, SW - PX, SH, 0x0E0C14); g_rect(PX, 0, 1, SH, 0x2A2436);
+  g_rect(0, SH - 40, PX, 40, 0x0B0A10);
+  cat_draw((int)(30 * GK), (int)(24 * GK), 15, 1);
+  g_text("MANTRIS", 58, 8, VG_BIG, 0xFF2E88, 0);
   tabs();
-  { int mx = cat_mantis_x(); if (mx > 0) mantis_draw((float)mx * 2.0f, 42.0f, 1.3f, VZ.beat16); }   /* the mantis runs over the tabs, drawn last */
-  { int nb = bar16(), w = 384 / nb; for (int i = 0; i < nb; i++) vg_rect(190 + i * w, 40, w - 3, 3, i == VZ.beat16 ? 0xFFFFFF : 0x4A4060); }
+  { int mx = cat_mantis_x(); if (mx > 0) mantis_draw((float)mx * 2.0f * GK, 42.0f * GK, 1.15f, VZ.beat16); }   /* the mantis runs over the tabs, drawn last */
+  { int nb = bar16(), w = 384 / nb; for (int i = 0; i < nb; i++) g_rect(190 + i * w, 40, w - 3, 3, i == VZ.beat16 ? 0xFFFFFF : 0x4A4060); }
   char n[12];
-  vg_text(scene_name(VZ.scene), PX + 12, 12, VG_MED, 0xFFFFFF, 0);
-  vg_text(vg_itoa((int)(SONG.bpm + 0.5f), n), SW - 14, 6, VG_BIG, 0x38E8FF, 2);
-  vg_text("SCENES: TAP ONE TO PLAY IT", PX + 12, 58, VG_SMALL, 0x6A6080, 0);
+  g_text(scene_name(VZ.scene), PX + 12, 12, VG_MED, 0xFFFFFF, 0);
+  g_text(vg_itoa((int)(SONG.bpm + 0.5f), n), SW - 14, 6, VG_BIG, 0x38E8FF, 2);
+  g_text("SCENES: TAP ONE TO PLAY IT", PX + 12, 58, VG_SMALL, 0x6A6080, 0);
   for (int c = 0; c < NCLIP; c++) {                  /* the eight scenes by name: the one playing lit, the one asked for framed */
     int x = PX + 10 + (c % 2) * 146, y = 78 + (c / 2) * 28, pl = VZ.scene == c, any = 0;
     for (int t = 0; t < NT; t++) any |= SONG.clip[t][c].used != 0;
-    vg_rect(x, y, 140, 24, pl ? 0xFF2E88 : any ? 0x2A2238 : 0x16131E);
-    if ((REQ.scene_req & 0xFF) == (uint32_t)(c + 1) && !pl) vg_frame(x, y, 140, 24, 1, 0xFF2E88);
-    vg_text(scene_name(c), x + 70, y + 5, VG_SMALL, pl ? 0x0B0A10 : any ? 0xE8E0F0 : 0x5A5070, 1); }
-  { const track_t *mt = &SONG.trk[UI.track]; int none = mt->engine == E_DRUM || mt->engine == E_OBJ;
-    char b[40]; st_cpy(b, "MACROS: "); st_cat(b, mt->name); vg_text(b, PX + 12, 200, VG_SMALL, 0xC8C0D8, 0);
-    vg_text(none ? "NONE HERE: TAP FOR A SYNTH" : "TAP: NEXT TRACK", SW - 12, 200, VG_SMALL, none ? 0xFFB020 : 0x6A6080, 2);
+    g_rect(x, y, 140, 24, pl ? 0xFF2E88 : any ? 0x2A2238 : 0x16131E);
+    if ((REQ.scene_req & 0xFF) == (uint32_t)(c + 1) && !pl) g_frame(x, y, 140, 24, 1, 0xFF2E88);
+    g_text(scene_name(c), x + 70, y + 5, VG_SMALL, pl ? 0x0B0A10 : any ? 0xE8E0F0 : 0x5A5070, 1); }
+  { int mi = mac_track(), none = mi < 0; const track_t *mt = &SONG.trk[none ? UI.track : mi];
+    char b[40]; st_cpy(b, "MACROS: "); st_cat(b, mt->name); g_text(b, PX + 12, 200, VG_SMALL, 0xC8C0D8, 0);
+    g_text(none ? "NO SYNTH TRACK" : "TAP: NEXT", SW - 12, 200, VG_SMALL, none ? 0xFFB020 : 0x6A6080, 2);
     static const uint32_t MC[4] = { 0xFF2E88, 0x38E8FF, 0xB8FF3C, 0xFFB020 };
     static const char *const MN[4] = { "TONE", "DIRT", "MOTION", "SPACE" };
     for (int m = 0; m < 4; m++) { float cx = (float)(PX + 46 + m * 76); arc(cx, 250, 24, mt->p[SL_MAC0 + m], none ? 0x3A3448 : MC[m]);
-      vg_text(MN[m], (int)cx, 278, VG_SMALL, none ? 0x4A4458 : MC[m], 1); vg_text(mac_target(mt, m), (int)cx, 292, VG_SMALL, 0x8A80A0, 1); } }
+      g_text(MN[m], (int)cx, 274, VG_SMALL, none ? 0x4A4458 : MC[m], 1); g_text(mac_target(mt, m), (int)cx, 290, VG_SMALL, 0x8A80A0, 1); } }
   /* what is happening, big */
-  vg_rect(PX + 10, 312, SW - PX - 20, 46, 0x163A44);
+  g_rect(PX + 10, 312, SW - PX - 20, 46, 0x163A44);
   char b[48]; int bi = 0; uint32_t tr_ = REQ.trick;
   for (int k = 0; k < TR_COUNT && bi < 30; k++) if (tr_ >> k & 1) { const char *s = trk_short(k); while (*s && bi < 44) b[bi++] = *s++; b[bi++] = ' '; }
   if (!bi) { const char *s = VZ.build_on ? "BUILD" : VZ.playing ? VIZ_NAMES[viz_mode] : "STOPPED"; while (*s) b[bi++] = *s++; }
-  b[bi] = 0; vg_text(b, PX + 154, 314, VG_BIG, 0xE8E0F0, 1);
-  vg_text("<", PX + 26, 318, VG_BIG, 0x38E8FF, 1); vg_text(">", SW - 26, 318, VG_BIG, 0x38E8FF, 1);
-  { char p[24] = "TAP: COLOURS "; int i = 13; for (const char *s = PAL_NAMES[viz_pal]; *s; s++) p[i++] = *s; p[i] = 0; vg_text(p, PX + 154, 343, VG_SMALL, 0x6AB0C0, 1); }
-  vg_text("PADS", PX + 12, 362, VG_SMALL, 0x6A6080, 0);
+  b[bi] = 0; g_text(b, PX + 154, 314, VG_MED, 0xE8E0F0, 1);
+  g_text("<", PX + 26, 318, VG_BIG, 0x38E8FF, 1); g_text(">", SW - 26, 318, VG_BIG, 0x38E8FF, 1);
+  { char p[24] = "TAP: COLOURS "; int i = 13; for (const char *s = PAL_NAMES[viz_pal]; *s; s++) p[i++] = *s; p[i] = 0; g_text(p, PX + 154, 337, VG_SMALL, 0x6AB0C0, 1); }
   static const uint32_t PC[4] = { 0x38E8FF, 0xFF2E88, 0xB8FF3C, 0xFFB020 };
   for (int k = 0; k < 16; k++) { int x = PX + 10 + (k % 4) * 74, y = 376 + (k / 4) * 34; int on = (tr_ >> k & 1) != 0; uint32_t c = PC[k / 4];
-    vg_rect(x, y, 68, 28, on ? c : vg_mix(0x0E0C14, c, 0.18f)); vg_frame(x, y, 68, 28, 1, vg_mix(0x0E0C14, c, 0.6f));
-    { const char *nm = trk_short(k); vg_text(nm, x + 34, y + 6, vg_text_width(nm, VG_BOLD) > 62 ? VG_SMALL : VG_BOLD, on ? 0x0B0A10 : c, 1); } }
-  for (int t = 0; t < NT; t++) { int x = 12 + t * 78; vg_text(SONG.trk[t].name[0] ? SONG.trk[t].name : ENGINE_NAMES[SONG.trk[t].engine], x, SH - 34, VG_SMALL, SCOL[t], 0);
-    vg_rect(x, SH - 14, 66, 4, 0x2A2436); vg_rect(x, SH - 14, (int)(66 * SIG.env[t]), 4, SCOL[t]); }
+    g_rect(x, y, 68, 28, on ? c : vg_mix(0x0E0C14, c, 0.18f)); g_frame(x, y, 68, 28, 1, vg_mix(0x0E0C14, c, 0.6f));
+    { const char *nm = trk_short(k); g_text(nm, x + 34, y + 6, g_text_width(nm, VG_BOLD) > 62 ? VG_SMALL : VG_BOLD, on ? 0x0B0A10 : c, 1); } }
+  for (int t = 0; t < NT; t++) { int x = 12 + t * 79; g_text_fit(SONG.trk[t].name[0] ? SONG.trk[t].name : ENGINE_NAMES[SONG.trk[t].engine], x, SH - 34, VG_SMALL, SCOL[t], 74);
+    g_rect(x, SH - 14, 66, 4, 0x2A2436); g_rect(x, SH - 14, (int)(66 * SIG.env[t]), 4, SCOL[t]); }
 }
 
 static void drawview(void)
 {
-  viz_blit(STAGE, SW, 0, 0, SW, SH, 0.18f, 0x0B0A10);
+  viz_blit(STAGE, RW, 0, 0, RW, RH, 0.18f, 0x0B0A10);
   title();
   track_t *tr = &SONG.trk[UI.track]; uint32_t c = SCOL[UI.track], cw = no_wave() ? 0x3A3448 : c;   /* cw: the wave and the LFOs, grey where the track has none */
   /* the wave */
-  vg_rect_a(DW_X, DW_Y, DW_W, DW_H, 0x14121C, 0.8f); vg_frame(DW_X, DW_Y, DW_W, DW_H, 1, 0x3A3448);
-  vg_rect(DW_X, DW_Y + DW_H / 2, DW_W, 1, 0x3A3448);
+  g_rect_a(DW_X, DW_Y, DW_W, DW_H, 0x14121C, 0.8f); g_frame(DW_X, DW_Y, DW_W, DW_H, 1, 0x3A3448);
+  g_rect(DW_X, DW_Y + DW_H / 2, DW_W, 1, 0x3A3448);
   int isw = tr->engine == E_WAVE, wt = wave_track();
   { char h[72]; if (isw) st_cpy(h, "WAVE: DRAW IT, OSC A OF THIS TRACK PLAYS IT");
     else if (wt >= 0) { st_cpy(h, "WAVE: ONLY WAVE TRACKS PLAY IT. TAP HERE FOR "); st_cat(h, SONG.trk[wt].name[0] ? SONG.trk[wt].name : "TRACK"); }
     else st_cpy(h, "WAVE: NO WAVE TRACK. ON SOUND, PICK WAVE FOR ONE");
-    vg_text(h, DW_X, DW_Y - 22, VG_SMALL, isw ? 0xA098B0 : 0xFFB020, 0); }
+    g_text(h, DW_X, DW_Y - 22, VG_SMALL, isw ? 0xA098B0 : 0xFFB020, 0); }
   uint32_t cwv = isw ? c : 0x3A3448;
   float px = 0, py = 0;
   for (int i = 0; i < 32; i++) { float v = SONG_WAVE[i] ? (float)SONG_WAVE[i] / 127.5f - 1.0f : vd_sin((float)i / 32.0f) * 0.8f + vd_sin((float)i * 3.0f / 32.0f) * 0.2f;
     float x = (float)DW_X + ((float)i + 0.5f) * DW_W / 32.0f, y = (float)DW_Y + (1.0f - v) * DW_H * 0.5f;
-    vg_rect((int)x - DW_W / 64 + 2, v > 0 ? (int)y : DW_Y + DW_H / 2, DW_W / 32 - 4, (int)(v > 0 ? (float)(DW_Y + DW_H / 2) - y : y - (float)(DW_Y + DW_H / 2)) + 1, vg_mix(0x14121C, cwv, 0.35f));
-    if (i) vg_line(px, py, x, y, 3, cwv); px = x; py = y; }
+    g_rect((int)x - DW_W / 64 + 2, v > 0 ? (int)y : DW_Y + DW_H / 2, DW_W / 32 - 4, (int)(v > 0 ? (float)(DW_Y + DW_H / 2) - y : y - (float)(DW_Y + DW_H / 2)) + 1, vg_mix(0x14121C, cwv, 0.35f));
+    if (i) g_line(px, py, x, y, 3, cwv); px = x; py = y; }
   /* under it: what this track plays now, live, and which table OSC A reads: draw, and the sound changes here */
   { int t = UI.track, ny = DW_Y + DW_H + 14, nw = 300, nh = 50; char h[72];
-    vg_rect_a(DW_X, ny, nw, nh, 0x0E0C14, 0.85f); vg_frame(DW_X, ny, nw, nh, 1, 0x2A2436);
+    g_rect_a(DW_X, ny, nw, nh, 0x0E0C14, 0.85f); g_frame(DW_X, ny, nw, nh, 1, 0x2A2436);
     float cyy = (float)ny + (float)nh * 0.5f;
     if (VZ.env[t] > 0.002f) { int per = sig_period(t), win = per * 2; if (win < 96) win = 96; if (win > 1400) win = 1400;
       uint32_t st = VZ.ring_w - 64u - (uint32_t)win - (uint32_t)per; for (int i = 0; i < per && i < 1000; i++) { if (TRING[t][(st + (uint32_t)i) & (TRN - 1)] <= 0 && TRING[t][(st + (uint32_t)i + 1) & (TRN - 1)] > 0) { st += (uint32_t)i; break; } }
       float pk = 0.02f; for (int i = 0; i < win; i++) { float a = TRING[t][(st + (uint32_t)i) & (TRN - 1)]; a = a < 0 ? -a : a; if (a > pk) pk = a; }
-      float lx = 0, ly = 0; for (int i = 0; i <= nw - 8; i += 2) { float v = TRING[t][(st + (uint32_t)(i * win / (nw - 8))) & (TRN - 1)] / pk, x = (float)(DW_X + 4 + i), y = cyy - v * (float)nh * 0.4f; if (i) vg_line(lx, ly, x, y, 2, c); lx = x; ly = y; } }
-    else vg_line((float)DW_X + 4, cyy, (float)(DW_X + nw - 4), cyy, 1, 0x3A3448);
+      float lx = 0, ly = 0; for (int i = 0; i <= nw - 8; i += 2) { float v = TRING[t][(st + (uint32_t)(i * win / (nw - 8))) & (TRN - 1)] / pk, x = (float)(DW_X + 4 + i), y = cyy - v * (float)nh * 0.4f; if (i) g_line(lx, ly, x, y, 2, c); lx = x; ly = y; } }
+    else g_line((float)DW_X + 4, cyy, (float)(DW_X + nw - 4), cyy, 1, 0x3A3448);
     st_cpy(h, SONG.trk[t].name[0] ? SONG.trk[t].name : "THE TRACK"); st_cat(h, " NOW");
-    vg_text(h, DW_X + nw + 12, ny + 4, VG_SMALL, 0xC8C0D8, 0);
+    g_text(h, DW_X + nw + 12, ny + 4, VG_SMALL, 0xC8C0D8, 0);
     if (isw) { int tab = choice(tr->p[SL_A_TAB], NTAB); st_cpy(h, tab == T_DRAWN ? "OSC A PLAYS YOUR WAVE" : "OSC A PLAYS "); if (tab != T_DRAWN) { st_cat(h, TABLE_NAMES[tab]); st_cat(h, ": DRAW TO SWAP"); }
-      vg_text(h, DW_X + nw + 12, ny + 26, VG_SMALL, tab == T_DRAWN ? c : 0xFFB020, 0); } }
+      g_text(h, DW_X + nw + 12, ny + 26, VG_SMALL, tab == T_DRAWN ? c : 0xFFB020, 0); } }
   /* the curve over the steps: the last sound knob turned, one lock per playing step */
   {
-    vg_rect_a(DW_X, DC_Y, DW_W, DC_H, 0x14121C, 0.8f); vg_frame(DW_X, DC_Y, DW_W, DC_H, 1, 0x3A3448);
+    g_rect_a(DW_X, DC_Y, DW_W, DC_H, 0x14121C, 0.8f); g_frame(DW_X, DC_Y, DW_W, DC_H, 1, 0x3A3448);
     int cc = draw_clip(); const clip_t *cl = &SONG.clip[UI.track][cc]; int pos = VZ.cur_clip[UI.track] == cc ? VZ.row_pos[UI.track][UI.row] : -1;
     int cpg = curve_page(); int drum = tr->engine == E_DRUM, any = 0; for (int i = 0; i < 16; i++) any |= drum ? S_VEL(cl->st[UI.row][cpg * 16 + i]) != 0 : step_any(cl, cpg * 16 + i);
-    char h[96]; const char *cn; int cs = curve_slot(&cn); st_cpy(h, "STEP CURVE: SETS "); st_cat(h, cn);
-    st_cat(h, any ? " (THE KNOB TURNED LAST) ON EACH STEP OF " : ". NO STEPS HERE YET: ADD SOME IN "); st_cat(h, scene_name(cc));
+    char h[96]; const char *cn; int cs = curve_slot(&cn); st_cpy(h, "STEP CURVE: "); st_cat(h, cn);
+    st_cat(h, any ? " ON EACH STEP OF " : ". NO STEPS YET IN "); st_cat(h, scene_name(cc));
     if (any) { char n[8]; st_cat(h, ", STEPS "); st_cat(h, vg_itoa(cpg * 16 + 1, n)); st_cat(h, "-"); st_cat(h, vg_itoa(cpg * 16 + 16, n)); }
-    vg_text(h, DW_X, DC_Y - 22, VG_SMALL, any ? 0xA098B0 : 0xFFB020, 0);
+    g_text(h, DW_X, DC_Y - 22, VG_SMALL, any ? 0xA098B0 : 0xFFB020, 0);
     for (int i = 0; i < 16; i++) {
       int st = cpg * 16 + i; float x = (float)DW_X + (float)i * DW_W / 16.0f, w = (float)DW_W / 16.0f;
       int rr = drum ? (S_VEL(cl->st[UI.row][st]) ? UI.row + 1 : 0) : step_any(cl, st), on = rr != 0; float v;
       int lk = on && lock_find(UI.track, cc, rr - 1, st, cs, &v); if (!lk) v = tr->p[cs];
       uint32_t col = !on ? 0x1E1A28 : lk ? c : vg_mix(0x1E1A28, c, 0.35f); if (st == pos) col = vg_mix(col, 0xFFFFFF, 0.5f);
-      vg_rect((int)x + 3, DC_Y + (int)((1.0f - v) * DC_H), (int)w - 6, (int)(v * DC_H), col);
+      g_rect((int)x + 3, DC_Y + (int)((1.0f - v) * DC_H), (int)w - 6, (int)(v * DC_H), col);
     }
   }
   /* the LFOs */
   for (int k = 0; k < 2; k++) {
     int y0 = DW_Y + k * (DL_H + 40);
-    vg_rect_a(DL_X, y0, DL_W, DL_H, 0x14121C, 0.8f); vg_frame(DL_X, y0, DL_W, DL_H, 1, 0x3A3448);
+    g_rect_a(DL_X, y0, DL_W, DL_H, 0x14121C, 0.8f); g_frame(DL_X, y0, DL_W, DL_H, 1, 0x3A3448);
     { char h[64]; int de = lfo_dest(tr, k); st_cpy(h, k ? "LFO 2: " : "LFO 1: ");
       if (no_wave()) st_cat(h, "NONE ON THIS TRACK");
       else if (de) { st_cat(h, "DRAW IT, IT MOVES "); st_cat(h, de < 9 ? MDST_NAMES[de] : "THE SOUND"); }
       else st_cat(h, "DRAW IT AND IT MOVES CUTOFF");
-      vg_text(h, DL_X, y0 - 22, VG_SMALL, no_wave() ? 0xFFB020 : 0xA098B0, 0); }
+      g_text(h, DL_X, y0 - 22, VG_SMALL, no_wave() ? 0xFFB020 : 0xA098B0, 0); }
     float lx = 0, ly = 0;
     for (int i = 0; i <= 16; i++) { float v = tr->lfo_draw[k][i & 15]; float x = (float)DL_X + (float)i * DL_W / 16.0f, y = (float)y0 + (1.0f - v) * DL_H;
-      if (i) vg_line(lx, ly, x, ly, 3, cw), vg_line(x, ly, x, y, 1, vg_mix(0x14121C, cw, 0.5f)); lx = x; ly = y; }
-    float lv = LFOV[UI.track][k] * 0.5f + 0.5f; vg_circle((float)(DL_X + DL_W + 10), (float)y0 + (1.0f - lv) * DL_H, 6, 0xFFFFFF);
+      if (i) g_line(lx, ly, x, ly, 3, cw), g_line(x, ly, x, y, 1, vg_mix(0x14121C, cw, 0.5f)); lx = x; ly = y; }
+    float lv = LFOV[UI.track][k] * 0.5f + 0.5f; g_circle((float)(DL_X + DL_W + 10), (float)y0 + (1.0f - lv) * DL_H, 6, 0xFFFFFF);
   }
   for (int t = 0; t < NT; t++) { int x = t * SW / NT, w = SW / NT; uint32_t tc = SCOL[t]; int on = t == UI.track;
-    vg_rect(x + 3, DT_Y, w - 6, 32, on ? tc : vg_mix(0x0B0A10, tc, 0.22f));
-    vg_text(SONG.trk[t].name[0] ? SONG.trk[t].name : ENGINE_NAMES[SONG.trk[t].engine], x + w / 2, DT_Y + 9, VG_SMALL, on ? 0x0B0A10 : tc, 1); }
+    g_rect(x + 3, DT_Y, w - 6, 32, on ? tc : vg_mix(0x0B0A10, tc, 0.22f));
+    g_text(SONG.trk[t].name[0] ? SONG.trk[t].name : ENGINE_NAMES[SONG.trk[t].engine], x + w / 2, DT_Y + 9, VG_SMALL, on ? 0x0B0A10 : tc, 1); }
 }
 
 void vibe_on_stage(uint16_t *fb, int w, int h)
 {
   draw_target(fb, w, h);
-  viz_run();
-  history();
+  uint64_t now = vibe_frames(); float s = shown ? (float)(now - shown_at) / 800.0f : 0; STEPS = s > 15 ? 15 : s; shown = 1; shown_at = now;
+  stage_tick(); viz_run();
   if (sview == SV_CANVAS) canvas(); else if (sview == SV_DRAW) drawview(); else vision(sview == SV_VISION);
   draw_target(0, VIBE_SCREEN_W, VIBE_SCREEN_H);
 }

@@ -1,11 +1,11 @@
 {
   "name": "MANTRIS",
-  "version": "0.19",
+  "version": "0.20",
   "author": "Xforsa",
   "description": "Groovebox: eight tracks, twenty-six engines (wavetables, saws, FM, voice, strings, pad, grains, keys, organ, chip, gamelan metal, a sampler that slices your own WAV, the song or the input, emitters on a canvas, spectra on a compass, swarms, orbits, rain, insects, bow, blow, chaos, bytebeat, objects, drums), 276 sounds and 16 kits, a chord brain, clips and scenes, seven meters, a sequencer with locks and 26 tools, 30 effects, 16 live tricks, MIDI and CV out, and a stage with a light show. It opens on a start screen with eight demos.",
   "license": "MIT",
   "stage": {
-    "w": 960,
-    "h": 540
+    "w": 832,
+    "h": 468
   }
 }

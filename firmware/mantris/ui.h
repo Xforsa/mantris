@@ -42,6 +42,7 @@ void audio_init(float sr);
 void viz_draw(uint16_t *fb, int w, int h, int mode);
 void viz_frame(void);
 void stage_init(void);
+void stage_tick(void);           /* the stage's memory of the sound, by its time */
 void ui_play(int t, int note, int vel, int on);
 void ui_trick(int k, int down);
 int mac_linked(const track_t *tr, int m);   /* the matrix link a macro drives: its slot + 1, or 0 */

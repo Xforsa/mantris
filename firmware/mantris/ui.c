@@ -3136,7 +3136,7 @@ static void draw_hint(void)
 
 void vibe_on_draw(uint16_t *fb)
 {
-  UI.frame++; kp_check(); push_hold(); rows_fit();
+  UI.frame++; stage_tick(); kp_check(); push_hold(); rows_fit();
   UI.tick = (int)(vibe_frames() / 1600u);           /* 30 a second of sound, however often the host draws: the toasts */
   if (hear_n >= 0 && UI.tick >= hear_t) hear_end();
   draw_target(fb, VIBE_SCREEN_W, VIBE_SCREEN_H);

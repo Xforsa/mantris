@@ -15,7 +15,7 @@ static const char *const GEO_NAMES[NGEO] = { "TUNNEL", "STARS", "HORIZON", "SOLI
 static const uint32_t TC[NT] = { 0xFF2E88, 0xFFB020, 0xB8FF3C, 0x38E8FF, 0xA070FF, 0xFF6040, 0x40FFB0, 0xF0F0F0 };
 int show_auto = 1;
 static int geo = 0, geo_old = -1, look = 0, phrase_seen = -1, scene_seen = -1;
-static uint32_t drop_seen, frames;
+static uint32_t drop_seen; static float ridge_t;
 static float fade_new = 1, flash, turn, speed;
 static uint32_t sr_ = 0x2545F491u;
 static inline float rnd01(void) { sr_ ^= sr_ << 13; sr_ ^= sr_ >> 17; sr_ ^= sr_ << 5; return (float)(sr_ & 0xFFFF) / 65535.0f; }
@@ -161,7 +161,7 @@ static void g_scope(float a)                             /* left against right, 
 static float RG[NRG][48]; static int rg_w, rg_n;
 static void g_ridges(float a)                            /* the spectrum, line after line, going back like hills */
 {
-  if (frames % 4 == 0) { for (int b = 0; b < 48; b++) { float x = (float)b / 47.0f; int band = (int)(x * 31.0f); RG[rg_w][b] = SIG.band[band] * (0.4f + 0.6f * vd_sin(x * 0.5f)); }
+  if (ridge_t >= 4.0f) { ridge_t = 0; for (int b = 0; b < 48; b++) { float x = (float)b / 47.0f; int band = (int)(x * 31.0f); RG[rg_w][b] = SIG.band[band] * (0.4f + 0.6f * vd_sin(x * 0.5f)); }
     rg_w = (rg_w + 1) % NRG; if (rg_n < NRG) rg_n++; }
   float W = CX * 2;
   for (int k = 0; k < rg_n; k++) {                       /* oldest at the back, at the top */
@@ -269,18 +269,18 @@ void show_title(char *b, int n)
   b[i] = 0;
 }
 
-void show_draw(uint16_t *fb, int W, int H)
+void show_draw(uint16_t *fb, int W, int H, float n)        /* n: sixtieths of a second since the last picture */
 {
-  frames++;
+  ridge_t += n; float k30 = n / 3.0f;
   direct();
   S = (float)W / 960.0f; CX = (float)W * 0.5f; CY = (float)H * 0.5f;
-  speed += ((0.004f + SIG.bass * 0.01f + SIG.build * 0.02f) - speed) * 0.05f; turn += speed; if (turn > 1000) turn -= 1000;
+  speed += ((0.004f + SIG.bass * 0.01f + SIG.build * 0.02f) - speed) * clampf(0.05f * k30, 0, 1); turn += speed * k30; if (turn > 1000) turn -= 1000;
   viz_blit_look(fb, W, W, H, look, turn, SIG.kick * 0.6f + SIG.high * 0.4f);
-  if (fade_new < 1) { fade_new += 1.0f / 90.0f; if (fade_new > 1) fade_new = 1; }
+  if (fade_new < 1) { fade_new += n / 60.0f; if (fade_new > 1) fade_new = 1; }
   if (geo_old >= 0 && fade_new < 1) geo_draw(geo_old, 1.0f - fade_new);
   geo_draw(geo, fade_new);
   /* the flash of a cut and the strobe of a build's last bars */
   float st = VZ.build_on && VZ.build > 0.8f && SIG.kick > 0.7f ? 0.25f : 0;
   if (flash > 0.01f || st > 0) { vg_rect_a(0, 0, W, H, 0xFFFFFF, clampf(flash * 0.7f + st, 0, 0.8f)); }
-  flash *= 0.88f;
+  flash *= vd_exp2(-0.1f * n);
 }
