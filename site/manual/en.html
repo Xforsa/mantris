@@ -38,7 +38,7 @@ sheet</a> has every control on one page, and on the device <kbd>HOME</kbd> lists
   <li><a href="#layouts">Pad layouts</a></li>
   <li><a href="#mix">MIX</a></li>
   <li><a href="#outside">Tuning and the outside world</a></li>
-  <li><a href="#mind">MIND: the chord brain</a></li>
+  <li><a href="#mind">CHORDS: the chord brain</a></li>
   <li><a href="#stage">The stage</a></li>
   <li><a href="#demos">Demo projects</a></li>
 </ol>
@@ -96,9 +96,9 @@ sheet</a> has every control on one page, and on the device <kbd>HOME</kbd> lists
 <tr><td><kbd>ENC A</kbd></td><td>the track (on SEQ: along the steps)</td></tr>
 <tr><td><kbd>ENC B</kbd></td><td>the bank of four values, one after another (on HOME: up and down the scenes; on SEQ: the row)</td></tr>
 <tr><td>Knobs you can press</td><td>on a VIBE Box: <kbd>ENC A</kbd> pressed stops the track and starts it again, <kbd>ENC B</kbd> pressed switches the clip you edit on or off, on every page. <kbd>ENC 1-4</kbd> pressed: on HOME the track, the clip, its scene, mute; on SEQ the step; elsewhere pads 1-4</td></tr>
-<tr><td><kbd>DATA</kbd></td><td>moves the choice in the middle of the screen: a scene on HOME, the preset on SOUND (drums: which of the eight sounds), the effect on FX, the track on MIX and SEQ, the chord in MIND. Only one thing is ever picked, and it has the frame</td></tr>
+<tr><td><kbd>DATA</kbd></td><td>moves the choice in the middle of the screen: a scene on HOME, the preset on SOUND (drums: which of the eight sounds), the effect on FX, the track on MIX and SEQ, the chord in CHORDS. Only one thing is ever picked, and it has the frame</td></tr>
 <tr><td>Tap a value</td><td>the four values at the bottom: tap one and <kbd>DATA</kbd> turns it (green frame) until you <kbd>PUSH</kbd>; or drag it up and down. Without a touch screen: hold <kbd>PUSH</kbd>, it goes from value to value</td></tr>
-<tr><td><kbd>PUSH</kbd></td><td>HOME: play the picked scene (starts the song too). SEQ: the step on or off. SOUND: the instruments. MIX: mute. MIND: hold this chord. GATES: onto the track. MOD, FX: the songs (save and open)</td></tr>
+<tr><td><kbd>PUSH</kbd></td><td>HOME: play the picked scene (starts the song too). SEQ: the step on or off. SOUND: the instruments. MIX: mute. CHORDS: hold this chord. GATES: onto the track. MOD, FX: the songs (save and open)</td></tr>
 <tr><td><kbd>SHIFT</kbd> + <kbd>PUSH</kbd></td><td>save the song at once, into its own slot (a new song: the first empty one)</td></tr>
 <tr><td><kbd>RETURN</kbd></td><td>close what is open; else undo what you changed on this page (steps, knobs, a preset, the instrument); with nothing left to undo, press it again to go back to the page before (<kbd>SHIFT</kbd>: clear the clip's recorded automation)</td></tr>
 <tr><td><kbd>PLAY</kbd> / <kbd>STOP</kbd></td><td>start and stop; <kbd>STOP</kbd> while stopped goes back to scene 1</td></tr>
@@ -113,8 +113,8 @@ sheet</a> has every control on one page, and on the device <kbd>HOME</kbd> lists
 <ol>
   <li><b>Name it.</b> Tap SONGS at the top (or <kbd>K1</kbd> HOME, <kbd>F5</kbd> SONGS), then NAME (<kbd>F5</kbd>). Tap the letters (or <kbd>DATA</kbd> and
     <kbd>PUSH</kbd>); the first one replaces the old name. <kbd>F6</kbd> DONE.</li>
-  <li><b>Tempo and key.</b> Back on HOME, <kbd>F1</kbd> SONG: <kbd>ENC 1</kbd> tempo, <kbd>ENC 3</kbd> key,
-    <kbd>ENC 4</kbd> scale. Notes that sat on the scale move with it.</li>
+  <li><b>Tempo and key.</b> Back on HOME, <kbd>F1</kbd> SONG: <kbd>ENC 1</kbd> tempo. <kbd>F3</kbd> KEY:
+    <kbd>ENC 1</kbd> key, <kbd>ENC 2</kbd> scale. Notes that sat on the scale move with it.</li>
 </ol>
   </div>
 </div>
@@ -217,12 +217,12 @@ one is part of the chain at once, and an empty one is passed by until it has cli
   <figure><img src="../shots/scenes-paste.png" alt="PASTE" loading="lazy"><figcaption>PASTE: eight clips at once</figcaption></figure>
 </div>
 <div class="tw"><table>
-<tr><td>F1 SONG</td><td>tempo, swing, key, scale</td></tr>
+<tr><td>F1 SONG</td><td>tempo, swing, meter</td></tr>
 <tr><td>F2 SCENE</td><td>for the picked scene: THEN (stay, or which scene comes next), AFTER (1 to 64 bars, counted from the scene's first bar), EMPTY TRACKS (play on, or stop tracks without a clip there, so a break really empties the room), its NAME. Chained scenes play a song by themselves</td></tr>
-<tr><td>F3 TUNING</td><td>tuning, cents, meter, keys (see <a href="#outside">tuning</a>)</td></tr>
-<tr><td>F4 OUTSIDE</td><td>MIDI out, CV and gate, pedal, outputs. Again: SCREEN, the <a href="#light">LIGHT SHOW</a> on or off</td></tr>
+<tr><td>F3 KEY</td><td>key, scale, tuning, cents (see <a href="#outside">tuning</a>)</td></tr>
+<tr><td>F4 SETUP</td><td>MIDI out, CV and gate, pedal, outputs. Again: SETUP 2, the <a href="#light">LIGHT SHOW</a> (demos only, off, on) and KEYS PLAY</td></tr>
 <tr><td>F5 SONGS</td><td>save and open the eight songs, new song and demos, the song's name, recording. A tap on SONGS at the top opens the same from any page</td></tr>
-<tr><td>F6 MIND</td><td>the <a href="#mind">chord brain</a></td></tr>
+<tr><td>F6 CHORDS</td><td>the <a href="#mind">chord brain</a></td></tr>
 </table></div>
 <div class="shots">
   <figure><img src="../shots/file.png" alt="SONGS" loading="lazy"><figcaption>SONGS: tap a song, then OPEN or SAVE. The green button is what PUSH does</figcaption></figure>
@@ -427,16 +427,17 @@ encoders its four values.</p>
 <div>
     <p>Every track has three inserts. <kbd>F1</kbd>-<kbd>F3</kbd> pick the slot, <kbd>DATA</kbd> the effect, the
     encoders its four values. Thirty effects. The basics: DIST (warm, hard, fold, tube, rectify, sine), CRUSH, EQ, CHORUS,
-    PHASER, FLANGER, SHIFT, COMP, DELAY, FREEZE, TWIST, GATE, WIDE, PUSH, SPACE, and PUMP (ducks to the kick, or with
+    PHASER, FLANGER, FREQ SHIFT, COMP, DELAY, FREEZE, PITCH, GATE, WIDTH,
+    PUNCH (thickens the low, punches the middle, widens the top), REVERB, and PUMP (ducks to the kick, or with
     FROM to what another track plays). Three with a voice of their own:
     RESONATE (six strings tuned to the song's key ring with the track: CHORD picks the voicing, DECAY how long they
-    ring), MOTION (a filter that sweeps with the tempo, from four bars to a sixteenth, MORPH goes low, band, high,
-    notch) and COSMOS (a long hall that drifts; SHINE adds a glint).</p>
+    ring), FILTER (it sweeps with the tempo, from four bars to a sixteenth, MORPH goes low, band, high,
+    notch) and BIG HALL (a long reverb that drifts; SHINE adds a glint).</p>
     <p>And eleven more: TRANSIENT (more or less attack and sustain), TAPE (wear, wobble, saturation, age), LOSSY (a
     starved codec: lost packets, a narrow band, a wash), SPIRAL (echoes that climb or fall forever), GRIND (two drives
     with a singing feedback between), GRAINS (a grain delay, pitched and scattered), VOWEL (A E I O U walking in time),
     TREMOLO (smooth, chopped or harmonic), AMP (preamp, tone stack, cabinet), BLUR (the sound smeared into a haze) and
-    CATCH: it always listens, and when you turn CATCH to LOOP it loops the last 1/8, 1/4, 1/2 or whole bar, reversed,
+    LOOPER: it always listens, and when you turn MODE to LOOP it loops the last 1/8, 1/4, 1/2 or whole bar, reversed,
     at half speed, normal or double.</p>
 </div>
 <div class="split rev">
@@ -461,8 +462,8 @@ a part of the music, not a switch.</p>
 <p>FX has sixteen tricks: hold one, on the display or on its pad, and it acts; let go and it stops. Slide your finger to
 another one to change over. A quick click switches it on, the next one off. <kbd>SHIFT</kbd> latches it.
 With <kbd>REC</kbd> on while the song plays, the trick you hold is written into the clip and plays back with it.
-<kbd>SHIFT</kbd> + <kbd>RETURN</kbd> clears it. The filters and TWIST glide in and out in time.</p>
-<p><kbd>F4</kbd> TRICKS: <kbd>DATA</kbd> picks a trick, <kbd>PUSH</kbd> switches it on and off. The knobs: gate depth, the freeze and twist grain sizes, and the song's DROP.</p>
+<kbd>SHIFT</kbd> + <kbd>RETURN</kbd> clears it. The filters and the octave tricks glide in and out in time.</p>
+<p><kbd>F4</kbd> TRICKS: <kbd>DATA</kbd> picks a trick, <kbd>PUSH</kbd> switches it on and off. The knobs: gate depth, the grain sizes of the freeze and octave tricks, and the song's DROP.</p>
   </div>
 </div>
     <div class="tw"><table>
@@ -514,8 +515,8 @@ the scale. Every row has its own length, rate, direction and swing, so rows can 
 <tr><td>F1 STEP</td><td>velocity, length (the top value, TIE, holds the note until the row's next one), pitch, chance</td></tr>
 <tr><td>F2 ROW</td><td>length, rate (1/32 to 1/1, triplets), direction (forward, backward, ping-pong, random, pendulum: ping-pong that plays each end twice, walk: one step forward or back at random), swing</td></tr>
 <tr><td>F3 TIMING</td><td>nudge (micro timing), repeats, ramp of the repeats, human</td></tr>
-<tr><td>F4 LOGIC</td><td>condition: always, 1:2 to 4:4 (play on the n-th of m loops), fill, not fill, first, not first, prev, not prev; the step's locks: which one, the knob it is on, its value</td></tr>
-<tr><td>F5 MORE</td><td>the row's note; PICK ONE: rows in the same group (A, B or C) take turns, one of them plays where they meet; the row plays or is muted; ALL ROWS: every row to this length</td></tr>
+<tr><td>F4 LOGIC</td><td>condition: always, 1:2 to 4:4 (play on the n-th of m loops), fill, not fill, first, not first, prev, not prev; the step's locks: which one, its KNOB, its value</td></tr>
+<tr><td>F5 ROW 2</td><td>the row's note; TAKE TURNS: rows in the same group (A, B or C) take turns, one of them plays where they meet; THIS ROW plays or is muted; ALL LENGTHS: every row to this length</td></tr>
 <tr><td>F6 TOOLS</td><td>generators and transformations, see below</td></tr>
 </table></div>
 <div class="shots">
@@ -571,7 +572,7 @@ encoders change it while you listen, <kbd>PUSH</kbd> again keeps it. <kbd>RETURN
   <img class="screen" src="../shots/mix.png" alt="MIX page" width="480" height="320" loading="lazy">
   <div>
 <p>Eight faders. <kbd>F1</kbd> / <kbd>F2</kbd> levels of tracks 1-4 and 5-8, <kbd>F3</kbd> the selected track's
-level, pan, delay and reverb sends, <kbd>F4</kbd> the master: wide, push, drive, level. <kbd>DATA</kbd> picks the
+level, pan, delay and reverb sends, <kbd>F4</kbd> the master: width, punch, drive, level. <kbd>DATA</kbd> picks the
 track, <kbd>PUSH</kbd> or <kbd>F5</kbd> mutes it, <kbd>F6</kbd> solos it. On the display: drag a fader, tap M or S. Pads 1-8
 mute, pads 9-16 solo.</p>
   </div>
@@ -580,14 +581,14 @@ mute, pads 9-16 solo.</p>
 
 <h2 id="outside"><span class="n">16</span>Tuning and the outside world</h2>
 <div class="split rev">
-  <img class="screen" src="../shots/tuning.png" alt="TUNING" width="480" height="320" loading="lazy">
+  <img class="screen" src="../shots/tuning.png" alt="KEY" width="480" height="320" loading="lazy">
   <div>
-<p><kbd>K1</kbd> HOME, <kbd>F3</kbd> TUNING retunes the whole song around its key: EQUAL, JUST, PYTHAGOREAN, MEANTONE, QUARTER 3 7,
-SLENDRO, PELOG, STRETCHED. CENTS moves everything by up to a semitone either way. METER: 4/4, 3/4, 5/4, 7/8, 6/8, 7/4
-or 9/8; the bar, the scenes, BUILD and the stage follow it. KEYS: whether the keys play every note or fold to the scale.</p>
+<p><kbd>K1</kbd> HOME, <kbd>F3</kbd> KEY: the song's key and scale, and TUNING retunes it all around that key: EQUAL, JUST, PYTHAGOREAN, MEANTONE, QUARTER 3 7,
+SLENDRO, PELOG, STRETCHED. CENTS moves everything by up to a semitone either way. <kbd>F1</kbd> SONG has the METER: 4/4, 3/4, 5/4, 7/8, 6/8, 7/4
+or 9/8; the bar, the scenes, BUILD and the stage follow it. </p>
   </div>
 </div>
-<p><kbd>K1</kbd> HOME, <kbd>F4</kbd> OUTSIDE. These settings belong to the device, not the song.</p>
+<p><kbd>K1</kbd> HOME, <kbd>F4</kbd> SETUP. These settings belong to the device, not the song, and it remembers them.</p>
 <ul>
   <li><b>MIDI OUT:</b> OFF, NOTES (each track on its own channel, 1-8; drum rows on the usual drum notes) or
     NOTES+CLOCK (plus a 24 PPQ clock and start / stop).</li>
@@ -595,13 +596,15 @@ or 9/8; the bar, the scenes, BUILD and the stage follow it. KEYS: whether the ke
   <li><b>PEDAL:</b> the switch does PLAY, BUILD (down builds, up drops), STUTTER or FILL. An expression pedal turns
     the selected track's first macro.</li>
   <li><b>OUTPUTS:</b> PER TRACK puts every track also on its own pair, when the host has more outputs.</li>
+  <li><b>KEYS PLAY</b> (<kbd>F4</kbd> again, <kbd>ENC 2</kbd>)<b>:</b> IN SCALE folds the keys to the scale, ALL NOTES leaves them.
+    <kbd>SHIFT</kbd> + <kbd>OCT-</kbd> is the same switch.</li>
 </ul>
 
-<h2 id="mind"><span class="n">17</span>MIND: the chord brain</h2>
+<h2 id="mind"><span class="n">17</span>CHORDS: the chord brain</h2>
 <div class="split">
-  <img class="screen" src="../shots/mind.png" alt="MIND" width="480" height="320" loading="lazy">
+  <img class="screen" src="../shots/mind.png" alt="CHORDS" width="480" height="320" loading="lazy">
   <div>
-<p><kbd>K1</kbd> HOME, <kbd>F6</kbd> opens MIND: up to eight chords that walk under the whole song, and the tracks follow them.
+<p><kbd>K1</kbd> HOME, <kbd>F6</kbd> opens CHORDS: up to eight chords that walk under the whole song, and the tracks follow them.
 <kbd>F1</kbd> turns it on.</p>
 <ul>
   <li><kbd>ENC B</kbd> or <kbd>F5</kbd> picks a style: DRONE, LAMENT, LIFT, HOPE, SHADOW, FLOAT, CIRCLE, TENSION.
@@ -612,7 +615,7 @@ or 9/8; the bar, the scenes, BUILD and the stage follow it. KEYS: whether the ke
   <li>Pads 1-8: hold one to play that chord now. Pads 9-16: how tracks 1-8 follow: OFF, MOVE, CHORD, BASS.
     <kbd>F2</kbd> for the current track, <kbd>F3</kbd> for all.</li>
   <li>On the display: tap a chord to pick it, again to hold it; tap a track at the bottom to change how it follows.</li>
-  <li><kbd>RETURN</kbd> closes it. MIND is saved with the song.</li>
+  <li><kbd>RETURN</kbd> closes it. CHORDS is saved with the song.</li>
 </ul>
   </div>
 </div>
@@ -632,14 +635,16 @@ simulation driven by the tracks: the kick, the bass, the highs and each track's 
 it. The wheel changes the visual too, <kbd>SHIFT</kbd> + wheel its colours (NEON, ACID, EMBER, ICE, TABBY, PRISM). AUTO after a name means it follows the
 scenes: each one brings its own picture and its own colours. Pick one by hand and it stays; go on past the last one to
 get AUTO back.</p>
-<h3 id="light">The light show off</h3>
+<h3 id="light">The light show on and off</h3>
 <div class="split">
   <img class="screen" src="../shots/stage-clips.png" alt="PERFORM with the clips" width="832" height="468" loading="lazy">
   <div>
-<p><kbd>K1</kbd> opens the HOME page, <kbd>F4</kbd> pressed twice there opens SCREEN, <kbd>ENC 1</kbd> sets LIGHT SHOW to OFF. No moving pictures behind the pages, no flashes, the cat sits
+<p>The demos play with the light show. Your own songs, new or saved, are calm: no moving pictures behind the pages, no flashes, the cat sits
 still. What tells you something stays: the sound, the steps, the levels. On PERFORM the whole clip grid takes the picture's
 place: one tap switches a clip on or off.</p>
-<p>The arrows on PERFORM get there too, OFF comes between the last picture and AUTO. The device remembers it. SHOW still runs
+<p>To change that: <kbd>K1</kbd> opens the HOME page, <kbd>F4</kbd> pressed twice there opens SETUP 2, <kbd>ENC 1</kbd> is LIGHT SHOW:
+DEMOS ONLY, OFF (the demos are calm too) or ON (your songs get it as well). The device remembers it. The arrows on PERFORM
+switch it for what is playing, OFF comes between the last picture and AUTO. SHOW still runs
 when you open it.</p>
   </div>
 </div>
@@ -652,13 +657,13 @@ scenes. The arrows of SHAPE take over by hand; AUTO gives it back to the music.<
 <p>Eight examples, each in its own style, tempo, meter, tuning and drop. They are on the start screen (HOME &gt;
 SONGS &gt; NEW / DEMOS). Take them apart, borrow a kit or a sound into MY SOUNDS, then make your own.</p>
 <div class="tw"><table>
-<tr><td>ELECTRIC MONK</td><td>145, E phrygian dominant, 4/4: a rolling bass through COMP, a chopped chant, sitar runs, FM zaps, a PAD in MOTION, tablas through TRANSIENT. Tabla notes on 1:2, 2:2, 1:4 and 3:4, closed hats in PING-PONG, every other clap a hair late</td></tr>
-<tr><td>NIGHT DRIVE</td><td>145, D phrygian, 3/4, JUST: a SQUELCH bass three sixteenths after every kick, a SAW7 screamer with the hook and locked brighter notes, an ACID LINE whose filter opens, CHOP voice cuts, a VOICE shout opening each drop, a PWM pad through WIDE in the intro and the break, CHIP noise hits sweeping up each build (in 1/16T in the twist). Open and closed hats in one group, a row BACKWARD, hats at 1/32 into the second drop, open hats on WALK, a roll that only a fill plays (FILL) and a crash that waits for it (NOT FILL), velocity deviation on the hats. MIND: LAMENT, the bass and the acid walk down</td></tr>
+<tr><td>ELECTRIC MONK</td><td>145, E phrygian dominant, 4/4: a rolling bass through COMP, a chopped chant, sitar runs, FM zaps, a PAD through FILTER, tablas through TRANSIENT. Tabla notes on 1:2, 2:2, 1:4 and 3:4, closed hats in PING-PONG, every other clap a hair late</td></tr>
+<tr><td>NIGHT DRIVE</td><td>145, D phrygian, 3/4, JUST: a SQUELCH bass three sixteenths after every kick, a SAW7 screamer with the hook and locked brighter notes, an ACID LINE whose filter opens, CHOP voice cuts, a VOICE shout opening each drop, a PWM pad through WIDTH in the intro and the break, CHIP noise hits sweeping up each build (in 1/16T in the twist). Open and closed hats in one group, a row BACKWARD, hats at 1/32 into the second drop, open hats on WALK, a roll that only a fill plays (FILL) and a crash that waits for it (NOT FILL), velocity deviation on the hats. CHORDS: LAMENT, the bass and the acid walk down</td></tr>
 <tr><td>SERPENT</td><td>147, A hungarian minor, 4/4: a growling bass through EQ, a COMPASS lead bent low, marimbas, CHOP voice cuts, a choir, a METAL gong. Notes on 1:3, 2:3 and 3:3, closed hats in RANDOM order, a crash row at 1/2 in the twist</td></tr>
-<tr><td>ROTOR SERMON</td><td>100, C minor, 6/8, MEANTONE: an organ on a rotor, electric piano on TAPE, a choir, horns, a lead organ through AMP, claps. Claps on a 50% chance, then PREV and NOT PREV. MIND: CIRCLE</td></tr>
+<tr><td>ROTOR SERMON</td><td>100, C minor, 6/8, MEANTONE: an organ on a rotor, electric piano on TAPE, a choir, horns, a lead organ through AMP, claps. Claps on a 50% chance, then PREV and NOT PREV. CHORDS: CIRCLE</td></tr>
 <tr><td>IRON LOTUS</td><td>138, D double harmonic, 4/4, PYTHAGOREAN: a bouncing bass, a driven ORGAN with the theme, FM mallets, a dark SAW7 wall, GRAIN clouds backwards, a VOICE chant. Notes on 2:4 and 4:4, closed hats on PENDULUM, a crash row at 1/4 in the break, wood on a 60% chance</td></tr>
-<tr><td>VECTOR TIDE</td><td>92, E lydian, 5/4, EQUAL: a COMPASS bass and lead travelling between spectra, a CANVAS cloud whose LFO fades in with every note, ORBIT bells drifting in orbits, swelling strings, RAIN in a glass house, a CHAOS attractor. A snare on FIRST and NOT FIRST, hats at 1/4T. MIND: FLOAT</td></tr>
-<tr><td>GOLDEN HOUR</td><td>136, C# minor, 4/4, STRETCHED: a rolling bass, gated SAW7 chords, a harp, a wide WAVE lead with locked brighter notes, a choir, a grand piano in the break, SWARM fifths. Now and then an off-beat hat drops out (85% chance, velocity deviation), swung hats in the groove. MIND: SHADOW</td></tr>
+<tr><td>VECTOR TIDE</td><td>92, E lydian, 5/4, EQUAL: a COMPASS bass and lead travelling between spectra, a CANVAS cloud whose LFO fades in with every note, ORBIT bells drifting in orbits, swelling strings, RAIN in a glass house, a CHAOS attractor. A snare on FIRST and NOT FIRST, hats at 1/4T. CHORDS: FLOAT</td></tr>
+<tr><td>GOLDEN HOUR</td><td>136, C# minor, 4/4, STRETCHED: a rolling bass, gated SAW7 chords, a harp, a wide WAVE lead with locked brighter notes, a choir, a grand piano in the break, SWARM fifths. Now and then an off-beat hat drops out (85% chance, velocity deviation), swung hats in the groove. CHORDS: SHADOW</td></tr>
 <tr><td>NEON SPIDER</td><td>144, F minor, 4/4, EQUAL: an FM thump for a bass, FM plucks in a gallop, a bowed saw blade, a SWARM of locusts in the builds, a folded WAVE lead, an overblown flute, a kit made of noise</td></tr>
 </table></div>
 <div class="split">

@@ -42,7 +42,7 @@ static const uint32_t SCOL[NT] = { 0xFF2E88, 0xFFB020, 0xB8FF3C, 0x38E8FF, 0xA07
 enum { SV_VISION, SV_CANVAS, SV_DRAW, SV_PICTURE, SV_COUNT };
 static const char *const SV_NAMES[SV_COUNT] = { "PERFORM", "PLAY", "DRAW", "SHOW" };
 static int sview = SV_VISION;                        /* the stage opens on PERFORM */
-static const char *const TRK_SHORT[16] = { "FRZ", "ALL", "DIVE", "STUT", "ALT", "UP", "TALK", "DOWN", "G1", "G2", "G3", "G4", "LP", "HP", "REV", "TAPE" };
+static const char *const TRK_SHORT[16] = { "FREEZE", "FRZ ALL", "DIVE", "STUTTER", "OCT ALT", "OCT UP", "TALK", "OCT DN", "G1", "G2", "G3", "G4", "LOW P", "HIGH P", "REVERSE", "TAPE" };
 
 static const char *trk_short(int k) { return k >= TR_GATE1 && k < TR_GATE1 + 4 ? gate_name(k - TR_GATE1) : TRK_SHORT[k]; }
 static int tab_at(int x);

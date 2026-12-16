@@ -20,7 +20,7 @@ enum { ST_CONT, ST_SONGS, ST_NEW, ST_DEMO, ST_HOW = ST_DEMO + NDEMO, NSTART };  
 typedef struct {
   int page, bank[PG_COUNT], track, row, cursor, step_page, shift, help, clips, view;
   int demo, octave, frame, tick, toast_until, builds, slot, dirty, last_touch, sel_clip, mslot, ins;
-  int held_step, held_edit, pads_held[16], latched[16], trsel, rec, fold, tool, tool_live, resampling;
+  int held_step, held_edit, pads_held[16], latched[16], trsel, rec, tool, tool_live, resampling;
   int start, start_sel, start_has;   /* the start screen: 1 the choice, 2 how to play, 3 my songs; the row; a song to go back to */
   int over, over_sel, over_arm, name_pos, browse_from;   /* the screen over the page, its pick, a press to confirm, the name typed */
   int whole;                         /* HOME: the frame is round a whole scene, and so is what the buttons do */

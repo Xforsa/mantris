@@ -478,8 +478,8 @@ int viz_mode, viz_auto = 1, viz_show;
 int viz_pal_auto = 1; static int pal_n;
 void viz_step(int d)
 {
-  if (CALM) { io_set(IO_LIGHT, 0); viz_auto = d > 0; if (d < 0) viz_mode = NVIZ - 1; return; }
-  if (viz_auto ? d < 0 : d > 0 && viz_mode == NVIZ - 1) { io_set(IO_LIGHT, 1); return; }       /* between the last one and AUTO: OFF */
+  if (CALM) { io_set(IO_LIGHT, OWN_SONG ? LIGHT_ON : LIGHT_DEMOS); viz_auto = d > 0; if (d < 0) viz_mode = NVIZ - 1; return; }
+  if (viz_auto ? d < 0 : d > 0 && viz_mode == NVIZ - 1) { io_set(IO_LIGHT, OWN_SONG ? LIGHT_DEMOS : LIGHT_OFF); return; }       /* between the last one and AUTO: OFF */
   if (!viz_auto && d < 0 && viz_mode == 0) { viz_auto = 1; return; }
   viz_auto = 0; viz_mode = (viz_mode + (d > 0 ? 1 : NVIZ - 1)) % NVIZ;
 }

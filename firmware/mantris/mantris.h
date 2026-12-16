@@ -146,6 +146,7 @@ extern const char *const SCENE_NAMES[NSCN];
 /* how the song falls into a drop: spare[53]. 0 BOOM (a beat of nothing, a sub boom), CUT, SWEEP, DEEP, NONE */
 #define SONG_DROP (SONG.spare[53])
 #define SONG_CHANGED (SONG.spare[55])       /* 1: changed since it was saved there */
+#define SONG_DEMO (SONG.spare[56])          /* 1: one of the demos, as it came (0 in a new song) */
 #define SONG_SLOT (SONG.spare[54])          /* the slot it was saved in or opened from, 1-8; 0: none yet */
 #define NDROP 5
 const char *scene_name(int i);

@@ -771,7 +771,7 @@ static void mind_label(int st) { MIND_CFG = (MIND_CFG & ~(15u << 16)) | (uint32_
 static void fx_def(int t, int slot, int type) { fx_set(t, slot, type, FX_DEF[type][0], FX_DEF[type][1], FX_DEF[type][2], FX_DEF[type][3]); }
 #include "demos.inc"
 
-void demo_build(int i) { DEMO_FN[i % NDEMO](); }
+void demo_build(int i) { DEMO_FN[i % NDEMO](); SONG_DEMO = 1; }
 void song_default(void) { demo_build(0); }
 /* a new song: the first demo's sounds and mix, every clip empty, no scene following */
 void song_new(void)
@@ -784,5 +784,5 @@ void song_new(void)
       for (int r = 0; r < NROW; r++) cl->row[r].b = r_pack_b(scale_note((int)SONG.scale, (int)SONG.key, r, base), 0, 0, 0); } }
   for (int s = 0; s < NCLIP; s++) SONG.scene_follow[s] = 0;
   for (int i = 36; i <= 39; i++) SONG.spare[i] = 0;                            /* no name, no drawn gates, the scenes' own names */
-  SONG.spare[51] = SONG.spare[52] = 0;
+  SONG.spare[51] = SONG.spare[52] = 0; SONG_DEMO = 0;
 }

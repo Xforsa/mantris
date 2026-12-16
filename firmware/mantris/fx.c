@@ -5,9 +5,9 @@
 #include "fx.h"
 #include "seq.h"
 
-const char *const FX_NAMES[FX_COUNT] = { "-", "DIST", "CRUSH", "EQ", "CHORUS", "PHASER", "FLANGER", "SHIFT", "COMP",
-  "DELAY", "FREEZE", "TWIST", "GATE", "WIDE", "PUSH", "SPACE", "PUMP", "RESONATE", "MOTION", "COSMOS",
-  "TRANSIENT", "TAPE", "LOSSY", "SPIRAL", "GRIND", "GRAINS", "VOWEL", "TREMOLO", "AMP", "BLUR", "CATCH" };
+const char *const FX_NAMES[FX_COUNT] = { "-", "DIST", "CRUSH", "EQ", "CHORUS", "PHASER", "FLANGER", "FREQ SHIFT", "COMP",
+  "DELAY", "FREEZE", "PITCH", "GATE", "WIDTH", "PUNCH", "REVERB", "PUMP", "RESONATE", "FILTER", "BIG HALL",
+  "TRANSIENT", "TAPE", "LOSSY", "SPIRAL", "GRIND", "GRAINS", "VOWEL", "TREMOLO", "AMP", "BLUR", "LOOPER" };
 const float FX_DEF[FX_COUNT][4] = { { 0 }, { 0.3f, 0, 0.7f, 0.6f }, { 0.4f, 0.2f, 1, 0 }, { 0.5f, 0.5f, 0.5f, 0.5f }, { 0.3f, 0.5f, 0.5f, 0.5f },
   { 0.3f, 0.6f, 0.5f, 0.5f }, { 0.2f, 0.6f, 0.5f, 0.6f }, { 0.55f, 0.5f, 0.2f, 0 }, { 0.5f, 0.3f, 0.4f, 1 }, { 0.4f, 0.4f, 0.3f, 0.5f },
   { 0, 0.4f, 0.5f, 1 }, { 0.5f, 1.0f / 6.0f, 0.3f, 0 }, { 0, 0.8f, 0.33f, 0 }, { 0.5f, 0.3f, 0, 0 }, { 0.4f, 0.3f, 0.4f, 0.3f }, { 0.5f, 0.5f, 0.3f, 0.2f }, { 0.8f, 0.4f, 0.5f, 0 },

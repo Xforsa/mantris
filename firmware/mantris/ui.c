@@ -103,7 +103,7 @@ static const bank B_SAW7[6] = {
 };
 /* WAVE: F1 / F2 pressed again, the second page of the oscillator */
 static const bank B_OSC2[2] = {
-  { "A WARP 2", { TC("WARP 2", SL_A_W2, NWARP, WARP_NAMES), TP("AMOUNT 2", SL_A_W2A), TP("LEVEL", SL_A_LVL), TP("VELOCITY", SL_VELS) } },
+  { "A WARPS", { TC("WARP 2", SL_A_W2, NWARP, WARP_NAMES), TP("AMOUNT 2", SL_A_W2A), TP("LEVEL", SL_A_LVL), TP("VELOCITY", SL_VELS) } },
   { "B WARPS", { TC("WARP", SL_B_WMODE, NWARP, WARP_NAMES), TP("AMOUNT", SL_B_WARP), TC("WARP 2", SL_B_W2, NWARP, WARP_NAMES), TP("AMOUNT 2", SL_B_W2A) } },
 };
 /* CLIPS: the selected row's scene, what comes after it */
@@ -114,15 +114,12 @@ static const char *const SC_EMPTY[2] = { "PLAY ON", "STOP" };
 static const bank B_SCENE = { "SCENE", { { "THEN", K_SCENE, F_CH, 0, 9, (const char *const *)SC_THEN }, { "AFTER", K_SCENE, F_CH, 1, 7, SC_BARS },
   { "EMPTY TRACKS", K_SCENE, F_CH, 2, 2, SC_EMPTY }, { "NAME", K_SCENE, F_CH, 3, NSCN, SCENE_NAMES } } };
 static int bars_i(int b) { int i = 0; while (i < 6 && (1 << i) < b) i++; return i; }
-/* MIX: F6 again, the world outside */
-static const bank B_IO = { "OUTSIDE", { { "MIDI OUT", K_IO, F_CH, IO_MIDI, NIO_MIDI, IO_MIDI_NAMES }, { "CV GATE", K_IO, F_CH, IO_CV, NT + 1, IO_CV_NAMES },
-  { "PEDAL", K_IO, F_CH, IO_PEDAL, NIO_PEDAL, IO_PEDAL_NAMES }, { "OUTPUTS", K_IO, F_CH, IO_OUTS, 2, IO_OUTS_NAMES } } };
 static const bank B_CVFILT;
 static const bank B_SPACE2;
-static const bank B_SCREEN = { "SCREEN", { { "LIGHT SHOW", K_IO, F_CH, IO_LIGHT, 2, IO_LIGHT_NAMES } } };
+static const bank B_SETUP2 = { "SETUP 2", { { "LIGHT SHOW", K_IO, F_CH, IO_LIGHT, NLIGHT, IO_LIGHT_NAMES }, { "KEYS PLAY", K_IO, F_CH, IO_KEYS, 2, IO_KEYS_NAMES } } };
 static const bank *alt_bank_p(int pg, int k)
 {
-  if (pg == PG_HOME && k == 3) return &B_SCREEN;
+  if (pg == PG_HOME && k == 3) return &B_SETUP2;
   if (pg == PG_SOUND) { int e = SONG.trk[UI.track].engine;
     return e == E_WAVE && k < 2 ? &B_OSC2[k] : e == E_CANVAS && k == 5 ? &B_CVFILT : 0; }
   if (pg == PG_FX) return k == 4 ? &B_SPACE2 : 0;
@@ -184,7 +181,7 @@ static const bank B_OBJ[4] = {
   { "OBJECT", { TC("MATERIAL", O_MAT, NMAT, MAT_NAMES), TB("SIZE", O_SIZE), TP("DECAY", O_DECAY), TP("HARDNESS", O_BRIGHT) } },
   { "PHYSICS", { TP("BOUNCE", O_BOUNCE), TP("GRAVITY", O_GRAVITY), TP("HEIGHT", O_HEIGHT), TB("TILT", O_TILT) } },
   { "THROW", { TC("OBJECTS", O_COUNT, 4, CNT_C), TP("SCATTER", O_SCATTER), TP("SPREAD", O_SPREAD), TC("IN TIME", O_SYNC, 5, SYNC_C) } },
-  { "OUT", { TP("LEVEL", SL_LEVEL), { "PAN", K_TRK, F_BIP, -3, 0, 0 }, { "DELAY", K_TRK, F_PCT, -2, 0, 0 }, { "SPACE", K_TRK, F_PCT, -1, 0, 0 } } },
+  { "OUT", { TP("LEVEL", SL_LEVEL), { "PAN", K_TRK, F_BIP, -3, 0, 0 }, { "DELAY", K_TRK, F_PCT, -2, 0, 0 }, { "REVERB", K_TRK, F_PCT, -1, 0, 0 } } },
 };
 static const char *const PLAN_C[5] = { "2", "3", "4", "5", "6" };
 static const char *const CYC_C[5] = { "1/2 BAR", "1 BAR", "2 BARS", "4 BARS", "8 BARS" };
@@ -201,17 +198,17 @@ static const bank B_SWARM[5] = {
 static const bank B_ORBIT[5] = {
   { "SKY", { TC("PLANETS", XR_PLANETS, 5, PLAN_C), TC("CYCLE", XR_CYCLE, 5, CYC_C), TC("RATIOS", XR_RATIOS, NORAT, ORAT_NAMES), TC("NOTES", XR_DEGREES, NODEG, ODEG_NAMES) } },
   { "RING", { TP("METAL", XR_TIMBRE), TP("RING", XR_DECAY), TP("WOBBLE", XR_ECC), TP("DRIFT", XR_DRIFT) } },
-  { "SPACE", { TP("WIDTH", XR_WIDTH), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("ACCENT", SL_ACCENT) } },
+  { "MIX", { TP("WIDTH", XR_WIDTH), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("ACCENT", SL_ACCENT) } },
   XFILT, XVOICE };
 static const bank B_RAIN[5] = {
   { "CLOUD", { TC("SURFACE", XN_SURF, NSURF, SURF_NAMES), TP("DENSITY", XN_DENS), TP("DROP SIZE", XN_SIZE), TC("TIME", XN_SYNC, NRSYNC, RSYNC_NAMES) } },
   { "STORM", { TP("SCATTER", XN_SCAT), TP("WIND", XN_WIND), TP("RING", XN_DECAY), TP("DOWNPOUR", XN_BED) } },
-  { "SPACE", { TP("WIDTH", XN_WIDTH), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("ACCENT", SL_ACCENT) } },
+  { "MIX", { TP("WIDTH", XN_WIDTH), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("ACCENT", SL_ACCENT) } },
   XFILT, XVOICE };
 static const bank B_INSECT[5] = {
   { "SPECIES", { TC("CREATURE", XI_SPEC, NSPEC, SPEC_NAMES), TP("CROWD", XI_CROWD), TP("RATE", XI_RATE), TC("TIME", XI_SYNC, 2, OFFON_C) } },
   { "CALL", { TP("PULSES", XI_PULSE), TP("BUZZ", XI_BUZZ), TP("WANDER", XI_WANDER), TP("DISTANCE", XI_DIST) } },
-  { "FIELD", { TP("WIDTH", XI_WIDTH), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("ACCENT", SL_ACCENT) } },
+  { "MIX", { TP("WIDTH", XI_WIDTH), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("ACCENT", SL_ACCENT) } },
   XFILT, XVOICE };
 static const bank B_BOW[4] = {
   { "BOW", { TP("PRESSURE", XB_PRESS), TP("SPEED", XB_SPEED), TP("POSITION", XB_POS), TP("ATTACK", XB_ATTACK) } },
@@ -235,7 +232,7 @@ static const char *const SLC_C[3] = { "4", "8", "16" };
 static const char *const QMODE_C[3] = { "KEYS", "WHOLE", "PITCHED" };
 static const char *const QVAR_C[4] = { "1", "2", "3", "4" };
 static const char *const N16_C[16] = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16" };
-#define XSPACE { "SPACE", { TP("WIDTH", XK_WIDTH), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("ACCENT", SL_ACCENT) } }
+#define XSPACE { "MIX", { TP("WIDTH", XK_WIDTH), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("ACCENT", SL_ACCENT) } }
 static const bank B_KEYS[5] = {
   { "KEYS", { TC("MODEL", XK_MODEL, NKEYM, KEYM_NAMES), TP("HARDNESS", XK_HARD), TP("BELL", XK_BELL), TP("DECAY", XK_DECAY) } },
   { "AMP", { TP("BARK", XK_BARK), TP("TREMOLO", XK_TREM), TP("TREM RATE", XK_TRATE), TP("STRETCH", XK_STRETCH) } },
@@ -243,19 +240,19 @@ static const bank B_KEYS[5] = {
 static const bank B_ORGAN[5] = {
   { "DRAWBARS", { TC("REGISTER", XO_REG, NOREG, OREG_NAMES), TC("MODEL", XO_MODEL, NOMOD, OMOD_NAMES), TP("DRIVE", XO_DRIVE), TP("CLICK", XO_CLICK) } },
   { "ROTOR", { TC("ROTOR", XO_ROTOR, 3, ROTOR_C), TC("PERCUSSION", XO_PERC, 3, PERC_C), TP("PERC DECAY", XO_PDEC), TP("VIBRATO", XO_VIB) } },
-  { "SPACE", { TP("WIDTH", XO_WIDTH), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("ACCENT", SL_ACCENT) } }, XFILT, XVOICE };
+  { "MIX", { TP("WIDTH", XO_WIDTH), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("ACCENT", SL_ACCENT) } }, XFILT, XVOICE };
 static const bank B_STRINGS[5] = {
   { "SECTION", { TC("SECTION", XS_SECTION, NSECT, SECT_NAMES), TP("BRIGHT", XS_BRIGHT), TP("OCTAVES", XS_OCT), TP("SWELL", SL_A1) } },
   { "BRASS", { TP("BLOOM", XS_BLOOM), TP("BITE", XS_BITE), TP("ENSEMBLE", XS_ENS), TP("VIBRATO", XS_VIB) } },
-  { "SPACE", { TP("RELEASE", SL_R1), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("ACCENT", SL_ACCENT) } }, XFILT, XVOICE };
+  { "MIX", { TP("RELEASE", SL_R1), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("ACCENT", SL_ACCENT) } }, XFILT, XVOICE };
 static const bank B_CHIP[5] = {
   { "CHIP", { TC("WAVE", XH_WAVE, NCHW, CHW_NAMES), TP("PULSE", XH_PW), TP("SWEEP", XH_PWM), TP("CRUNCH", XH_BITS) } },
   { "ARP", { TC("ARP", XH_ARP, NCARP, CARP_NAMES), TC("SPEED", XH_SPEED, NCSPD, CSPD_NAMES), TP("VIBRATO", XH_VIB), TP("DRUM DROP", XH_DROP) } },
-  { "SPACE", { TP("WIDTH", XH_WIDTH), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("ACCENT", SL_ACCENT) } }, XFILT, XVOICE };
+  { "MIX", { TP("WIDTH", XH_WIDTH), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("ACCENT", SL_ACCENT) } }, XFILT, XVOICE };
 static const bank B_METAL[5] = {
   { "STRIKE", { TC("MATERIAL", XM_MAT, NMMAT, MMAT_NAMES), TP("HARDNESS", XM_HARD), TP("MALLET", XM_MALLET), TP("RING", XM_DECAY) } },
   { "PAIR", { TP("BEATING", XM_OMBAK), TP("DAMP", XM_DAMP), TB("STRETCH", XM_STRETCH), TB("BEND", XM_BEND) } },
-  { "SPACE", { TP("WIDTH", XM_WIDTH), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("ACCENT", SL_ACCENT) } }, XFILT, XVOICE };
+  { "MIX", { TP("WIDTH", XM_WIDTH), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("ACCENT", SL_ACCENT) } }, XFILT, XVOICE };
 static const bank B_CANVAS[6] = {
   { "EMIT 1", { TP("COLUMN", 9), TP("LANE", 13), TP("SIZE", 70), TP("DENSITY", 76) } },
   { "EMIT 2", { TP("COLUMN", 10), TP("LANE", 14), TP("SIZE", 71), TP("DENSITY", 77) } },
@@ -278,7 +275,7 @@ static const bank B_CHOP[5] = {
 #define DP(nm, k, f) { nm, K_DP, f, k, 0, 0 }
 static const bank B_DRUM[3] = {
   { "SOUND", { { "TYPE", K_DP, F_CH, DK_TYPE, NDTYPE, DTYPE_NAMES }, { "MODEL", K_DP, F_CH, DK_MODEL, 3, 0 }, DP("TUNE", DK_TUNE, F_BIP), DP("DECAY", DK_DECAY, F_PCT) } },
-  { "SHAPE", { DP("COLOR", DK_COLOR, F_PCT), DP("SNAP", DK_SNAP, F_PCT), DP("LEVEL", DK_LEVEL, F_PCT), DP("PAN", DK_PAN, F_BIP) } },
+  { "SHAPE", { DP("COLOUR", DK_COLOR, F_PCT), DP("SNAP", DK_SNAP, F_PCT), DP("LEVEL", DK_LEVEL, F_PCT), DP("PAN", DK_PAN, F_BIP) } },
   { "MORPH", { TC("KIT B", DK_KITB, NKIT, KIT_NAMES), TP("MORPH", DK_MORPH), TP("HARD HIT>B", DK_VMORPH), TP("WANDER", DK_RMORPH) } },
 };
 static const bank B_ENV[3] = {
@@ -296,34 +293,30 @@ static const bank B_MOD[4] = {
 #define MS(nm, k) { nm, K_MAS, F_PCT, k, 0, 0 }
 #define TK(nm, k, t, f) { nm, K_TRK, f, (int16_t)((t) * 4 + (k)), 0, 0 }
 static const char *const DLYT_C[4] = { "1/8", "3/16", "1/4", "3/8" };
-static const char *const FOLD_C[2] = { "ALL NOTES", "IN SCALE" };
 static const char *const GATE_NAMES[NGATE] = { "16THS", "RAMPS", "3 OF 4", "TRIPLETS", "5 OF 8", "HALF CHOP", "STEPS DOWN", "BROKEN",
   "CLAVE", "8THS", "WAVE", "SIXES", "TAIL CHOP", "NO ONE", "SHORT 8THS", "SCATTER" };
 static const char *const GATE_SHORT[NGATE] = { "16THS", "RAMPS", "3 OF 4", "TRIPS", "5 OF 8", "HALF", "STEPS", "BROKEN",
   "CLAVE", "8THS", "WAVE", "SIXES", "TAIL", "NO ONE", "SHORT 8", "SCATTER" };
 const char *gate_name(int k) { return GATE_SHORT[SONG.gate_sel[k & 3] & (NGATE - 1)]; }   /* the gate pads say their rhythm */
-static const bank B_MIX[6] = {
+static const bank B_MIX[4] = {
   { "LEVEL 1-4", { TK("1", 0, 0, F_PCT), TK("2", 0, 1, F_PCT), TK("3", 0, 2, F_PCT), TK("4", 0, 3, F_PCT) } },
   { "LEVEL 5-8", { TK("5", 0, 4, F_PCT), TK("6", 0, 5, F_PCT), TK("7", 0, 6, F_PCT), TK("8", 0, 7, F_PCT) } },
-  { "TRACK", { TK("LEVEL", 0, -1, F_PCT), TK("PAN", 1, -1, F_BIP), TK("DELAY", 2, -1, F_PCT), TK("SPACE", 3, -1, F_PCT) } },
-  { "TUNING", { { "TUNING", K_SONG, F_CH, 4, NTUNE, TUNE_NAMES }, { "CENTS", K_SONG, F_BIP, 5, 0, 0 }, { "KEY", K_SONG, F_CH, 2, 12, KEY_NAMES }, { "SCALE", K_SONG, F_CH, 3, NSCALE, SCALE_NAMES } } },
-  { "MASTER", { MS("WIDE", M_WIDE), MS("PUSH", M_PUSH), MS("DRIVE", M_DRIVE), MS("LEVEL", M_LEVEL) } },
-  { "SONG", { { "TEMPO", K_SONG, F_INT, 0, 0, 0 }, { "SWING", K_SONG, F_PCT, 1, 0, 0 }, { "METER", K_SONG, F_CH, 6, NMETER, METER_NAMES }, { "KEYS", K_UI, F_CH, 1, 2, FOLD_C } } },
+  { "TRACK", { TK("LEVEL", 0, -1, F_PCT), TK("PAN", 1, -1, F_BIP), TK("DELAY", 2, -1, F_PCT), TK("REVERB", 3, -1, F_PCT) } },
+  { "MASTER", { MS("WIDTH", M_WIDE), MS("PUNCH", M_PUSH), MS("DRIVE", M_DRIVE), MS("LEVEL", M_LEVEL) } },
 };
 /* HOME: the song. F1-F4 banks, F5 FILE (save, load, new, demos), F6 MIND */
 static const bank B_HOME[4] = {
-  { "SONG", { { "TEMPO", K_SONG, F_INT, 0, 0, 0 }, { "SWING", K_SONG, F_PCT, 1, 0, 0 }, { "KEY", K_SONG, F_CH, 2, 12, KEY_NAMES }, { "SCALE", K_SONG, F_CH, 3, NSCALE, SCALE_NAMES } } },
+  { "SONG", { { "TEMPO", K_SONG, F_INT, 0, 0, 0 }, { "SWING", K_SONG, F_PCT, 1, 0, 0 }, { "METER", K_SONG, F_CH, 6, NMETER, METER_NAMES }, NONE } },
   { "SCENE", { { "THEN", K_SCENE, F_CH, 0, 9, (const char *const *)SC_THEN }, { "AFTER", K_SCENE, F_CH, 1, 7, SC_BARS },
     { "EMPTY TRACKS", K_SCENE, F_CH, 2, 2, SC_EMPTY }, { "NAME", K_SCENE, F_CH, 3, NSCN, SCENE_NAMES } } },
-  { "TUNING", { { "TUNING", K_SONG, F_CH, 4, NTUNE, TUNE_NAMES }, { "CENTS", K_SONG, F_BIP, 5, 0, 0 }, { "METER", K_SONG, F_CH, 6, NMETER, METER_NAMES }, { "KEYS", K_UI, F_CH, 1, 2, FOLD_C } } },
-  { "OUTSIDE", { { "MIDI OUT", K_IO, F_CH, IO_MIDI, NIO_MIDI, IO_MIDI_NAMES }, { "CV GATE", K_IO, F_CH, IO_CV, NT + 1, IO_CV_NAMES },
+  { "KEY", { { "KEY", K_SONG, F_CH, 2, 12, KEY_NAMES }, { "SCALE", K_SONG, F_CH, 3, NSCALE, SCALE_NAMES }, { "TUNING", K_SONG, F_CH, 4, NTUNE, TUNE_NAMES }, { "CENTS", K_SONG, F_BIP, 5, 0, 0 } } },
+  { "SETUP", { { "MIDI OUT", K_IO, F_CH, IO_MIDI, NIO_MIDI, IO_MIDI_NAMES }, { "CV GATE", K_IO, F_CH, IO_CV, NT + 1, IO_CV_NAMES },
     { "PEDAL", K_IO, F_CH, IO_PEDAL, NIO_PEDAL, IO_PEDAL_NAMES }, { "OUTPUTS", K_IO, F_CH, IO_OUTS, 2, IO_OUTS_NAMES } } },
 };
-static const int MIXB[4] = { 0, 1, 2, 4 };   /* MIX: levels 1-4, 5-8, the track, the master (tempo and tuning moved to HOME) */
-static const bank B_MIND = { "MIND", { { "CHORDS", K_MIND, F_INT, 0, 0, 0 }, { "DEGREE", K_MIND, F_INT, 1, 0, 0 }, { "COLOUR", K_MIND, F_INT, 2, 0, 0 }, { "EACH", K_MIND, F_INT, 3, 0, 0 } } };
+static const bank B_MIND = { "CHORDS", { { "HOW MANY", K_MIND, F_INT, 0, 0, 0 }, { "DEGREE", K_MIND, F_INT, 1, 0, 0 }, { "COLOUR", K_MIND, F_INT, 2, 0, 0 }, { "LENGTH", K_MIND, F_INT, 3, 0, 0 } } };
 static const char *const DROP_NAMES[NDROP] = { "BOOM", "CUT", "SWEEP", "DEEP", "NONE" };
 static const bank B_FXM[3] = {
-  { "TRICKS", { MS("GATE DEPTH", M_GATE_DEPTH), MS("FREEZE GRN", M_FREEZE_SIZE), MS("TWIST GRN", M_TWIST_SIZE), { "DROP", K_SONG, F_CH, 12, NDROP, DROP_NAMES } } },
+  { "TRICKS", { MS("GATE DEPTH", M_GATE_DEPTH), MS("FREEZE SIZE", M_FREEZE_SIZE), MS("OCT SIZE", M_TWIST_SIZE), { "DROP", K_SONG, F_CH, 12, NDROP, DROP_NAMES } } },
   { "DELAY REVERB", { TK("DELAY", 2, -1, F_PCT), TK("REVERB", 3, -1, F_PCT), { "DELAY TIME", K_MAS, F_CH, M_DLY_TIME, 4, DLYT_C }, MS("REVERB SIZE", M_REV_SIZE) } },
   { "GATES", { { "GATE 1", K_SONG, F_CH, 8, NGATE, GATE_NAMES }, { "GATE 2", K_SONG, F_CH, 9, NGATE, GATE_NAMES }, { "GATE 3", K_SONG, F_CH, 10, NGATE, GATE_NAMES }, { "GATE 4", K_SONG, F_CH, 11, NGATE, GATE_NAMES } } },
 };
@@ -332,19 +325,19 @@ static const char *const FXP[FX_COUNT][4] = {
   { "", "", "", "" }, { "DRIVE", "CURVE", "TONE", "MIX" }, { "BITS", "RATE", "MIX", "" }, { "LOW", "MID", "HIGH", "MID FREQ" },
   { "RATE", "DEPTH", "MIX", "WIDTH" }, { "RATE", "DEPTH", "FEEDBACK", "MIX" }, { "RATE", "DEPTH", "MIX", "FEEDBACK" },
   { "SHIFT", "MIX", "FEEDBACK", "" }, { "DEPTH", "TIME", "UPWARD", "MIX" }, { "TIME", "FEEDBACK", "MIX", "PING PONG" },
-  { "HOLD", "GRAIN", "PITCH", "MIX" }, { "PITCH", "HARMONY", "FORMANT", "ROBOT" }, { "CURVE", "DEPTH", "LENGTH", "TARGET" },
-  { "WIDTH", "LOW CUT", "", "" }, { "AMOUNT", "LOW", "PUNCH", "WIDE" }, { "SIZE", "DAMP", "MIX", "PRE DELAY" }, { "DEPTH", "LENGTH", "CURVE", "FROM" },
+  { "HOLD", "GRAIN", "PITCH", "MIX" }, { "PITCH", "HARMONY", "FORMANT", "ROBOT" }, { "RHYTHM", "DEPTH", "LENGTH", "TARGET" },
+  { "WIDTH", "LOW CUT", "", "" }, { "AMOUNT", "LOW", "MID", "WIDTH" }, { "SIZE", "DAMP", "MIX", "PRE DELAY" }, { "DEPTH", "LENGTH", "CURVE", "FROM" },
   { "CHORD", "DECAY", "BRIGHT", "MIX" }, { "CUTOFF", "RESO", "MOTION", "MORPH" }, { "SIZE", "DECAY", "MIX", "SHINE" } ,
   { "ATTACK", "SUSTAIN", "DRIVE", "MIX" }, { "WEAR", "WOBBLE", "DRIVE", "AGE" }, { "QUALITY", "LOSS", "WASH", "MIX" },
   { "TIME", "SHIFT", "FEEDBACK", "MIX" }, { "DRIVE", "TONE", "FEEDBACK", "MIX" }, { "TIME", "PITCH", "FEEDBACK", "MIX" },
   { "VOWEL", "WALK", "SHARPNESS", "MIX" }, { "RATE", "DEPTH", "SHAPE", "STEREO" }, { "GAIN", "BASS", "TREBLE", "CABINET" },
-  { "AMOUNT", "SIZE", "DARK", "MIX" }, { "CATCH", "LENGTH", "SPEED", "MIX" }};
+  { "AMOUNT", "SIZE", "DARK", "MIX" }, { "MODE", "LENGTH", "SPEED", "MIX" }};
 static const bank B_SEQ[6] = {
   { "STEP", { { "VELOCITY", K_STEP, F_INT, 0, 0, 0 }, { "LENGTH", K_STEP, F_INT, 1, 0, 0 }, { "PITCH", K_STEP, F_INT, 2, 0, 0 }, { "CHANCE", K_STEP, F_INT, 3, 0, 0 } } },
   { "ROW", { { "LENGTH", K_ROW, F_INT, 0, 0, 0 }, { "RATE", K_ROW, F_CH, 1, RT_COUNT, RATE_NAMES }, { "DIRECTION", K_ROW, F_CH, 2, DIR_COUNT, DIR_NAMES }, { "SWING", K_ROW, F_INT, 3, 0, 0 } } },
   { "TIMING", { { "NUDGE", K_STEP, F_INT, 4, 0, 0 }, { "REPEATS", K_STEP, F_INT, 5, 0, 0 }, { "RAMP", K_STEP, F_INT, 6, 0, 0 }, { "HUMAN", K_STEP, F_INT, 7, 0, 0 } } },
-  { "LOGIC", { { "CONDITION", K_STEP, F_CH, 8, C_COUNT, COND_NAMES }, { "LOCK", K_STEP, F_INT, 9, 0, 0 }, { "ON", K_STEP, F_INT, 11, 0, 0 }, { "VALUE", K_STEP, F_INT, 10, 0, 0 } } },
-  { "MORE", { { "NOTE", K_ROW, F_INT, 4, 0, 0 }, { "PICK ONE", K_ROW, F_INT, 5, 0, 0 }, { "ROW", K_ROW, F_INT, 6, 0, 0 }, { "ALL ROWS", K_ROW, F_INT, 7, 0, 0 } } },
+  { "LOGIC", { { "CONDITION", K_STEP, F_CH, 8, C_COUNT, COND_NAMES }, { "LOCK", K_STEP, F_INT, 9, 0, 0 }, { "KNOB", K_STEP, F_INT, 11, 0, 0 }, { "VALUE", K_STEP, F_INT, 10, 0, 0 } } },
+  { "ROW 2", { { "NOTE", K_ROW, F_INT, 4, 0, 0 }, { "TAKE TURNS", K_ROW, F_INT, 5, 0, 0 }, { "THIS ROW", K_ROW, F_INT, 6, 0, 0 }, { "ALL LENGTHS", K_ROW, F_INT, 7, 0, 0 } } },
   { "TOOLS", { { "P1", K_TOOL, F_INT, 0, 0, 0 }, { "P2", K_TOOL, F_INT, 1, 0, 0 }, { "P3", K_TOOL, F_INT, 2, 0, 0 }, { "P4", K_TOOL, F_INT, 3, 0, 0 } } },
 };
 
@@ -398,7 +391,7 @@ static const bank *cur_bank(int *name_ok)
     }
     if (SONG.trk[UI.track].engine == E_OBJ) return &B_OBJ[b % 4];       /* no envelopes or LFOs: the object again */
     return pg == PG_ENV ? &B_ENV[b] : &B_MOD[b];
-  case PG_MIX: return &B_MIX[MIXB[b & 3]];
+  case PG_MIX: return &B_MIX[b & 3];
   case PG_HOME: return &B_HOME[b & 3];
   case PG_FX:
     if (b < 3) {
@@ -459,7 +452,7 @@ static float ctl_get(const ctl *c)
     if (c->slot == 3) { int k = SONG_SCN[UI.sel_clip]; return (float)(k > 0 && k <= NSCN ? k - 1 : UI.sel_clip) / (float)(NSCN - 1); }
     int v = c->slot == 0 ? (int)(f & 0xFF) : c->slot == 1 ? bars_i((int)(f >> 8 & 0xFF)) : (int)(f >> 16 & 1);
     return (float)v / (float)(c->n - 1); }
-  case K_UI: return c->slot == 0 ? (float)UI.mslot / 7.0f : (float)(UI.fold != 0);
+  case K_UI: return (float)UI.mslot / 7.0f;
   case K_LFOF: return (float)(tr->spare[1] >> (8 * c->slot) & 255) / 255.0f;
   case K_SONG: if (c->slot == 12) return (float)(SONG_DROP % NDROP) / (NDROP - 1);
     if (c->slot >= 8) return (float)(SONG.gate_sel[c->slot - 8] & (NGATE - 1)) / (NGATE - 1);
@@ -697,7 +690,7 @@ static void ctl_turn(const ctl *c, float d)
                viz_touch(s == SL_CUT || s == SL_RES ? VT_FILTER : s == SL_A_POS || s == SL_B_POS ? VT_TABLE : s == SL_DRIVE ? VT_DRIVE : VT_OTHER, v, d); if (s >= SL_MAC0 && s < SL_MAC0 + 4) { vibe_param_set(P_MAC0 + UI.track * 4 + s - SL_MAC0, v); mac_route(tr, s - SL_MAC0); }
                break; }
   case K_DP: tr->p[UI.row * DSLOTS + c->slot] = v; break;
-  case K_UI: if (c->slot == 0) UI.mslot = choice(v, 8); else { UI.fold = v > 0.5f; } break;
+  case K_UI: UI.mslot = choice(v, 8); break;
   case K_LFOF: { uint32_t *sp = &tr->spare[1]; int sh = 8 * c->slot; *sp = (*sp & ~(255u << sh)) | (uint32_t)(v * 255.0f + 0.5f) << sh; break; }
   case K_MAS: param_set(P_DLY_TIME + c->slot, c->slot == M_DLY_TIME ? v * 3.0f : v); break;
   case K_TRK: { int t = c->slot < 0 ? UI.track : c->slot / 4, k = c->slot < 0 ? c->slot + 4 : c->slot % 4;
@@ -736,7 +729,7 @@ static void demo_tick(void)
     param_set(P_TR0 + k, 1);
     demo_trick_off = f + 60 + (int)(vd_rand() % 90);
     demo_next_trick = f + 400 + (int)(vd_rand() % 500);
-    static const char *const SAY[10] = { "GATE", "ALTERNATE", "FREEZE", "GATE", "TALK", "STUTTER", "GATE", "TWIST UP", "HIGH PASS", "DIVE" };
+    static const char *const SAY[10] = { "GATE", "ALTERNATE", "FREEZE", "GATE", "TALK", "STUTTER", "GATE", "OCTAVE UP", "HIGH PASS", "DIVE" };
     ui_toast(k >= TR_GATE1 && k < TR_GATE1 + 4 ? gate_name(k - TR_GATE1) : SAY[(unsigned)(f / 7) % 10]);
     if ((vd_rand() & 7) == 0) { REQ.build_req++; UI.builds++; }
   }
@@ -861,6 +854,17 @@ static const char *mod_label(int k)
   if (k == 1 && UI.page == PG_ENV && (UI.bank[PG_ENV] & 7) == 2) return "RESPONSE";
   return S[k];
 }
+/* the captions over the F keys hold seven letters: a longer name has a short one here, or INSERT 1, 2 and 3 all read INSERT */
+static const char *cap7(const char *s)
+{
+  static const char *const C[][2] = { { "INSERT 1", "INSERT1" }, { "INSERT 2", "INSERT2" }, { "INSERT 3", "INSERT3" }, { "LEVEL 1-4", "LEV 1-4" }, { "LEVEL 5-8", "LEV 5-8" },
+    { "DELAY REVERB", "DLY REV" }, { "DLY REV MORE", "REV DLY" }, { "RESPONSE", "RESPONS" }, { "SPECTRUM", "SPECTR" }, { "ON OSC A", "TO OSCA" }, { "ON OSC B", "TO OSCB" },
+    { "NEW / DEMOS", "NEW" }, { "RECORD WAV", "REC WAV" }, { "REC SONG", "SONG" }, { "REC INPUT", "INPUT" }, { "ADD FOLDER", "FOLDER" }, { "SAVE SOUND", "SAVE" },
+    { "CONTINUE", "GO ON" }, { "NEW SONG", "NEW" }, { "MY SONGS", "SONGS" }, { "ON / OFF", "ON OFF" }, { "ALL TRACKS", "ALL TRK" }, { "SOLO ROW", "SOLO" },
+    { "DRAWBARS", "DRAWBAR" }, { "ATTRACTOR", "ATTRACT" }, { "ENSEMBLE", "ENSMBLE" } };
+  for (unsigned i = 0; i < sizeof C / sizeof C[0]; i++) { const char *a = C[i][0], *b = s; while (*a && *a == *b) a++, b++; if (*a == *b) return C[i][1]; }
+  return s;
+}
 /* HOME: the six buttons under the grid, SHIFT + F1-F6 too. What they work on is what the frame is round */
 static const char *const HTOOL[2][6] = { { "COPY", "CUT", "PASTE", "CLEAR", "DOUBLE", "STOP" }, { "COPY", "CUT", "PASTE", "CLEAR", "NEW", "CLONE" } };
 static void labels(void)
@@ -880,7 +884,7 @@ static void labels(void)
     else if (UI.mind) { static const char *const MB_[6] = { "ON / OFF", "FOLLOW", "ALL TRACKS", "DICE", "STYLE", "BACK" }; s = MB_[i]; }
     else if (UI.clips) { static const char *const CB_[6] = { "CLIP 1", "CLIP 2", "CLIP 3", "CLIP 4", "CLIP 5", "CLIP 6" }; s = CB_[i]; }
     else if (pg == PG_ENV || pg == PG_MOD) s = mod_label(i);
-    else if (pg == PG_HOME) s = i == 3 && UI.bank[pg] == 9 ? B_SCREEN.name : i < 4 ? B_HOME[i].name : i == 4 ? "SONGS" : "MIND";
+    else if (pg == PG_HOME) s = i == 3 && UI.bank[pg] == 9 ? B_SETUP2.name : i < 4 ? B_HOME[i].name : i == 4 ? "SONGS" : "CHORDS";
     else if (i < n) { int keep = UI.bank[pg]; UI.bank[pg] = keep == 6 + i ? keep : i; const bank *b = cur_bank(0); s = b->name; UI.bank[pg] = keep; }
     if (!UI.over && !UI.start && !UI.mind && !UI.lab && !UI.clips && pg == PG_SOUND && is_drum() && i >= 4) s = i == 4 ? "KIT -" : "KIT +";
     if (!UI.over && !UI.start && !UI.mind && !UI.lab && !UI.clips && pg == PG_SOUND && i == 5 && n < 6 && samp_eng((int)SONG.trk[UI.track].engine)) s = "SAMPLE";
@@ -888,7 +892,7 @@ static void labels(void)
       static const char *const SQ[6] = { "COPY", "PASTE", "DOUBLE", "DUP ROW", "SOLO ROW", "CLEAR" };
       if (pg == PG_HOME) s = HTOOL[UI.whole != 0][i]; else if (pg == PG_SEQ) s = SQ[i]; }
     if (!UI.over && !UI.start && !UI.mind && !UI.lab && !UI.clips && pg == PG_MIX && i >= 4) s = i == 4 ? "MUTE" : "SOLO";
-    vibe_label(VB_F1 + i, s[0] ? s : " ");          /* an F key with nothing on this page: blank, not "F4" */
+    vibe_label(VB_F1 + i, s[0] ? cap7(s) : " ");          /* an F key with nothing on this page: blank, not "F4" */
   }
 }
 static int back_pg[8], back_n, going_back; static uint32_t page_seq;   /* RETURN: the pages you came from, and what was changed since */
@@ -901,7 +905,7 @@ static void page_set(int p)
 }
 void ui_init(void)
 {
-  UI.page = PG_SOUND; UI.octave = 0; UI.sel_clip = 0; UI.fold = 1;
+  UI.page = PG_SOUND; UI.octave = 0; UI.sel_clip = 0;
   for (int k = 0; k < NTOOL; k++) for (int p = 0; p < 4; p++) UI.tool_p[k][p] = TOOLS[k].def[p];
   labels();
 }
@@ -934,11 +938,11 @@ static void play_note(int note, int vel, int on)
   int key = clampi(note, 0, 127);
   if (!on) { if (started[key]) { live_push(started_t[key], started[key] - 1, vel, 0); started[key] = 0; } return; }
   if (started[key]) live_push(started_t[key], started[key] - 1, 0, 0);
-  if (UI.fold && !is_drum()) note = scale_fold((int)SONG.scale, (int)SONG.key, note);
+  if (KEYS_FOLD && !is_drum()) note = scale_fold((int)SONG.scale, (int)SONG.key, note);
   note = clampi(note, 0, 127);
   started[key] = (uint8_t)(note + 1); started_t[key] = (uint8_t)UI.track;
   live_push(UI.track, note, vel, on);
-  if (UI.rec && VZ.playing) { if (rec_note(UI.track, note, vel, UI.fold, (int)SONG.scale, (int)SONG.key) >= 0) UI.dirty = 1; }
+  if (UI.rec && VZ.playing) { if (rec_note(UI.track, note, vel, KEYS_FOLD, (int)SONG.scale, (int)SONG.key) >= 0) UI.dirty = 1; }
 }
 
 /* a tap on a row, a drum or a slice: the sound itself, for a moment, so a slow one is heard too */
@@ -1332,10 +1336,10 @@ static int save_to(int s)
 {
   char t[48], n[4];
   if (!SONG_NAME[0] || auto_name(SONG_NAME)) { scpy(t, "SONG "); scat(t, vg_itoa(s + 1, n)); int i = 0; for (; t[i] && i < 11; i++) SONG_NAME[i] = t[i]; SONG_NAME[i] = 0; }
-  uint32_t was = SONG_SLOT; SONG_SLOT = (uint32_t)s + 1; SONG_CHANGED = 0;
+  uint32_t was = SONG_SLOT; int lit = !CALM; SONG_SLOT = (uint32_t)s + 1; SONG_CHANGED = 0;
   if (song_save(s) < 0) { SONG_SLOT = was; ui_toast("COULD NOT SAVE"); return 0; }
   UI.slot = s; song_save(-1); UNSAVED = 0; UI.dirty = 0;     /* (the copy kept by itself learns its slot too) */
-  scpy(t, "SAVED: "); scat(t, SONG_NAME); scat(t, ", SLOT "); scat(t, vg_itoa(s + 1, n)); ui_toast(t); return 1;
+  scpy(t, "SAVED: "); scat(t, SONG_NAME); scat(t, ", SLOT "); scat(t, vg_itoa(s + 1, n)); if (lit && CALM) scat(t, ", LIGHT SHOW OFF"); ui_toast(t); return 1;
 }
 static void quick_save(void)
 {
@@ -1695,7 +1699,7 @@ static void ui_button(const vibe_event *e)
     int k = b - VB_F1;
     if (UI.clips) { UI.sel_clip = k; { char t[12] = "CLIP "; t[5] = (char)('1' + k); t[6] = 0; ui_toast(t); } return; }
     if (UI.mind) {
-      if (k == 0) { mind_set(!MIND_ON, MIND_LEN, MIND_N); ui_toast(MIND_ON ? "MIND ON" : "MIND OFF"); }
+      if (k == 0) { mind_set(!MIND_ON, MIND_LEN, MIND_N); ui_toast(MIND_ON ? "CHORDS ON" : "CHORDS OFF"); }
       else if (k == 1) { int t = UI.track; SONG.trk[t].spare[0] = (SONG.trk[t].spare[0] & ~3u) | (uint32_t)((TRK_FOLLOW(t) + 1) % MF_COUNT); ui_toast(MF_NAMES[TRK_FOLLOW(t)]); }
       else if (k == 3) { mind_dice(UI.frame * 7919u + (uint32_t)VZ.bar); if (!MIND_ON) mind_set(1, MIND_LEN, MIND_N); UI.mind_sel = 0; ui_toast("NEW CHORDS"); }
       else if (k == 4) { int st = (MIND_STYLE + 1) % NMSTYLE; mind_style(st); UI.mind_sel = 0; ui_toast(MSTYLE_NAMES[st]); }
@@ -1720,7 +1724,7 @@ static void ui_button(const vibe_event *e)
       if (k == 4) { over_open(OV_FILE); return; }
       if (k == 5) { UI.mind = 1; labels(); return; }
       UI.bank[PG_HOME] = UI.bank[PG_HOME] == k && alt_bank(k) ? 6 + k : k; labels();
-      if (k == 3) ui_toast(UI.bank[PG_HOME] == 3 ? "OUTSIDE   F4 AGAIN: SCREEN" : "SCREEN"); return; }
+      if (k == 3) ui_toast(UI.bank[PG_HOME] == 3 ? "SETUP   F4 AGAIN: LIGHT SHOW, KEYS" : "SETUP 2"); return; }
     if (UI.page == PG_SOUND && UI.shift && k == 2 && SONG.trk[UI.track].engine == E_WAVE) {   /* LAB */
       UI.lab = 1; UI.lab_bank = 0; int ta = choice(SONG.trk[UI.track].p[SL_A_TAB], NTAB); if (ta >= T_LAB) UI.lab_u = ta - T_LAB;
       labels(); return;
@@ -1762,7 +1766,7 @@ static void ui_button(const vibe_event *e)
     if (UI.rec && !(REQ.play & 1)) REQ.play++;
     ui_toast(UI.rec ? "RECORDING" : "REC OFF");
     break;
-  case VB_OCT_DOWN: if (UI.shift) { UI.fold = !UI.fold; ui_toast(UI.fold ? "FOLD TO SCALE" : "ALL NOTES"); break; } UI.octave = clampi(UI.octave - 1, -3, 3); break;
+  case VB_OCT_DOWN: if (UI.shift) { io_set(IO_KEYS, IO[IO_KEYS] + 1); ui_toast(KEYS_FOLD ? "KEYS PLAY: IN SCALE" : "KEYS PLAY: ALL NOTES"); break; } UI.octave = clampi(UI.octave - 1, -3, 3); break;
   case VB_OCT_UP: UI.octave = clampi(UI.octave + 1, -3, 3); break;
   case VB_LEFT: if (UI.page == PG_SEQ && UI.layout == 1) { UI.half = clampi(UI.half - 1, 0, 15); UI.step_page = UI.half / 2; break; }
     if (UI.page == PG_SEQ) { int np = seq_pages(); if (np == 1) ui_toast("ONE PAGE: F2 ROW, LENGTH"); UI.step_page = (UI.step_page - 1 + np) % np; UI.cursor = UI.step_page * 16 + (UI.cursor & 15); } else page_set(KPG[(tab_of(UI.page) + 5) % 6]); break;
@@ -1835,22 +1839,22 @@ static const char *const HELP[PG_COUNT + 2][26] = {
   { "F1 / F2", "amp envelope / env 2 (again: response)", "F3 / F4", "LFO 1 / LFO 2", "F5", "matrix: DATA picks a row", "DATA / ENC B", "walk through them all",
     "F6", "four macros", "DRUMS", "F1-F4 decay, level, tune, pan: again for sounds 5-8", "SHIFT + F", "that bank back to the engine's own",
     "STAGE > DRAW", "draw the LFO shapes", "RETURN", "undo (SHIFT: clear automation)" },
-  { "F1 / F2", "levels of tracks 1-4 / 5-8", "F3", "this track: level, pan, delay, reverb", "F4", "master: wide, push, drive, level",
+  { "F1 / F2", "levels of tracks 1-4 / 5-8", "F3", "this track: level, pan, delay, reverb", "F4", "master: width, punch, drive, level",
     "F5 / F6", "mute / solo this track (or tap M, S)", "PADS 1-8 / 9-16", "mute / solo tracks", "DRAG A FADER", "the track's level", "DATA / PUSH", "track / mute it, or bring it back", "ENC B", "bank", "RETURN", "undo" },
   { "F1-F3", "the track's three inserts: DATA picks the effect", "F4", "tricks: DATA picks one, PUSH on / off", "F5", "delay and reverb (again: more)",
     "F6 GATES", "draw the gates (DATA: which, PUSH: on this track)", "TRICKS", "hold one: a pad or the display (SHIFT: latch)",
     "REC + A TRICK", "record it into the clip", "SHIFT + REC / STOP", "build / drop", "ENC A / B", "track / bank" },
   { "ROWS ON THE LEFT", "tap one: the pads are its steps", "PADS / TAP A CELL", "a step on or off", "HOLD A STEP", "pad or cell; ENC edits it, on SOUND, MOD: a lock",
-    "A B / PUSH / DATA", "walk to a step, a row / on or off / the track", "F1-F4", "step, row (length, rate), timing, logic", "F5 / F6", "more / TOOLS (DATA picks, PUSH tries)",
+    "A B / PUSH / DATA", "walk to a step, a row / on or off / the track", "F1-F4", "step, row (length, rate), timing, logic", "F5 / F6", "row 2 / TOOLS (DATA picks, PUSH tries)",
     "PAGE BOXES", "tap to see steps 17-32 ...", "SHIFT + F1-F6", "copy, paste, double, dup row, solo row, clear", "SHIFT + MENU", "pads: steps, rows or slices",
     "CHOP", "the rows are its slices: CUT 1, CUT 2 ...", "REC", "record keys and knobs", "SHIFT + PUSH", "save the song", "RETURN", "undo" },
   { "TAP A CELL", "edit that clip, K6: its steps; again: on or off", "TAP A SCENE", "play the whole row; the frame goes round it", "TAP A TRACK", "pick it; again: name it",
-    "CLIP / SCENE", "what the buttons work on (A left of track 1: SCENE)", "THE BUTTONS", "SHIFT + F1-F6: copy cut paste clear, NEW CLONE", "F1", "tempo, swing, key, scale",
-    "F2", "the scene: then, after, empty tracks, name", "F3 / F4", "tuning, keys / MIDI, CV (again: LIGHT SHOW)",
-    "F5 SONGS", "save, open, new, name, record (or tap SONGS)", "F6 MIND", "the song's chords", "A B / PUSH", "walk the grid / the scene. SHIFT + PAD 9-16: a clip",
+    "CLIP / SCENE", "what the buttons work on (A left of track 1: SCENE)", "THE BUTTONS", "SHIFT + F1-F6: copy cut paste clear, NEW CLONE", "F1", "tempo, swing, meter",
+    "F2", "the scene: then, after, empty tracks, name", "F3 / F4", "key, scale, tuning / MIDI, CV (again: LIGHT SHOW, KEYS)",
+    "F5 SONGS", "save, open, new, name, record (or tap SONGS)", "F6 CHORDS", "the chords under the song, and who follows them", "A B / PUSH", "walk the grid / the scene. SHIFT + PAD 9-16: a clip",
     "KNOBS PRESSED", "A: track on / off, B: clip on / off (VIBE Box)" },
   { "PADS 1-8", "launch scenes 1-8", "PADS 9-16", "mute tracks 1-8", "RETURN", "back to the page" },
-  { "F1", "MIND on or off", "DATA", "which chord", "PUSH", "hold it: it plays on till you PUSH again", "ENC 1-4", "how many chords, degree, colour, how long each",
+  { "F1", "the chords on or off", "DATA", "which chord", "PUSH", "hold it: it plays on till you PUSH again", "ENC 1-4", "how many chords, degree, colour, how long each",
     "ENC B", "a style: drone, lament, lift, hope ...", "PADS 1-8", "hold: that chord now",
     "PADS 9-16", "track 1-8 follows: off, move, chord, bass", "F2 / F3", "this track's follow / all tracks", "F4 / F5", "dice / next style",
     "RETURN", "back to the page" },
@@ -1863,7 +1867,7 @@ static void draw_help(void)
   vg_clear(C_BG);
   vg_rect(0, 0, 480, 34, 0x14121C);
   cat_header(18, 18);
-  char t[40]; scpy(t, UI.mind ? "MIND" : UI.clips ? "CLIPS" : KNAME[tab_of(UI.page)]); scat(t, ": CONTROLS");
+  char t[40]; scpy(t, UI.mind ? "CHORDS" : UI.clips ? "CLIPS" : KNAME[tab_of(UI.page)]); scat(t, ": CONTROLS");
   vg_text(t, 38, 9, VG_BOLD, C_MAG, 0);
   vg_text("HOME or RETURN closes", 472, 10, VG_SMALL, C_DIM, 2);
   int rh = n > 12 ? 21 : 22;
@@ -3016,7 +3020,7 @@ static void draw_fx(void)
       for (int i = 0; i <= 128; i += 2) { float v = clampf(TRING[UI.track][(st + (uint32_t)(i * 9)) & (TRN - 1)] * 3.0f, -1, 1), px = (float)(x + 10 + i), py = cy - v * 10.0f;
         if (i) vg_line(lx, ly, px, py, 1, vg_mix(0x17141F, TCOL[UI.track], 0.3f + 0.7f * SIG.env[UI.track])); lx = px; ly = py; } }
   }
-  static const char *const TN[16] = { "FREEZE", "FRZ ALL", "DIVE", "STUTTER", "ALT", "UP", "TALK", "DOWN", "GATE 1", "GATE 2", "GATE 3", "GATE 4", "LOW P", "HIGH P", "REVERSE", "TAPE" };
+  static const char *const TN[16] = { "FREEZE", "FRZ ALL", "DIVE", "STUTTER", "OCT ALT", "OCT UP", "TALK", "OCT DN", "GATE 1", "GATE 2", "GATE 3", "GATE 4", "LOW P", "HIGH P", "REVERSE", "TAPE" };
   for (int i = 0; i < 16; i++) {
     int x = 10 + (i % 8) * 58, y = 162 + (i / 8) * 42, on = (REQ.trick >> i) & 1, clip = VZ.playing && (SEQ_TRICK >> i & 1);
     vg_round(x, y, 54, 36, 6, on ? vg_mix(C_MAG, 0xFFFFFF, CALM ? 0 : SIG.kick * 0.35f) : clip ? vg_mix(0x0E3A44, C_CYAN, CALM ? 0.15f : SIG.kick * 0.3f) : 0x17141F);     /* the clip plays it: cyan; both pulse with the kick */
@@ -3046,8 +3050,8 @@ static void draw_mind(void)
 {
   vg_rect(0, 36, 480, 226, C_BG);
   char b[24], n2[8];
-  vg_text("MIND", 10, 46, VG_BOLD, MIND_ON ? C_LIME : C_DIM, 0);
-  vg_text(MIND_ON ? "ON" : "OFF  (F1)", 62, 47, VG_SMALL, MIND_ON ? C_LIME : C_DIM, 0);
+  vg_text("CHORDS", 10, 46, VG_BOLD, MIND_ON ? C_LIME : C_DIM, 0);
+  vg_text(MIND_ON ? "ON" : "OFF  (F1)", 84, 47, VG_SMALL, MIND_ON ? C_LIME : C_DIM, 0);
   { int st = mind_style_now(); scpy(b, st >= 0 ? MSTYLE_NAMES[st] : "OWN CHORDS"); vg_text(b, 240, 46, VG_BOLD, C_AMBER, 1); }
   scpy(b, MLEN_NAMES[MIND_LEN]); scat(b, " EACH"); vg_text(b, 470, 47, VG_SMALL, C_DIM, 2);
   int n = MIND_N, now = MIND_ON ? MIND_NOW : -1;

@@ -13,9 +13,11 @@ TAP 445 162
 SHOT first-name
 F 6
 F 6
+F 1
 ENC 1 -21
-ENC 3 5
-ENC 4 -2
+F 3
+ENC 1 5
+ENC 2 -2
 SHOT first-song
 # the drums: kick on the beats, a snare, the hats in between
 K 6

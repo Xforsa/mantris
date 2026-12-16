@@ -51,11 +51,11 @@ LAB (SHIFT + F3 on a WAVE track) builds a wavetable out of two others. Layer the
 
 Every synth track has eleven filter types, two envelopes, two LFOs (with a shape you draw and a fade in), an eight-slot mod matrix and four macros. 276 sounds come built in, at least eight per engine.
 
-MIND, the chord brain (HOME page, F6): up to eight chords walk under the song, picked by hand or rolled in one of eight styles. Each track follows its own way: MOVE shifts the melody along the scale, CHORD pulls notes to the nearest chord tone, BASS plays the root. Hold pads 1-8 to jump to a chord live.
+CHORDS, the chord brain (HOME page, F6): up to eight chords walk under the song, picked by hand or rolled in one of eight styles. Each track follows its own way: MOVE shifts the melody along the scale, CHORD pulls notes to the nearest chord tone, BASS plays the root. Hold pads 1-8 to jump to a chord live.
 
 Drums: any of the eight slots can be any drum sound, and 16 kits are there to start from. Each drum track can morph toward a second kit B, by a fixed amount, by how hard you hit, or wandering a little on every hit.
 
-Three inserts per track from 30 effects (distortion, crush, EQ, chorus, phaser, flanger, frequency shift, compressor, delay, freeze, twist, gate, wide, push, space, pump, resonate: six strings tuned to the key, motion: a filter that sweeps with the tempo and morphs low / band / high / notch, cosmos: a long drifting hall, transient, tape, lossy, spiral, grind, grains, vowel, tremolo, amp, blur, and catch: it loops the moment you just heard), plus delay and reverb sends, four gates you draw and put on any track, filters and gates that glide in and out in time, and a master chain.
+Three inserts per track from 30 effects (distortion, crush, EQ, chorus, phaser, flanger, frequency shift, compressor, delay, freeze, pitch, gate, width, punch, reverb, pump, resonate: six strings tuned to the key, filter: one that sweeps with the tempo and morphs low / band / high / notch, big hall: a long drifting hall, transient, tape, lossy, spiral, grind, grains, vowel, tremolo, amp, blur, and looper: it loops the moment you just heard), plus delay and reverb sends, four gates you draw and put on any track, filters and gates that glide in and out in time, and a master chain.
 
 Eight tunings around the song's key: equal, just, Pythagorean, meantone, quarter tones on the third and seventh, slendro, pelog, stretched, plus a global offset in cents.
 
@@ -81,13 +81,13 @@ Sixteen tricks on the FX page, held on a pad or on the display (freeze, stutter,
 
 ## Outside
 
-On the HOME page (K1), F4 (OUTSIDE):
+On the HOME page (K1), F4 (SETUP):
 - MIDI OUT: off, notes (channel = track, drums on the usual drum notes), or notes plus clock and start / stop.
 - CV GATE: one track's notes on CV OUT (1 V per octave) and GATE OUT.
 - PEDAL: the switch starts and stops, builds and drops, stutters or fills; the expression pedal is the track's first macro.
 - OUTPUTS: on a host with more outputs, every track also on its own pair (OUT 3/4 track 1, OUT 5/6 track 2 ...).
 
-F4 once more (SCREEN), encoder 1: LIGHT SHOW off, no moving pictures behind the pages and no flashes; PERFORM shows the clip grid instead.
+F4 once more (SETUP 2): KEYS PLAY, in the scale or all notes, and LIGHT SHOW: in the demos only (as it comes), off or on. Without it there are no moving pictures behind the pages and no flashes, and PERFORM shows the clip grid.
 
 K1 HOME > F5 SONGS > F4 records the master into `mantris take.wav` on the card; again stops it.
 
@@ -104,7 +104,7 @@ Eleven visuals, each a small simulation driven by the tracks: WARP, SKIN, SMOKE,
 
 ## Demos
 
-Eight demo projects, each in its own style, meter and tuning: ELECTRIC MONK, NIGHT DRIVE (3/4), SERPENT, ROTOR SERMON (6/8), IRON LOTUS, VECTOR TIDE (5/4), GOLDEN HOUR, NEON SPIDER. Together they use most engines, meters, tunings and MIND styles and every sequencer trick (conditions, chance, locks, offsets, directions, rates, swing, groups, LFO fade).
+Eight demo projects, each in its own style, meter and tuning: ELECTRIC MONK, NIGHT DRIVE (3/4), SERPENT, ROTOR SERMON (6/8), IRON LOTUS, VECTOR TIDE (5/4), GOLDEN HOUR, NEON SPIDER. Together they use most engines, meters, tunings and chord styles and every sequencer trick (conditions, chance, locks, offsets, directions, rates, swing, groups, LFO fade).
 
 A knob the clip automates shows a cyan AUTO tag; turn it and the clip's movement pauses until the clip starts again. Tricks the clip plays light up cyan on FX, and pressing a trick pad pauses them the same way.
 
@@ -114,7 +114,7 @@ SHIFT + PUSH saves the song. The SONGS button at the top (a disk with the song's
 
 ## Controls
 
-Six pages on K1-K6: HOME (the song: clips, scenes, names, files, MIND), SOUND, MOD (envelopes, LFOs, matrix, macros), MIX, FX, SEQ. DATA moves the one choice in the middle of the screen, ENC A the track, ENC B the bank. On the two grids they walk: A and B go along the tracks and scenes of HOME and the steps and rows of SEQ, where DATA changes the track. Knobs you can press (the VIBE Box) launch: A stops and starts the track, B plays the clip in the frame. Tap a value at the bottom and DATA turns it. PUSH (a click on DATA) does the page's main thing: on SOUND it opens every instrument in one grid, where you hear one with the song before you keep it, and MY SOUNDS, eight slots for your own sounds and kits that load on any track of any song. Taps work on most of the display. HOME shows what every control does on the current page. Everything is in the [manual](https://xforsa.github.io/mantris/manual/en.html) and on one page in the [cheat sheet](https://xforsa.github.io/mantris/#cheat).
+Six pages on K1-K6: HOME (the song: clips, scenes, names, files, CHORDS), SOUND, MOD (envelopes, LFOs, matrix, macros), MIX, FX, SEQ. DATA moves the one choice in the middle of the screen, ENC A the track, ENC B the bank. On the two grids they walk: A and B go along the tracks and scenes of HOME and the steps and rows of SEQ, where DATA changes the track. Knobs you can press (the VIBE Box) launch: A stops and starts the track, B plays the clip in the frame. Tap a value at the bottom and DATA turns it. PUSH (a click on DATA) does the page's main thing: on SOUND it opens every instrument in one grid, where you hear one with the song before you keep it, and MY SOUNDS, eight slots for your own sounds and kits that load on any track of any song. Taps work on most of the display. HOME shows what every control does on the current page. Everything is in the [manual](https://xforsa.github.io/mantris/manual/en.html) and on one page in the [cheat sheet](https://xforsa.github.io/mantris/#cheat).
 
 ## Site
 

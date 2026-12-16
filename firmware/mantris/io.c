@@ -9,13 +9,13 @@ const char *const IO_MIDI_NAMES[NIO_MIDI] = { "OFF", "NOTES", "NOTES+CLOCK" };
 const char *const IO_PEDAL_NAMES[NIO_PEDAL] = { "PLAY", "BUILD", "STUTTER", "FILL" };
 const char *const IO_CV_NAMES[NT + 1] = { "OFF", "TRACK 1", "TRACK 2", "TRACK 3", "TRACK 4", "TRACK 5", "TRACK 6", "TRACK 7", "TRACK 8" };
 const char *const IO_OUTS_NAMES[2] = { "MIX ONLY", "PER TRACK" };
-static const int IO_MAX[IO_N] = { NIO_MIDI, NT + 1, NIO_PEDAL, 2, 2 };
-const char *const IO_LIGHT_NAMES[2] = { "ON", "OFF" };
+static const int IO_MAX[IO_N] = { NIO_MIDI, NT + 1, NIO_PEDAL, 2, NLIGHT, 2 };
+const char *const IO_LIGHT_NAMES[NLIGHT] = { "DEMOS ONLY", "OFF", "ON" }, *const IO_KEYS_NAMES[2] = { "IN SCALE", "ALL NOTES" };
 
 void io_init(void)
 {
   uint8_t b[IO_N];
-  int n = vibe_store_read("io", b, IO_N);               /* (a shorter one is from before LIGHT SHOW) */
+  int n = vibe_store_read("io", b, IO_N);               /* (a shorter one is from before LIGHT SHOW and KEYS PLAY) */
   if (n > 0 && n <= IO_N) for (int k = 0; k < n; k++) IO[k] = b[k] < IO_MAX[k] ? b[k] : 0;
   vibe_clock_out(IO[IO_MIDI] == 2);
 }
