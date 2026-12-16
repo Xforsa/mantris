@@ -18,11 +18,11 @@ const lit = (t, s) => cell(t, s) > 130;
 const cap = i => Buffer.from(new Uint8Array(M(), e.vibe_wasm_labels() + i * 8, 8)).toString('latin1').split('\0')[0].trim();
 // the saved song, for its scenes
 const follow = () => { e.vibe_wasm_event(18, 0, 1, 0, 0); const f = files.get('auto.mts'), w = new Uint32Array(f.buffer.slice(f.byteOffset, f.byteOffset + f.length)), o = []; for (let i = 2; i < w.length;) { const t = w[i++]; if (t & 0x80000000) { const v = w[i++]; for (let j = t & 0x7FFFFFFF; j--;) o.push(v); } else for (let j = t; j--;) o.push(w[i++]); }
-  const CLIP = 16 + 8 * 128 * 3 + 4 + 64 + 48, at = 6 + 8 * 145 + 64 * CLIP; return s => [o[at + s] & 255, o[at + s] >> 8 & 255]; };
-run(30); btn(PUSH); run(300); btn(K1); pad(6); run(1400); say(lit(0, 6) && lit(1, 6), 'the demo plays DROP 2');
+  const CLIP = 16 + 8 * 128 * 3 + 4 + 64 + 48, at = 6 + 8 * 145 + 64 * CLIP; const r = s => [o[at + s] & 255, o[at + s] >> 8 & 255]; r.brain = o[at + 8 + 16 + 128 + 4 + 10] & 1; return r; };
+run(30); btn(PUSH); run(300); btn(K1); pad(6); run(1400); say(lit(0, 6) && lit(1, 6), 'the demo plays DROP 2'); say(follow().brain === 1, 'with the chord brain on');
 btn(F5); btn(F3); run(30); btn(F2); run(60); btn(K1); btn(PLAY); run(400);
 const ghosts = () => { let n = 0; for (let t = 0; t < 8; t++) for (let s = 0; s < 8; s++) if (!(t === 0 && s === 0) && cell(t, s) > 80) n++; return n; };
-say(ghosts() === 0, 'a new song after it: no clip plays'); btn(PLAY); run(100); btn(PLAY); run(300); say(ghosts() === 0, 'and after STOP and PLAY'); btn(PLAY);
+say(ghosts() === 0, 'a new song after it: no clip plays'); say(follow().brain === 0, 'the chord brain is off in it'); btn(PLAY); run(100); btn(PLAY); run(300); say(ghosts() === 0, 'and after STOP and PLAY'); btn(PLAY);
 btn(15); pad(0); pad(4); btn(K1); say(lit(0, 0) && !lit(0, 2), 'steps in INTRO');
 ev(3, SHIFT, 1); ev(3, SHIFT, 0); run(30); say(cap(F1) === 'COPY' && cap(F3) === 'PASTE', 'SHIFT tapped: the F keys say COPY, PASTE');
 btn(F1); say(cap(F1) === 'SONG', 'after one of them they are back'); turn(B, 2); btn(SHIFT); btn(F3); say(lit(0, 2), 'pasted into BUILD');

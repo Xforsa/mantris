@@ -51,7 +51,7 @@ LAB (SHIFT + F3 on a WAVE track) builds a wavetable out of two others. Layer the
 
 Every synth track has eleven filter types, two envelopes, two LFOs (with a shape you draw and a fade in), an eight-slot mod matrix and four macros. 276 sounds come built in, at least eight per engine.
 
-CHORDS, the chord brain (HOME page, F6): up to eight chords walk under the song, picked by hand or rolled in one of eight styles. Each track follows its own way: MOVE shifts the melody along the scale, CHORD pulls notes to the nearest chord tone, BASS plays the root. Hold pads 1-8 to jump to a chord live.
+CHORDS, the chord brain (HOME page, F6; off in a new song): up to eight chords walk under the song, picked by hand or rolled in one of eight styles. Each track follows its own way: MOVE shifts the melody along the scale, CHORD pulls notes to the nearest chord tone, BASS plays the root. Hold pads 1-8 to jump to a chord live.
 
 Drums: any of the eight slots can be any drum sound, and 16 kits are there to start from. Each drum track can morph toward a second kit B, by a fixed amount, by how hard you hit, or wandering a little on every hit.
 

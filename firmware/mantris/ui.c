@@ -1733,7 +1733,7 @@ static void ui_button(const vibe_event *e)
     int k = b - VB_F1;
     if (UI.clips) { UI.sel_clip = k; { char t[12] = "CLIP "; t[5] = (char)('1' + k); t[6] = 0; ui_toast(t); } return; }
     if (UI.mind) {
-      if (k == 0) { mind_set(!MIND_ON, MIND_LEN, MIND_N); ui_toast(MIND_ON ? "CHORDS ON" : "CHORDS OFF"); }
+      if (k == 0) { mind_set(!MIND_ON, MIND_LEN, MIND_N); ui_toast(MIND_ON ? "CHORD BRAIN ON" : "CHORD BRAIN OFF: AS WRITTEN"); }
       else if (k == 1) { int t = UI.track; SONG.trk[t].spare[0] = (SONG.trk[t].spare[0] & ~3u) | (uint32_t)((TRK_FOLLOW(t) + 1) % MF_COUNT); ui_toast(MF_NAMES[TRK_FOLLOW(t)]); }
       else if (k == 3) { mind_dice(UI.frame * 7919u + (uint32_t)VZ.bar); if (!MIND_ON) mind_set(1, MIND_LEN, MIND_N); UI.mind_sel = 0; ui_toast("NEW CHORDS"); }
       else if (k == 4) { int st = (MIND_STYLE + 1) % NMSTYLE; mind_style(st); UI.mind_sel = 0; ui_toast(MSTYLE_NAMES[st]); }
@@ -1886,10 +1886,10 @@ static const char *const HELP[PG_COUNT + 2][26] = {
   { "TAP A CELL", "edit that clip, K6: its steps; again: on or off", "TAP A SCENE", "play the whole row; the frame goes round it", "TAP A TRACK", "pick it; again: name it (or F2 twice, ENC 2)",
     "SHIFT, F1-F6", "copy, cut, paste, clear ... the clip in the frame", "A WHOLE SCENE", "A left of track 1 (or tap SCENE): the same for all of it", "F1", "tempo, swing, meter",
     "F2", "the scene: length, what follows, name. Again: the clip", "F3 / F4", "key, scale, tuning / MIDI, CV (again: LIGHT SHOW, KEYS)",
-    "F5 SONGS", "save, open, new, name, record (or tap SONGS)", "F6 CHORDS", "the chords under the song, and who follows them", "A B / PUSH", "walk the grid / the scene. SHIFT + PAD 9-16: a clip",
+    "F5 SONGS", "save, open, new, name, record (or tap SONGS)", "F6 CHORDS", "the chord brain: chords for the song, who follows them", "A B / PUSH", "walk the grid / the scene. SHIFT + PAD 9-16: a clip",
     "KNOBS PRESSED", "A: track on / off, B: clip on / off (VIBE Box)" },
   { "PADS 1-8", "launch scenes 1-8", "PADS 9-16", "mute tracks 1-8", "RETURN", "back to the page" },
-  { "F1", "the chords on or off", "DATA", "which chord", "PUSH", "hold it: it plays on till you PUSH again", "ENC 1-4", "how many chords, degree, colour, how long each",
+  { "F1", "on: the tracks follow the chords. Off: as written", "DATA", "which chord", "PUSH", "hold it: it plays on till you PUSH again", "ENC 1-4", "how many chords, degree, colour, how long each",
     "ENC B", "a style: drone, lament, lift, hope ...", "PADS 1-8", "hold: that chord now",
     "PADS 9-16", "track 1-8 follows: off, move, chord, bass", "F2 / F3", "this track's follow / all tracks", "F4 / F5", "dice / next style",
     "RETURN", "back to the page" },
@@ -1902,7 +1902,7 @@ static void draw_help(void)
   vg_clear(C_BG);
   vg_rect(0, 0, 480, 34, 0x14121C);
   cat_header(18, 18);
-  char t[40]; scpy(t, UI.mind ? "CHORDS" : UI.clips ? "CLIPS" : KNAME[tab_of(UI.page)]); scat(t, ": CONTROLS");
+  char t[40]; scpy(t, UI.mind ? "CHORD BRAIN" : UI.clips ? "CLIPS" : KNAME[tab_of(UI.page)]); scat(t, ": CONTROLS");
   vg_text(t, 38, 9, VG_BOLD, C_MAG, 0);
   vg_text("HOME or RETURN closes", 472, 10, VG_SMALL, C_DIM, 2);
   int rh = n > 12 ? 21 : 22;
@@ -3085,8 +3085,8 @@ static void draw_mind(void)
 {
   vg_rect(0, 36, 480, 226, C_BG);
   char b[24], n2[8];
-  vg_text("CHORDS", 10, 46, VG_BOLD, MIND_ON ? C_LIME : C_DIM, 0);
-  vg_text(MIND_ON ? "ON" : "OFF  (F1)", 84, 47, VG_SMALL, MIND_ON ? C_LIME : C_DIM, 0);
+  vg_text("CHORD BRAIN", 10, 46, VG_BOLD, MIND_ON ? C_LIME : C_DIM, 0);
+  vg_text(MIND_ON ? "ON" : "OFF  (F1)", 18 + vg_text_width("CHORD BRAIN", VG_BOLD), 47, VG_SMALL, MIND_ON ? C_LIME : C_DIM, 0);
   { int st = mind_style_now(); scpy(b, st >= 0 ? MSTYLE_NAMES[st] : "OWN CHORDS"); vg_text(b, 240, 46, VG_BOLD, C_AMBER, 1); }
   scpy(b, MLEN_NAMES[MIND_LEN]); scat(b, " EACH"); vg_text(b, 470, 47, VG_SMALL, C_DIM, 2);
   int n = MIND_N, now = MIND_ON ? MIND_NOW : -1;
