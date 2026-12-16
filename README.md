@@ -2,7 +2,7 @@
 
 A groovebox firmware for the VIBE FM (SDK 29, wasm). Eight tracks, twenty-six sound engines, thirty effects, a chord brain, a clip and scene sequencer, live tricks on the pads and a second screen full of visuals that move with the music. It opens on a start screen: continue your song, start a new one, or let a demo play until you touch anything.
 
-**Play it in the browser:** https://play.thefirmwarehub.com/?fw=mantris  
+**Play it in the browser:** https://play.thefirmwarehub.com/?fw=mantris-vibe  
 **Site, manual and cheat sheet:** https://xforsa.github.io/mantris/ ([manual](https://xforsa.github.io/mantris/manual/en.html), [cheat sheet](https://xforsa.github.io/mantris/#cheat))  
 **Download:** `mantris.wasm` and `mantris.zip` (for the VIBE FM plugin: drop it onto its window) from the [latest release](https://github.com/Xforsa/mantris/releases/latest).
 
