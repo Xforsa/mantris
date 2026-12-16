@@ -25,7 +25,7 @@ lines = ['PUSH', 'WAIT 4', 'A 6']
 for e, n in enumerate(ENGINES):
     if e == 0: continue
     x, y = (e % 5) * 96 + 48, 88 + (e // 5) * 21 + 10          # the instrument grid on SOUND
-    lines += ['K 3', 'PUSH', f'TAP {x} {y}', f'TAP {x} {y}', 'F 1', 'WAIT 0.5']
+    lines += ['K 2', 'PUSH', f'TAP {x} {y}', f'TAP {x} {y}', 'F 1', 'WAIT 0.5']
     for k in range(N):
         lines += ['DATA 1', 'WAIT 1.2', 'KEY 52', f'SHOT {n}-{k}']
 scen = os.path.join(out, 'audit.txt')

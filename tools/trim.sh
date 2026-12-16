@@ -11,8 +11,8 @@ sh tools/build.sh >/dev/null
 one() {  # engine k, preset m
   k=$1; m=$2; n=$(( (k - 2 + 26) % 26 ))
   # (a button's value is 0: above 0.5 the firmware takes it for a click on the display)
-  # F2 on the start screen: a new song (nothing plays); K3 SOUND, the third track, SHIFT + F2 to the engine, DATA to the preset
-  EV="0.05,3,1,1,0;0.06,3,1,0,0;0.2,3,12,1,0;0.21,3,12,0,0;0.25,4,4,1,1;0.3,4,4,1,1;0.33,3,6,1,0"; [ $n -eq 0 ] && n=26
+  # F2 on the start screen: a new song (nothing plays); K2 SOUND, the third track, SHIFT + F2 to the engine, DATA to the preset
+  EV="0.05,3,1,1,0;0.06,3,1,0,0;0.2,3,11,1,0;0.21,3,11,0,0;0.25,4,4,1,1;0.3,4,4,1,1;0.33,3,6,1,0"; [ $n -eq 0 ] && n=26
   t=0.35; i=0; while [ $i -lt $n ]; do EV="$EV;$t,3,1,1,0;$t,3,1,0,0"; t=$(echo "$t+0.01"|bc); i=$((i+1)); done
   EV="$EV;0.65,3,6,0,0"; t=0.7; i=0; while [ $i -lt $m ]; do EV="$EV;$t,4,6,1,1"; t=$(echo "$t+0.01"|bc); i=$((i+1)); done
   EV="$EV;1.0,2,12,1,0.8;3.5,2,12,0,0"

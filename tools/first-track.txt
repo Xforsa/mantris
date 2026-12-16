@@ -18,7 +18,7 @@ ENC 3 5
 ENC 4 -2
 SHOT first-song
 # the drums: kick on the beats, a snare, the hats in between
-K 2
+K 6
 PAD 1
 PAD 5
 PAD 9
@@ -33,7 +33,7 @@ PAD 11
 PAD 15
 SHOT first-drums
 # the second hat a shaker: its sound is a different type
-K 3
+K 2
 TAP 420 120
 F 1
 ENC 1 2
@@ -45,7 +45,7 @@ TAP 50 247
 TAP 85 127
 TAP 146 247
 SHOT first-copy
-K 2
+K 6
 TAP 20 142
 PAD 4
 PAD 12
@@ -53,7 +53,7 @@ SHOT first-groove
 # a bass on track 2: the instrument, a preset, notes
 K 1
 TAP 136 85
-K 3
+K 2
 PUSH
 DATA 1
 SHOT first-browse
@@ -61,7 +61,7 @@ DATA -1
 PUSH
 DATA 2
 SHOT first-bass
-K 2
+K 6
 TAP 20 222
 PAD 1
 PAD 4
@@ -81,7 +81,7 @@ TAP 399 162
 SHOT first-track-name
 F 6
 # its envelope and an LFO
-K 4
+K 3
 ENC 4 -5
 SHOT first-env
 F 3

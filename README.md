@@ -76,7 +76,7 @@ Eight tunings around the song's key: equal, just, Pythagorean, meantone, quarter
 
 ## Performance
 
-Sixteen tricks on the pads of the FX page (freeze, stutter, dive, four gates with sixteen rhythms to pick from, filters, reverse, tape stop and more), BUILD and DROP (SHIFT + REC, SHIFT + STOP) with five drop styles (boom, cut, sweep, deep, none), and HOME, where a tap plays a clip or a scene and the pads launch scenes and mute tracks.
+Sixteen tricks on the FX page, held on a pad or on the display (freeze, stutter, dive, four gates with sixteen rhythms to pick from, filters, reverse, tape stop and more), BUILD and DROP (SHIFT + REC, SHIFT + STOP) with five drop styles (boom, cut, sweep, deep, none), and HOME, where a tap plays a clip or a scene and the pads launch scenes and mute tracks.
 
 ## Outside
 
@@ -111,7 +111,7 @@ SHIFT + PUSH saves the song. The SONGS button at the top (a disk with the song's
 
 ## Controls
 
-Six pages on K1-K6: HOME (the song: clips, scenes, names, files, MIND), SEQ, SOUND, MOD (envelopes, LFOs, matrix, macros), FX, MIX. DATA moves the one choice in the middle of the screen, ENC A the track, ENC B the bank; tap a value at the bottom and DATA turns it. PUSH (a click on DATA) does the page's main thing: on SOUND it opens every instrument in one grid, where you hear one with the song before you keep it, and MY SOUNDS, eight slots for your own sounds and kits that load on any track of any song. Taps work on most of the display. HOME shows what every control does on the current page. Everything is in the [manual](https://xforsa.github.io/mantris/manual/en.html) and on one page in the [cheat sheet](https://xforsa.github.io/mantris/#cheat).
+Six pages on K1-K6: HOME (the song: clips, scenes, names, files, MIND), SOUND, MOD (envelopes, LFOs, matrix, macros), MIX, FX, SEQ. DATA moves the one choice in the middle of the screen, ENC A the track, ENC B the bank; tap a value at the bottom and DATA turns it. PUSH (a click on DATA) does the page's main thing: on SOUND it opens every instrument in one grid, where you hear one with the song before you keep it, and MY SOUNDS, eight slots for your own sounds and kits that load on any track of any song. Taps work on most of the display. HOME shows what every control does on the current page. Everything is in the [manual](https://xforsa.github.io/mantris/manual/en.html) and on one page in the [cheat sheet](https://xforsa.github.io/mantris/#cheat).
 
 ## Site
 
