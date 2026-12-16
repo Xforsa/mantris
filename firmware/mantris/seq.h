@@ -14,6 +14,9 @@ extern float AUT_V[NT][2];
 extern volatile uint32_t SEQ_TRICK, SEQ_BUILDN;
 /* a knob turned (or a trick pad pressed) over a lane of the playing clip: that lane rests until the clip starts again.
    AUT_HOLD[t] = lanes (bits 0, 1) | AUT_LAUNCH[t] << 8 at the time (control writes, audio reads) */
+void seq_moved(const int *map);            /* the scenes changed places: what plays goes on from its new row */
+int scene_blank(int s);                     /* (tools.c) no clip in it */
+#define CLIP_STAY 0xFF                     /* a clip request: what waited for the bar does not happen */
 extern volatile uint32_t AUT_HOLD[NT], AUT_LAUNCH[NT];
 
 typedef struct {

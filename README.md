@@ -51,7 +51,7 @@ LAB (SHIFT + F3 on a WAVE track) builds a wavetable out of two others. Layer the
 
 Every synth track has eleven filter types, two envelopes, two LFOs (with a shape you draw and a fade in), an eight-slot mod matrix and four macros. 276 sounds come built in, at least eight per engine.
 
-MIND, the chord brain (HOME, F6): up to eight chords walk under the song, picked by hand or rolled in one of eight styles. Each track follows its own way: MOVE shifts the melody along the scale, CHORD pulls notes to the nearest chord tone, BASS plays the root. Hold pads 1-8 to jump to a chord live.
+MIND, the chord brain (HOME page, F6): up to eight chords walk under the song, picked by hand or rolled in one of eight styles. Each track follows its own way: MOVE shifts the melody along the scale, CHORD pulls notes to the nearest chord tone, BASS plays the root. Hold pads 1-8 to jump to a chord live.
 
 Drums: any of the eight slots can be any drum sound, and 16 kits are there to start from. Each drum track can morph toward a second kit B, by a fixed amount, by how hard you hit, or wandering a little on every hit.
 
@@ -68,9 +68,10 @@ Eight tunings around the song's key: equal, just, Pythagorean, meantone, quarter
 - Up to four parameter locks per step: hold a step, go to a sound page, turn a knob.
 - Draw a curve over the steps on the stage: each playing step gets a lock for the last knob you turned.
 - 26 tools that rewrite a row, previewed live, kept with PUSH. Generators: rhythm, seed, shape, stacks, euclid, roller (a bass between the kicks), acid (a line with accents and slides). Transformations: arpeggiate, chop, connect, glissando, LFO, ornament, quantize, recombine, span, strum, time warp, velocity, echo, octaves, fill (roll, rise, stutter or gap), kotekan (an interlocking second part), fold to scale, reverse, humanize.
-- Copy and paste pages, double the clip, duplicate or solo a row, undo. On HOME: copy, paste, clear and double whole clips.
+- Copy and paste pages, double the clip, duplicate or solo a row, undo. On HOME: copy, cut, paste and clear a clip or a whole scene, double a clip, add an empty scene or clone one, while the song plays; one RETURN takes it back.
 - Record from the keys and knobs while playing, fold to scale (24 scales).
-- Scenes with follow actions, so a song can play itself; a scene can stop the tracks it holds no clip for.
+- Scenes with follow actions, so a song can play itself; a scene can stop the tracks it holds no clip for. An empty scene is passed by.
+- A clip goes on or off alone, from the grid, a pressed knob or SHIFT + a pad, and the song playing itself leaves it as you set it.
 - Two automation lanes per clip; one can hold tricks and BUILD, recorded by holding a trick pad with REC on.
 - Pad layouts: 16 steps of a row, ROWS (top eight pick and play rows, bottom eight are steps), SLICES (16 places in the sound for GRAIN and wavetable tracks).
 
@@ -80,13 +81,15 @@ Sixteen tricks on the FX page, held on a pad or on the display (freeze, stutter,
 
 ## Outside
 
-HOME, F4 (OUTSIDE):
+On the HOME page (K1), F4 (OUTSIDE):
 - MIDI OUT: off, notes (channel = track, drums on the usual drum notes), or notes plus clock and start / stop.
 - CV GATE: one track's notes on CV OUT (1 V per octave) and GATE OUT.
 - PEDAL: the switch starts and stops, builds and drops, stutters or fills; the expression pedal is the track's first macro.
 - OUTPUTS: on a host with more outputs, every track also on its own pair (OUT 3/4 track 1, OUT 5/6 track 2 ...).
 
-HOME > F5 SONGS > F4 records the master into `mantris take.wav` on the card; again stops it.
+F4 once more (SCREEN), encoder 1: LIGHT SHOW off, no moving pictures behind the pages and no flashes; PERFORM shows the clip grid instead.
+
+K1 HOME > F5 SONGS > F4 records the master into `mantris take.wav` on the card; again stops it.
 
 ## Stage (832 x 468)
 

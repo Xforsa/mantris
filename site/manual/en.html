@@ -95,7 +95,7 @@ sheet</a> has every control on one page, and on the device <kbd>HOME</kbd> lists
 <div class="tw"><table>
 <tr><td><kbd>ENC A</kbd></td><td>the track (on SEQ: along the steps)</td></tr>
 <tr><td><kbd>ENC B</kbd></td><td>the bank of four values, one after another (on HOME: up and down the scenes; on SEQ: the row)</td></tr>
-<tr><td>Knobs you can press</td><td>on a VIBE Box: <kbd>ENC A</kbd> pressed stops the track and starts it again, <kbd>ENC B</kbd> pressed plays the clip you edit, on every page. <kbd>ENC 1-4</kbd> pressed: on HOME the track, the clip, its scene, mute; on SEQ the step; elsewhere pads 1-4</td></tr>
+<tr><td>Knobs you can press</td><td>on a VIBE Box: <kbd>ENC A</kbd> pressed stops the track and starts it again, <kbd>ENC B</kbd> pressed switches the clip you edit on or off, on every page. <kbd>ENC 1-4</kbd> pressed: on HOME the track, the clip, its scene, mute; on SEQ the step; elsewhere pads 1-4</td></tr>
 <tr><td><kbd>DATA</kbd></td><td>moves the choice in the middle of the screen: a scene on HOME, the preset on SOUND (drums: which of the eight sounds), the effect on FX, the track on MIX and SEQ, the chord in MIND. Only one thing is ever picked, and it has the frame</td></tr>
 <tr><td>Tap a value</td><td>the four values at the bottom: tap one and <kbd>DATA</kbd> turns it (green frame) until you <kbd>PUSH</kbd>; or drag it up and down. Without a touch screen: hold <kbd>PUSH</kbd>, it goes from value to value</td></tr>
 <tr><td><kbd>PUSH</kbd></td><td>HOME: play the picked scene (starts the song too). SEQ: the step on or off. SOUND: the instruments. MIX: mute. MIND: hold this chord. GATES: onto the track. MOD, FX: the songs (save and open)</td></tr>
@@ -134,7 +134,8 @@ sheet</a> has every control on one page, and on the device <kbd>HOME</kbd> lists
   <div>
 <ol start="5">
   <li><b>A second clip.</b> <kbd>K1</kbd> HOME. Tap the INTRO cell of the drums: that clip is now the one you edit.
-    COPY, tap the GROOVE cell, PASTE. Back on SEQ the pages show GROOVE: add a few more hits there.</li>
+    COPY, tap the GROOVE cell, PASTE. Back on SEQ the pages show GROOVE: add a few more hits there.
+    (Later, with more tracks, CLONE does it for a <a href="#scenes">whole scene</a>.)</li>
 </ol>
   </div>
 </div>
@@ -179,21 +180,47 @@ sheet</a> has every control on one page, and on the device <kbd>HOME</kbd> lists
 <p>HOME is the song: eight tracks across, eight scenes down. Each cell is a clip.</p>
 <ul>
   <li><b>Tap a cell:</b> that clip is the one SEQ, the tools and the locks edit (a toast says which). Tap it again:
-    it plays at the next bar, its arrow blinks until then.</li>
+    it alone goes on or off at the next bar, and blinks until then. From a stop it plays alone.</li>
   <li><b>Without touch:</b> <kbd>ENC A</kbd> moves the frame along the tracks, <kbd>ENC B</kbd> (or <kbd>DATA</kbd>) up and down the scenes.
-    <kbd>PUSH</kbd> plays the whole scene. With knobs you can press: <kbd>ENC A</kbd> the track on or off, <kbd>ENC B</kbd> the clip in the frame.</li>
-  <li><b>Tap a scene name</b> on the left: the whole row plays. Pads 1-8 do the same, pads 9-16 mute tracks.</li>
+    <kbd>PUSH</kbd> plays the whole scene. With knobs you can press: <kbd>ENC A</kbd> the track on or off, <kbd>ENC B</kbd> the clip in the frame on or off.
+    Without them: <kbd>SHIFT</kbd> + pads 9-16 switch the clip of track 1-8 in the framed scene.</li>
+  <li><b>Tap a scene name</b> on the left: the whole row plays, and the frame goes round it. Pads 1-8 play scenes too, pads 9-16 mute tracks.</li>
   <li><b>Tap a track</b> at the top: it is selected. Tap it again: give it a name.</li>
-  <li><b>COPY, PASTE, CLEAR, DOUBLE</b> work on the picked clip: copy one to another track or scene, start a variation
-    from a copy, make it twice as long. <b>STOP TRACK</b> stops the picked track.</li>
+  <li><b>A clip you switched yourself</b> stays as you left it when the song goes on to its next scene. Playing a scene takes every track back.</li>
 </ul>
   </div>
+</div>
+<h3 id="scenes">Copy, cut, paste, clear, and a new scene</h3>
+<div class="split rev">
+  <img class="screen" src="../shots/scenes-frame.png" alt="The frame round a scene" width="480" height="320" loading="lazy">
+  <div>
+<p>The buttons under the grid work on what the frame is round: one clip, or a whole scene with its eight clips. Tap CLIP or
+SCENE at the left, or turn <kbd>ENC A</kbd> to the left of track 1. Without touch the six buttons are <kbd>SHIFT</kbd> +
+<kbd>F1</kbd>-<kbd>F6</kbd>.</p>
+<ul>
+  <li><b>COPY, CUT, PASTE, CLEAR</b> for both. A scene pasted into an empty row brings its name and its length, over another
+    scene only its clips.</li>
+  <li><b>NEW</b> puts an empty scene right after the framed one, the ones below move down.</li>
+  <li><b>CLONE</b> puts the same scene there again: GROOVE becomes GROOVE and GROOVE 2. Change a few things in the second and
+    the song has its next part.</li>
+  <li><b>Move a scene:</b> CUT it, go where it should be, NEW, PASTE.</li>
+  <li><b>DOUBLE</b> makes a clip twice as long, <b>STOP</b> stops its track.</li>
+</ul>
+  </div>
+</div>
+<p><kbd>RETURN</kbd> takes any of it back, a whole scene in one press. All of it works while the song plays: what sounds goes on.
+A song has eight scenes; with all of them used, NEW and CLONE ask you to clear one. When scenes are chained (<kbd>F2</kbd>), a new
+one is part of the chain at once, and an empty one is passed by until it has clips.</p>
+<div class="shots">
+  <figure><img src="../shots/scenes-clone.png" alt="CLONE" loading="lazy"><figcaption>CLONE: the scene once more, under it</figcaption></figure>
+  <figure><img src="../shots/scenes-new.png" alt="NEW" loading="lazy"><figcaption>NEW: an empty scene after the framed one</figcaption></figure>
+  <figure><img src="../shots/scenes-paste.png" alt="PASTE" loading="lazy"><figcaption>PASTE: eight clips at once</figcaption></figure>
 </div>
 <div class="tw"><table>
 <tr><td>F1 SONG</td><td>tempo, swing, key, scale</td></tr>
 <tr><td>F2 SCENE</td><td>for the picked scene: THEN (stay, or which scene comes next), AFTER (1 to 64 bars, counted from the scene's first bar), EMPTY TRACKS (play on, or stop tracks without a clip there, so a break really empties the room), its NAME. Chained scenes play a song by themselves</td></tr>
 <tr><td>F3 TUNING</td><td>tuning, cents, meter, keys (see <a href="#outside">tuning</a>)</td></tr>
-<tr><td>F4 OUTSIDE</td><td>MIDI out, CV and gate, pedal, outputs</td></tr>
+<tr><td>F4 OUTSIDE</td><td>MIDI out, CV and gate, pedal, outputs. Again: SCREEN, the <a href="#light">LIGHT SHOW</a> on or off</td></tr>
 <tr><td>F5 SONGS</td><td>save and open the eight songs, new song and demos, the song's name, recording. A tap on SONGS at the top opens the same from any page</td></tr>
 <tr><td>F6 MIND</td><td>the <a href="#mind">chord brain</a></td></tr>
 </table></div>
@@ -472,6 +499,8 @@ At its end it drops by itself. Press it again during a build and the build gets 
 <p>A clip has eight rows of up to 128 steps. On drums a row is a sound; on a melodic track a row is a note of
 the scale. Every row has its own length, rate, direction and swing, so rows can run against each other.</p>
 <ul>
+  <li><b>Which clip:</b> the one framed on <kbd>K1</kbd> HOME. Pick a scene or a cell there, press <kbd>K6</kbd>: the steps of
+    the selected track in that scene. <kbd>DATA</kbd> goes to the next track, still in that scene. The scene's name stands under the grid.</li>
   <li><b>Rows on the left:</b> tap one to edit it (or <kbd>ENC B</kbd>).</li>
   <li><b>Pads or a tap on the grid:</b> a step on or off. Hold a pad or a cell and turn an encoder: edit that step.</li>
   <li><b>Pages:</b> a row longer than 16 steps has boxes at the bottom right; tap one to see its steps.</li>
@@ -498,6 +527,7 @@ the scale. Every row has its own length, rate, direction and swing, so rows can 
   <li><b>Edit:</b> <kbd>SHIFT</kbd> + <kbd>F1</kbd>-<kbd>F6</kbd>: copy the page, paste it, double the clip, duplicate the
     row, solo the row, clear the clip. <kbd>RETURN</kbd> undoes.</li>
   <li><b>Record:</b> <kbd>REC</kbd> records what you play on the keys and how you turn the knobs, into the playing clip.
+    On an empty clip it starts right there, in step; if the track plays another one, from the next bar.
     <kbd>SHIFT</kbd> + <kbd>OCT-</kbd> folds the keys to the scale. A knob the clip moves shows a cyan AUTO tag. Turn it
     and it is yours until the clip starts again.</li>
   <li><b>Fill:</b> <kbd>SHIFT</kbd> + <kbd>PLAY</kbd> while playing: the steps marked FILL play, NOT FILL stay quiet.</li>
@@ -552,12 +582,12 @@ mute, pads 9-16 solo.</p>
 <div class="split rev">
   <img class="screen" src="../shots/tuning.png" alt="TUNING" width="480" height="320" loading="lazy">
   <div>
-<p>HOME <kbd>F3</kbd> TUNING retunes the whole song around its key: EQUAL, JUST, PYTHAGOREAN, MEANTONE, QUARTER 3 7,
+<p><kbd>K1</kbd> HOME, <kbd>F3</kbd> TUNING retunes the whole song around its key: EQUAL, JUST, PYTHAGOREAN, MEANTONE, QUARTER 3 7,
 SLENDRO, PELOG, STRETCHED. CENTS moves everything by up to a semitone either way. METER: 4/4, 3/4, 5/4, 7/8, 6/8, 7/4
 or 9/8; the bar, the scenes, BUILD and the stage follow it. KEYS: whether the keys play every note or fold to the scale.</p>
   </div>
 </div>
-<p>HOME <kbd>F4</kbd> OUTSIDE. These settings belong to the device, not the song.</p>
+<p><kbd>K1</kbd> HOME, <kbd>F4</kbd> OUTSIDE. These settings belong to the device, not the song.</p>
 <ul>
   <li><b>MIDI OUT:</b> OFF, NOTES (each track on its own channel, 1-8; drum rows on the usual drum notes) or
     NOTES+CLOCK (plus a 24 PPQ clock and start / stop).</li>
@@ -571,7 +601,7 @@ or 9/8; the bar, the scenes, BUILD and the stage follow it. KEYS: whether the ke
 <div class="split">
   <img class="screen" src="../shots/mind.png" alt="MIND" width="480" height="320" loading="lazy">
   <div>
-<p>HOME <kbd>F6</kbd> opens MIND: up to eight chords that walk under the whole song, and the tracks follow them.
+<p><kbd>K1</kbd> HOME, <kbd>F6</kbd> opens MIND: up to eight chords that walk under the whole song, and the tracks follow them.
 <kbd>F1</kbd> turns it on.</p>
 <ul>
   <li><kbd>ENC B</kbd> or <kbd>F5</kbd> picks a style: DRONE, LAMENT, LIFT, HOPE, SHADOW, FLOAT, CIRCLE, TENSION.
@@ -602,6 +632,17 @@ simulation driven by the tracks: the kick, the bass, the highs and each track's 
 it. The wheel changes the visual too, <kbd>SHIFT</kbd> + wheel its colours (NEON, ACID, EMBER, ICE, TABBY, PRISM). AUTO after a name means it follows the
 scenes: each one brings its own picture and its own colours. Pick one by hand and it stays; go on past the last one to
 get AUTO back.</p>
+<h3 id="light">The light show off</h3>
+<div class="split">
+  <img class="screen" src="../shots/stage-clips.png" alt="PERFORM with the clips" width="832" height="468" loading="lazy">
+  <div>
+<p><kbd>K1</kbd> opens the HOME page, <kbd>F4</kbd> pressed twice there opens SCREEN, <kbd>ENC 1</kbd> sets LIGHT SHOW to OFF. No moving pictures behind the pages, no flashes, the cat sits
+still. What tells you something stays: the sound, the steps, the levels. On PERFORM the whole clip grid takes the picture's
+place: one tap switches a clip on or off.</p>
+<p>The arrows on PERFORM get there too, OFF comes between the last picture and AUTO. The device remembers it. SHOW still runs
+when you open it.</p>
+  </div>
+</div>
 <p><b>SHOW is a show in three layers.</b> At the back one of the visuals. Over it a look: PLAIN, MIRROR, QUAD,
 KALEIDO 6, KALEIDO 8, TUNNEL, SPLIT, MOSAIC. In front a moving shape drawn in lines: TUNNEL, STARS, HORIZON, SOLIDS,
 ORBITS, SCOPE, RIDGES, MANDALA, RAIN. On its own (AUTO) it changes one layer every eight bars and cuts on drops and new

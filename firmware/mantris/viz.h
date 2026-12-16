@@ -15,7 +15,8 @@ typedef struct {
 extern sig_t SIG;
 extern const char *const VIZ_NAMES[NVIZ], *const PAL_NAMES[NPAL];
 extern int viz_mode, viz_auto, viz_pal, viz_pal_auto;
-void viz_step(int d);                       /* the next picture; past the last one: AUTO, a new one with every scene */
+extern int viz_show;                        /* the SHOW view is open: the picture runs even with the light show off */
+void viz_step(int d);                       /* the next picture; past the last one: OFF, then AUTO, a new one with every scene */
 void viz_pal_step(int d);                   /* the next colours; round once: AUTO, every scene its own */
 void viz_pal_label(char *b);                /* NEON, or NEON, AUTO */
 void viz_run(void);

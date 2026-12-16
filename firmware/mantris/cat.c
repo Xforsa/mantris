@@ -1,6 +1,7 @@
 /* MANTRIS - the cat and the mantis: the gray tabby keeps time, the mantis keeps trying. Drawing flow only. MIT License. */
 #include "mantris.h"
 #include "viz.h"
+#include "io.h"
 
 /* ---- line_fast: see mantris.h --------------------------------------------------------------------------------------- */
 static int LW_ = VIBE_SCREEN_W, LH_ = VIBE_SCREEN_H;
@@ -67,6 +68,7 @@ void cat_tick(void)
   bob = ease(bob, awake ? (VZ.playing ? SIG.kick : SIG.level * 3.0f) : 0.0f, 0.5f);
   ears = ease(ears, awake ? SIG.high * 2.0f : 0.0f, 0.3f);
   wide = ease(wide, VZ.build_on ? VZ.build : 0.0f, 0.2f);
+  if (CALM) { bob = ears = wide = chomp = blink_t = 0; last_drops = (int)VZ.drops; mantis_state = 0; mantis_x = -1; return; }
   if (VZ.drops != (uint32_t)last_drops) { last_drops = (int)VZ.drops; chomp = 1.0f; }
   chomp *= 0.93f;
   if (blink_t <= 0 && crnd() < 0.006f) blink_t = 8;
@@ -154,7 +156,7 @@ void cat_draw(float cx, float cy, float r, int with_mantis)
   if (!awake) {
     vg_line(cx - ex - ew, ey, cx - ex + ew, ey + eh * 0.3f, lw, 0x2A2830);
     vg_line(cx + ex - ew, ey + eh * 0.3f, cx + ex + ew, ey, lw, 0x2A2830);
-    float z = (float)(frames % 120) / 120.0f;
+    float z = CALM ? 0.3f : (float)(frames % 120) / 120.0f;
     if (r > 20) vg_text("z", (int)(cx + r * (1.0f + z * 0.6f)), (int)(cy - r * (0.6f + z * 0.9f)), r > 20 ? VG_MED : VG_SMALL, vg_mix(0xC8C0D8, 0x1A1824, z), 0);
   } else if (chomp > 0.15f) {
     vg_line(cx - ex - ew, ey - eh, cx - ex + ew, ey, lw * 1.4f, 0x101010); vg_line(cx - ex + ew, ey, cx - ex - ew, ey + eh, lw * 1.4f, 0x101010);

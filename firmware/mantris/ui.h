@@ -23,6 +23,7 @@ typedef struct {
   int held_step, held_edit, pads_held[16], latched[16], trsel, rec, fold, tool, tool_live, resampling;
   int start, start_sel, start_has;   /* the start screen: 1 the choice, 2 how to play, 3 my songs; the row; a song to go back to */
   int over, over_sel, over_arm, name_pos, browse_from;   /* the screen over the page, its pick, a press to confirm, the name typed */
+  int whole;                         /* HOME: the frame is round a whole scene, and so is what the buttons do */
   int layout, half, mind, mind_sel, lab, lab_u, lab_bank;   /* LAB: open, which LAB table, which bank */                 /* pads: 0 steps / notes, 1 rows + steps, 2 slices; the eight-step window in ROWS */
   float tool_p[32][4];   /* (NTOOL <= 32) */
   char toast[48];
@@ -53,6 +54,9 @@ const char *mac_target(const track_t *tr, int m);
 void ui_track(int t);
 const char *gate_name(int k);   /* the gate pad k (0..3): its rhythm, short */
 void ui_scene(int s);           /* launch scene s, the demo stops */
+void ui_clip(int t, int c);     /* one clip on or off */
+int ui_want(int t);             /* what waits for the bar on track t: -1 nothing, 0 a stop, clip + 1 */
+int ui_scene_on(int s);
 void ui_wake(void);             /* anything touched: the demo stops */
 int sig_period(int t);   /* the period of a track's sound in samples, from the sound itself */
 #endif

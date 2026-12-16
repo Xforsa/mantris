@@ -3,34 +3,46 @@
 #include "mantris.h"
 #include "tools.h"
 #include "seq.h"
+static void clip_wipe(int t, int c);
 
-/* ---- undo: the last 16 changes, of a clip or of a track's sound (knobs, presets, the instrument). Each has a number:
+/* ---- undo: the last 40 changes, of a clip or of a track's sound (knobs, presets, the instrument);
+   a change of a whole scene is nine of them in one group, taken back together. Each has a number:
    the page remembers the number when you came to it, so RETURN knows whether there is something of yours here to undo */
-#define NUNDO 16
-typedef struct { int t, c, kind, tag; uint32_t seq, at; union { clip_t cl; track_t tr; } u; } snap;
+#define NUNDO 40
+typedef struct { int from, to; uint32_t follow[NCLIP]; uint8_t scn[NCLIP]; } order_t;      /* kind 2: the scenes' order, names and what follows */
+typedef struct { int t, c, kind, tag, grp; uint32_t seq, at; union { clip_t cl; track_t tr; order_t od; } u; } snap;
 static snap UNDO[NUNDO];
-static int und_n, und_w;
+static int und_n, und_w, grp_now, grp_id;
+static void scene_move(int from, int to);
 uint32_t UNDO_SEQ;
 void undo_push(int t, int c)
 {
-  snap *s = &UNDO[und_w]; s->t = t; s->c = c; s->kind = 0; s->tag = 0; s->seq = ++UNDO_SEQ; s->u.cl = SONG.clip[t][c];
+  snap *s = &UNDO[und_w]; s->t = t; s->c = c; s->kind = 0; s->tag = 0; s->grp = grp_now; s->seq = ++UNDO_SEQ; s->u.cl = SONG.clip[t][c];
   und_w = (und_w + 1) % NUNDO; if (und_n < NUNDO) und_n++;
 }
 /* the sound of track t, before a change. The same knob (tag) turned again within two seconds is one change */
 void undo_track(int t, int tag, uint32_t now)
 {
   if (und_n) { snap *l = &UNDO[(und_w + NUNDO - 1) % NUNDO]; if (l->kind == 1 && l->t == t && l->tag == tag && now - l->at < 120) { l->at = now; return; } }
-  snap *s = &UNDO[und_w]; s->t = t; s->c = 0; s->kind = 1; s->tag = tag; s->at = now; s->seq = ++UNDO_SEQ; s->u.tr = SONG.trk[t];
+  snap *s = &UNDO[und_w]; s->t = t; s->c = 0; s->kind = 1; s->tag = tag; s->grp = 0; s->at = now; s->seq = ++UNDO_SEQ; s->u.tr = SONG.trk[t];
   und_w = (und_w + 1) % NUNDO; if (und_n < NUNDO) und_n++;
 }
 uint32_t undo_top(void) { return und_n ? UNDO[(und_w + NUNDO - 1) % NUNDO].seq : 0; }
-int undo_pop(void)                       /* 0: nothing; 1: a clip; 2: a sound */
+int undo_pop(void)                       /* 0: nothing; 1: a clip; 2: a sound; 3: a scene */
 {
   if (!und_n) return 0;
-  und_w = (und_w + NUNDO - 1) % NUNDO; und_n--;
-  snap *s = &UNDO[und_w];
-  if (s->kind == 1) { SONG.trk[s->t] = s->u.tr; return 2; }
-  SONG.clip[s->t][s->c] = s->u.cl; return 1;
+  int g = UNDO[(und_w + NUNDO - 1) % NUNDO].grp;
+  for (;;) {
+    und_w = (und_w + NUNDO - 1) % NUNDO; und_n--;
+    snap *s = &UNDO[und_w];
+    if (s->kind == 1) { SONG.trk[s->t] = s->u.tr; return 2; }
+    if (s->kind == 2) {
+      if (s->u.od.from != s->u.od.to) scene_move(s->u.od.to, s->u.od.from);
+      for (int i = 0; i < NCLIP; i++) { SONG.scene_follow[i] = s->u.od.follow[i]; SONG_SCN[i] = s->u.od.scn[i]; } }
+    else SONG.clip[s->t][s->c] = s->u.cl;
+    if (!g) return 1;
+    if (!und_n || UNDO[(und_w + NUNDO - 1) % NUNDO].grp != g) return 3;
+  }
 }
 
 static uint32_t rs = 0xC0FFEEu;
@@ -95,9 +107,101 @@ void row_solo(int t, int c, int r)
   w->b = r_pack_b(R_NOTE(*w), R_MUTE(*w), !R_SOLO(*w), R_GROUP(*w));
 }
 static clip_t CLIPB; static int clipb_full;
-void clip_copy(int t, int c) { CLIPB = SONG.clip[t][c]; clipb_full = 1; }
-int clip_paste(int t, int c) { if (!clipb_full) return 0; undo_push(t, c); SONG.clip[t][c] = CLIPB; SONG.clip[t][c].used = 1; return 1; }
-void clip_clear(int t, int c) { undo_push(t, c); clip_t *cl = &SONG.clip[t][c]; for (int r = 0; r < NROW; r++) for (int i = 0; i < NSTEP; i++) st_clear(&cl->st[r][i]); cl->aut_slot[0] = cl->aut_slot[1] = 0; fix_len(cl); }
+int clip_copy(int t, int c) { if (!SONG.clip[t][c].used) return 0; CLIPB = SONG.clip[t][c]; clipb_full = 1; return 1; }
+int clip_paste(int t, int c) { if (!clipb_full) return 0; undo_push(t, c); SONG.clip[t][c] = CLIPB; return 1; }
+static void clip_wipe(int t, int c)                  /* as new: no steps, every row a bar of sixteenths. The rows keep their notes */
+{
+  clip_t *cl = &SONG.clip[t][c]; int len = clampi(bar16(), 1, NSTEP);
+  for (int r = 0; r < NROW; r++) { for (int i = 0; i < NSTEP; i++) st_clear(&cl->st[r][i]); cl->row[r].a = r_pack_a(len, RT_16, DIR_FWD, 0); cl->row[r].b = r_pack_b(R_NOTE(cl->row[r]), 0, 0, 0); }
+  cl->aut_slot[0] = cl->aut_slot[1] = 0; for (int i = 0; i < NXL; i++) cl->xl[i] = 0;
+  fix_len(cl);
+}
+/* has it anything left? The last step taken out makes the clip, and maybe its scene, empty again */
+void clip_count(int t, int c)
+{
+  clip_t *cl = &SONG.clip[t][c]; uint32_t any = cl->aut_slot[0] | cl->aut_slot[1];
+  for (int r = 0; r < NROW && !any; r++) for (int i = 0; i < R_LEN(cl->row[r]); i++) if (S_VEL(cl->st[r][i])) { any = 1; break; }
+  cl->used = any != 0;
+}
+void clip_clear(int t, int c) { undo_push(t, c); clip_wipe(t, c); }
+
+/* ---- whole scenes: a scene is a row of eight clips, its name and what follows it ------------------------------------- */
+static struct { clip_t cl[NT]; uint32_t follow; int name, full; } SCB;
+static int scn_id(int s) { int k = SONG_SCN[s]; return k > 0 && k <= NSCN ? k : s + 1; }                /* its name: 1 + an index into SCENE_NAMES */
+static void scn_set(int s, int id) { SONG_SCN[s] = (uint8_t)(id == s + 1 ? 0 : id); }
+int scene_blank(int s) { for (int t = 0; t < NT; t++) if (SONG.clip[t][s].used) return 0; return 1; }
+/* row from goes to row to, the ones between close up; names, what follows and what plays go with their scenes */
+static void scene_move(int from, int to)
+{
+  static clip_t tmp; int map[NCLIP], id[NCLIP], d = from < to ? 1 : -1; uint32_t f[NCLIP];
+  if (from == to) return;
+  for (int i = 0; i < NCLIP; i++) { map[i] = i; id[i] = scn_id(i); f[i] = SONG.scene_follow[i]; }
+  for (int i = from; i != to; i += d) map[i + d] = i;
+  map[from] = to;
+  for (int t = 0; t < NT; t++) { tmp = SONG.clip[t][from]; for (int i = from; i != to; i += d) SONG.clip[t][i] = SONG.clip[t][i + d]; SONG.clip[t][to] = tmp; }
+  for (int i = 0; i < NCLIP; i++) { uint32_t n = f[i] & 0xFF; if (n > 0 && n <= NCLIP) f[i] = (f[i] & ~0xFFu) | (uint32_t)(map[n - 1] + 1);
+    SONG.scene_follow[map[i]] = f[i]; scn_set(map[i], id[i]); }
+  seq_moved(map); ui_moved(map);
+}
+static void scene_snap(int from, int to, int s)     /* before a change: the order, and (after the move) the eight clips of row s */
+{
+  snap *u = &UNDO[und_w]; u->t = u->c = u->tag = 0; u->kind = 2; u->grp = grp_now = ++grp_id; u->seq = ++UNDO_SEQ;
+  u->u.od.from = from; u->u.od.to = to; for (int i = 0; i < NCLIP; i++) { u->u.od.follow[i] = SONG.scene_follow[i]; u->u.od.scn[i] = SONG_SCN[i]; }
+  und_w = (und_w + 1) % NUNDO; if (und_n < NUNDO) und_n++;
+  scene_move(from, to);
+  for (int t = 0; t < NT; t++) undo_push(t, s);
+  grp_now = 0;
+}
+static int same(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
+/* row s gets this name; a scene with clips has it already: the next of its kind (DROP, DROP 2, DROP 3), or s keeps its own */
+static void scn_take(int s, int id)
+{
+  char b[16]; int n = 0; const char *q = SCENE_NAMES[id - 1]; while (q[n] && n < 12) { b[n] = q[n]; n++; }
+  int k = 1; if (n > 2 && b[n - 2] == ' ') { k = b[n - 1] - '0'; n -= 2; }
+  for (; k < 5; k++) {
+    if (k > 1) { b[n] = ' '; b[n + 1] = (char)('0' + k); b[n + 2] = 0; } else b[n] = 0;
+    int want = 0; for (int i = 0; i < NSCN; i++) if (same(SCENE_NAMES[i], b)) want = i + 1;
+    if (!want) continue;
+    int at = -1; for (int i = 0; i < NCLIP; i++) if (i != s && scn_id(i) == want) at = i;
+    if (at >= 0 && !scene_blank(at)) continue;
+    if (at >= 0) scn_set(at, scn_id(s));                 /* an empty one had it: they swap */
+    scn_set(s, want); return;
+  }
+}
+int scene_copy(int s) { if (scene_blank(s)) return 0; for (int t = 0; t < NT; t++) SCB.cl[t] = SONG.clip[t][s]; SCB.follow = SONG.scene_follow[s]; SCB.name = scn_id(s); SCB.full = 1; return 1; }
+int scene_clear(int s) { if (scene_blank(s)) return 0; scene_snap(0, 0, s); for (int t = 0; t < NT; t++) clip_wipe(t, s); return 1; }
+int scene_paste(int s)                        /* over a scene: its clips; into an empty one: its name and length too */
+{
+  if (!SCB.full) return 0;
+  int blank = scene_blank(s); scene_snap(0, 0, s);
+  if (blank) { scn_take(s, SCB.name); SONG.scene_follow[s] = (SONG.scene_follow[s] & 0xFF) | (SCB.follow & ~0xFFu); }
+  for (int t = 0; t < NT; t++) SONG.clip[t][s] = SCB.cl[t];
+  return 1;
+}
+static int scene_free(int s)                  /* empty, and not the silence a song ends in */
+{
+  if (!scene_blank(s)) return 0;
+  uint32_t f = SONG.scene_follow[s]; if (f & 0xFF || !(f >> 16 & 1)) return 1;
+  for (int i = 0; i < NCLIP; i++) if (i != s && (int)(SONG.scene_follow[i] & 0xFF) == s + 1) return 0;
+  return 1;
+}
+/* an empty scene right after s, the nearest free one moved there; a song that plays itself goes through it once it has clips. Its row, or -1 */
+int scene_new(int s, int clone)
+{
+  if (!clone && scene_free(s)) return s;
+  int e = -1; for (int i = s + 1; i < NCLIP && e < 0; i++) if (scene_free(i)) e = i;
+  for (int i = s - 1; i >= 0 && e < 0; i--) if (scene_free(i)) e = i;
+  if (e < 0) return -1;
+  int to = e > s ? s + 1 : s, src = e > s ? s : s - 1;
+  scene_snap(e, to, to);
+  uint32_t out = SONG.scene_follow[to] & 0xFF, f;
+  for (int i = 0; i < NCLIP; i++) if (i != to && (int)(SONG.scene_follow[i] & 0xFF) == to + 1) SONG.scene_follow[i] = (SONG.scene_follow[i] & ~0xFFu) | (out == (uint32_t)to + 1 ? 0 : out);
+  f = SONG.scene_follow[src]; SONG.scene_follow[to] = f;
+  if (f & 0xFF) SONG.scene_follow[src] = (f & ~0xFFu) | (uint32_t)(to + 1);
+  for (int t = 0; t < NT; t++) if (clone) SONG.clip[t][to] = SONG.clip[t][src]; else clip_wipe(t, to);
+  if (clone) scn_take(to, scn_id(src));
+  return to;
+}
 
 /* ---- recording: a note from the keys into the clip, at the step the row is on now ------------------------------ */
 static int row_now(int t, int r)

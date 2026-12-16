@@ -7,6 +7,7 @@
 #include "objects.h"
 #include "ui.h"
 #include "viz.h"
+#include "io.h"
 
 sig_t SIG;
 
@@ -473,11 +474,13 @@ static void a_vine(void)
 
 /* ---- the run ---------------------------------------------------------------------------------------------------- */
 const char *const VIZ_NAMES[NVIZ] = { "WARP", "SKIN", "SMOKE", "SWARM", "SILK", "JULIA", "MIRROR", "SCOPE", "TERRAIN", "CELLS", "VINE" };
-int viz_mode, viz_auto = 1;
+int viz_mode, viz_auto = 1, viz_show;
 int viz_pal_auto = 1; static int pal_n;
 void viz_step(int d)
 {
-  if (!viz_auto && (d > 0 ? viz_mode == NVIZ - 1 : viz_mode == 0)) { viz_auto = 1; return; }
+  if (CALM) { io_set(IO_LIGHT, 0); viz_auto = d > 0; if (d < 0) viz_mode = NVIZ - 1; return; }
+  if (viz_auto ? d < 0 : d > 0 && viz_mode == NVIZ - 1) { io_set(IO_LIGHT, 1); return; }       /* between the last one and AUTO: OFF */
+  if (!viz_auto && d < 0 && viz_mode == 0) { viz_auto = 1; return; }
   viz_auto = 0; viz_mode = (viz_mode + (d > 0 ? 1 : NVIZ - 1)) % NVIZ;
 }
 void viz_pal_step(int d)
@@ -494,6 +497,7 @@ void viz_run(void)
   if (viz_ran == (uint32_t)UI.frame) return;
   viz_ran = (uint32_t)UI.frame;
   viz_frame();
+  if (CALM && !viz_show) return;
   if (viz_auto && (VZ.scene != last_scene || VZ.drops != last_drops)) {   /* a new scene or a drop: the next picture */
     if (last_scene >= 0) viz_mode = (viz_mode + 1 + (int)(VZ.drops & 1)) % NVIZ;
     last_scene = VZ.scene; last_drops = VZ.drops;
@@ -550,6 +554,7 @@ void viz_draw(uint16_t *fb, int w, int h, int mode)
 {
   (void)mode;
   viz_run();
+  if (CALM) return;
   viz_blit(fb, w, 0, 38, w, h - 38, 0.32f, 0x0B0A10);
 }
 

@@ -1,0 +1,51 @@
+# a song made of scenes, from nothing and while it plays: the screens for the guide's chapter on scenes
+F 2
+WAIT 1
+PLAY
+# drums into the running song: heard at once
+PAD 1
+PAD 5
+PAD 9
+PAD 13
+TAP 20 122
+PAD 3
+PAD 7
+PAD 11
+PAD 15
+# a bass on track 2 from the keys, recorded
+A 0
+K 1
+A 1
+REC
+WAIT 2.2
+KEY 4
+WAIT 0.3
+KEY 4
+WAIT 0.2
+KEY 7
+REC
+# the frame round the whole scene: A to the left of track 1
+A -2
+SHOT scenes-frame
+# the scene once more, and something taken out of the second
+SHIFT F 6
+SHOT scenes-clone
+X 6
+WAIT 4
+TAP 80 127
+SHIFT F 2
+WAIT 3
+# an empty one after it, and the first pasted there
+TAP 80 247
+SHIFT F 5
+SHOT scenes-new
+B -2
+SHIFT F 1
+B 2
+SHIFT F 3
+SHOT scenes-paste
+# the light show off
+F 4
+F 4
+ENC 1 1
+SHOT light-off

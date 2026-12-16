@@ -137,7 +137,7 @@ typedef struct {
 /* the meter: spare[50], an index into METER_16 (0 in older songs = 4/4) */
 #define SONG_METER (SONG.spare[50])
 /* scene names: spare[51..52], a byte each: 0 = the scene's own name (INTRO, GROOVE ...), else 1 + an index into SCENE_NAMES */
-#define NSCN 22
+#define NSCN 32
 extern const char *const SCENE_NAMES[NSCN];
 #define SONG_SCN ((uint8_t *)&SONG.spare[51])
 /* the song's name: spare[36..38], 11 letters and a 0 (all 0 in older songs: no name). spare[39]: the gate curves drawn by hand, a bit each */
@@ -184,7 +184,8 @@ const uint8_t *scale_tab(int scale);                          /* the count, then
 /* ---- control -> audio ---------------------------------------------------------------------------------------------- */
 typedef struct {
   volatile uint32_t play;        /* odd = play, even = stop (counter, control writes) */
-  volatile uint32_t clip_req[NT];/* (seq << 8) | (clip + 1), 0 clip = stop the track */
+  volatile uint32_t clip_req[NT];/* (seq << 8) | (clip + 1), 0 clip = stop the track, CLIP_STAY = forget what waits */
+  volatile uint32_t join_req[NT];/* (seq << 8) | (clip + 1): a silent track starts this clip at once, in step with the scene */
   volatile uint32_t scene_req;   /* (seq << 8) | (scene + 1) */
   volatile uint32_t fill;        /* 1 while FILL is held */
   volatile uint32_t build_req, drop_req, cancel_req, resample_req;

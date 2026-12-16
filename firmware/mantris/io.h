@@ -3,12 +3,13 @@
 #ifndef MANTRIS_IO_H
 #define MANTRIS_IO_H
 #include "mantris.h"
-enum { IO_MIDI, IO_CV, IO_PEDAL, IO_OUTS, IO_N };
+enum { IO_MIDI, IO_CV, IO_PEDAL, IO_OUTS, IO_LIGHT, IO_N };
 #define NIO_MIDI 3
 #define NIO_PEDAL 4
 extern int IO[IO_N];                           /* MIDI: off, notes, notes + clock; CV: off, track 1-8; PEDAL: play, build,
                                                   stutter, fill; OUTS: mix only, each track on its own pair */
-extern const char *const IO_MIDI_NAMES[NIO_MIDI], *const IO_PEDAL_NAMES[NIO_PEDAL], *const IO_CV_NAMES[NT + 1], *const IO_OUTS_NAMES[2];
+extern const char *const IO_MIDI_NAMES[NIO_MIDI], *const IO_PEDAL_NAMES[NIO_PEDAL], *const IO_CV_NAMES[NT + 1], *const IO_OUTS_NAMES[2], *const IO_LIGHT_NAMES[2];
+#define CALM (IO[IO_LIGHT] == 1)               /* LIGHT SHOW off: no moving pictures behind the pages, no flashes, the cat sits still */
 void io_init(void);
 void io_set(int k, int v);                     /* (event flow) and keep it */
 void io_block(int n);                          /* (audio, after the sequencer) notes out, clock, CV */
