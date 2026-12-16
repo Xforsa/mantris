@@ -43,9 +43,9 @@ SHOT first-drum-sound
 # the clip copied to GROOVE, more there
 K 1
 TAP 85 110
-TAP 138 247
+TAP 40 247
 TAP 85 127
-TAP 260 247
+TAP 200 247
 SHOT first-copy
 K 6
 TAP 20 142

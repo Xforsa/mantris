@@ -350,7 +350,7 @@ static void clip_grid(void)
   g_rect(0, 0, PX, SH - 40, 0x0B0A10);
   for (int t = 0; t < NT; t++) for (int c = 0; c < NCLIP; c++) {
     const clip_t *cl = &SONG.clip[t][c]; int x = 8 + t * 79, y = GRID_Y + c * GRID_H, w = 75, h = GRID_H - 5;
-    int pl = VZ.playing && VZ.cur_clip[t] == c, want = ui_want(t), blink = (VZ.beat16 & 2) != 0, mute = SONG.trk[t].mute != 0;
+    int pl = ui_plays(t) == c, want = ui_want(t), blink = (VZ.beat16 & 2) != 0, mute = SONG.trk[t].mute != 0;
     uint32_t col = !cl->used ? pl ? vg_mix(0x15131D, SCOL[t], 0.25f) : 0x15131D : vg_mix(0x17141F, SCOL[t], pl ? mute ? 0.45f : 0.95f : 0.28f);
     g_rect(x, y, w, h, col);
     if (cl->used) g_text_fit(scene_name(c), x + 6, y + 6, VG_SMALL, pl ? 0x0B0A10 : 0xE8E0F0, w - 10);

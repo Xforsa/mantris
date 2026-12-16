@@ -188,6 +188,7 @@ typedef struct {
   volatile uint32_t clip_req[NT];/* (seq << 8) | (clip + 1), 0 clip = stop the track, CLIP_STAY = forget what waits */
   volatile uint32_t join_req[NT];/* (seq << 8) | (clip + 1): a silent track starts this clip at once, in step with the scene */
   volatile uint32_t scene_req;   /* (seq << 8) | (scene + 1) */
+  volatile uint32_t fresh;       /* (seq << 8) | 1: another song is in SONG, nothing of the old one plays on; 2: opened, what it has in those places does */
   volatile uint32_t fill;        /* 1 while FILL is held */
   volatile uint32_t build_req, drop_req, cancel_req, resample_req;
   volatile uint32_t trick;       /* bit per performance trick held (enum TRICK) */

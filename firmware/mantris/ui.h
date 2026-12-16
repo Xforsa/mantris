@@ -55,6 +55,7 @@ void ui_track(int t);
 const char *gate_name(int k);   /* the gate pad k (0..3): its rhythm, short */
 void ui_scene(int s);           /* launch scene s, the demo stops */
 void ui_clip(int t, int c);     /* one clip on or off */
+int ui_plays(int t);            /* the clip heard on track t, -1: none */
 int ui_want(int t);             /* what waits for the bar on track t: -1 nothing, 0 a stop, clip + 1 */
 int ui_scene_on(int s);
 void ui_wake(void);             /* anything touched: the demo stops */

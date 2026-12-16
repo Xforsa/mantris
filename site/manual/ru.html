@@ -191,9 +191,9 @@
 <div class="split rev">
   <img class="screen" src="../shots/scenes-frame.png" alt="Рамка вокруг сцены" width="480" height="320" loading="lazy">
   <div>
-<p>Кнопки под сеткой работают с тем, что в рамке: с одним клипом или с целой сценой, всеми восемью клипами сразу. Тапни CLIP
-или SCENE слева, или поверни <kbd>ENC A</kbd> левее дорожки 1. Без тачскрина шесть кнопок это <kbd>SHIFT</kbd> +
-<kbd>F1</kbd>-<kbd>F6</kbd>.</p>
+<p>Кнопки под сеткой работают с тем, что в рамке: с одним клипом или с целой сценой, всеми восемью клипами сразу. Тапни SCENE в углу
+или поверни <kbd>ENC A</kbd> левее дорожки 1, и рамка обведёт всю сцену. Каждая кнопка стоит над своей F-клавишей: нажми
+<kbd>SHIFT</kbd>, кнопки загорятся, и следующая <kbd>F1</kbd>-<kbd>F6</kbd> сделает то, что на ней написано. Держать <kbd>SHIFT</kbd> тоже можно.</p>
 <ul>
   <li><b>COPY, CUT, PASTE, CLEAR</b> есть у обоих. Сцена, вставленная в пустой ряд, приносит имя и длину, поверх другой
     сцены только клипы.</li>
@@ -213,9 +213,20 @@
   <figure><img src="../shots/scenes-new.png" alt="NEW" loading="lazy"><figcaption>NEW: пустая сцена после выбранной</figcaption></figure>
   <figure><img src="../shots/scenes-paste.png" alt="PASTE" loading="lazy"><figcaption>PASTE: восемь клипов сразу</figcaption></figure>
 </div>
+<h3 id="no-touch">Песня без тачскрина</h3>
+<div class="tw"><table>
+<tr><td>Скопировать клип в другую сцену</td><td><kbd>A</kbd> и <kbd>B</kbd> к клипу, <kbd>SHIFT</kbd>, <kbd>F1</kbd>, <kbd>B</kbd> к другому ряду, <kbd>SHIFT</kbd>, <kbd>F3</kbd></td></tr>
+<tr><td>Скопировать сцену целиком</td><td><kbd>A</kbd> левее дорожки 1, дальше так же. Или <kbd>SHIFT</kbd>, <kbd>F6</kbd>: CLONE</td></tr>
+<tr><td>Сколько играет сцена</td><td><kbd>F2</kbd> SCENE, <kbd>ENC 1</kbd> LENGTH: NO END (без конца) или от 1 до 64 тактов. <kbd>ENC 2</kbd> THEN: какая сцена после</td></tr>
+<tr><td>Имя сцены</td><td><kbd>F2</kbd> SCENE, <kbd>ENC 4</kbd> NAME</td></tr>
+<tr><td>Длина клипа</td><td><kbd>F2</kbd> два раза: CLIP, <kbd>ENC 1</kbd> LENGTH в шагах. <kbd>SHIFT</kbd>, <kbd>F5</kbd>: DOUBLE, вдвое длиннее вместе с нотами</td></tr>
+<tr><td>Имя дорожки</td><td><kbd>F2</kbd> два раза: CLIP, поверни <kbd>ENC 2</kbd> TRACK NAME: <kbd>DATA</kbd> выбирает букву, <kbd>PUSH</kbd> пишет, <kbd>F6</kbd> готово</td></tr>
+<tr><td>Имя песни</td><td><kbd>F5</kbd> SONGS, <kbd>F5</kbd> NAME, буквы так же</td></tr>
+</table></div>
+<h3>Клавиши под экраном</h3>
 <div class="tw"><table>
 <tr><td>F1 SONG</td><td>темп, свинг, размер</td></tr>
-<tr><td>F2 SCENE</td><td>для выбранной сцены: THEN (остаться или какая сцена дальше), AFTER (от 1 до 64 тактов, считая с первого такта сцены), EMPTY TRACKS (играть дальше или остановить дорожки без клипа в сцене, чтобы брейк правда пустел), NAME. Сцены цепочкой играют песню сами</td></tr>
+<tr><td>F2 SCENE</td><td>для выбранной сцены: LENGTH (без конца или от 1 до 64 тактов, считая с первого такта сцены), THEN (какая сцена дальше), EMPTY TRACKS (играть дальше или остановить дорожки без клипа в сцене, чтобы брейк правда пустел), NAME. Сцены с длиной играют песню сами. Ещё раз: CLIP, длина клипа в рамке и имя дорожки</td></tr>
 <tr><td>F3 KEY</td><td>тональность, лад, строй, центы (см. <a href="#outside">строй</a>)</td></tr>
 <tr><td>F4 SETUP</td><td>MIDI-выход, CV и гейт, педаль, выходы. Ещё раз: SETUP 2, <a href="#light">LIGHT SHOW</a> (только в демо, выкл, вкл) и KEYS PLAY</td></tr>
 <tr><td>F5 SONGS</td><td>сохранить и открыть восемь песен, новая песня и демо, название песни, запись. То же самое с любой страницы открывает тап по SONGS вверху</td></tr>
@@ -225,7 +236,7 @@
   <figure><img src="../shots/file.png" alt="SONGS" loading="lazy"><figcaption>SONGS: тапни песню, потом OPEN или SAVE. Зелёная кнопка это то, что сделает PUSH</figcaption></figure>
   <figure><img src="../shots/my-songs.png" alt="MY SONGS" loading="lazy"><figcaption>MY SONGS на стартовом экране: сохранённые песни после включения</figcaption></figure>
   <figure><img src="../shots/first-name.png" alt="NAME" loading="lazy"><figcaption>NAME: тапай буквы или DATA и PUSH; F1 стереть, F2 пробел, F3 очистить, F6 готово</figcaption></figure>
-  <figure><img src="../shots/home-scene.png" alt="SCENE" loading="lazy"><figcaption>F2 SCENE: что выбранная сцена делает дальше</figcaption></figure>
+  <figure><img src="../shots/home-scene.png" alt="SCENE" loading="lazy"><figcaption>F2 SCENE: сколько играет выбранная сцена и что после неё</figcaption></figure>
 </div>
 <h3 id="save">Сохранить и открыть песню</h3>
 <ul>

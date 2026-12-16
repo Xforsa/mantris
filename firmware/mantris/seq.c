@@ -340,7 +340,7 @@ static void start_clips(double t0)
 {
   int picked = scene_wait; clips_settle(); scene_t0 = t0;
   int any = 0;
-  for (int t = 0; t < NT; t++) if (cur_clip[t] >= 0) any = 1;
+  for (int t = 0; t < NT; t++) if (cur_clip[t] >= 0) { if (SONG.clip[t][cur_clip[t]].used) any = 1; else cur_clip[t] = -1; }      /* (a clip emptied since does not start) */
   if (!any) { for (int t = 0; t < NT; t++) by_hand[t] = 0; int s = scene_cur >= 0 ? scene_cur : 0;
     if (!picked) { s = pass_by(s); for (int k = 0; k < NCLIP && scene_blank(s); k++) s = (s + 1) % NCLIP; }      /* PLAY on an empty scene: the first that has something */
     for (int t = 0; t < NT; t++) if (SONG.clip[t][s].used) cur_clip[t] = s; scene_cur = s; }
@@ -357,6 +357,19 @@ void seq_all_off(void)
   }
 }
 
+/* another song came: the places the old one played in are forgotten. One opened while it plays goes on where it has clips */
+static void fresh_song(int opened)
+{
+  int any = 0;
+  for (int t = 0; t < NT; t++) { by_hand[t] = 0; next_clip[t] = -2;
+    if (cur_clip[t] >= 0 && !(opened && SONG.clip[t][cur_clip[t]].used)) cur_clip[t] = -1;
+    VZ.cur_clip[t] = cur_clip[t]; any |= cur_clip[t] >= 0; }
+  scene_wait = 0; seq_all_off();
+  if (any) return;
+  scene_cur = -1; VZ.scene = -1; scene_bars = 0;
+  if (opened && playing) for (int s = 0; s < NCLIP; s++) if (!scene_blank(s)) { scene_next(s); scene_wait = 1; break; }
+}
+
 void seq_block(int n)
 {
   const vibe_transport_info *tp = vibe_transport();
@@ -369,6 +382,8 @@ void seq_block(int n)
   SEQ.started = 0;
 
   /* clip and scene requests: before play / stop, so a scene picked together with PLAY is the one that starts */
+  static uint32_t fresh_seen; uint32_t fr = REQ.fresh;
+  if (fr != fresh_seen) { fresh_seen = fr; fresh_song((fr & 255) == 2); }
   for (int t = 0; t < NT; t++) {
     uint32_t q = REQ.clip_req[t];
     if (q != clip_seen[t]) { clip_seen[t] = q; int c = (int)(q & 0xFF);

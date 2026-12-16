@@ -12,7 +12,7 @@ A groovebox firmware for the VIBE FM (SDK 29, wasm). Eight tracks, twenty-six so
 sh tools/build.sh
 ```
 
-Needs a checkout of the VIBE FM SDK next to this folder (`../mantris-sdk`, or set `SDK=`) and Zig 0.13. The result is `build/mantris.wasm`. `node tests/scenes.mjs` listens to how long scenes play, `node tests/macros.mjs` that every track answers the macros, `node tests/toast.mjs` checks that messages stay readable while they fade.
+Needs a checkout of the VIBE FM SDK next to this folder (`../mantris-sdk`, or set `SDK=`) and Zig 0.13. The result is `build/mantris.wasm`. `node tests/scenes.mjs` listens to how long scenes play, `node tests/flow.mjs` walks the song page without touch, `node tests/macros.mjs` that every track answers the macros, `node tests/toast.mjs` checks that messages stay readable while they fade.
 
 ## Sound
 
@@ -68,7 +68,7 @@ Eight tunings around the song's key: equal, just, Pythagorean, meantone, quarter
 - Up to four parameter locks per step: hold a step, go to a sound page, turn a knob.
 - Draw a curve over the steps on the stage: each playing step gets a lock for the last knob you turned.
 - 26 tools that rewrite a row, previewed live, kept with PUSH. Generators: rhythm, seed, shape, stacks, euclid, roller (a bass between the kicks), acid (a line with accents and slides). Transformations: arpeggiate, chop, connect, glissando, LFO, ornament, quantize, recombine, span, strum, time warp, velocity, echo, octaves, fill (roll, rise, stutter or gap), kotekan (an interlocking second part), fold to scale, reverse, humanize.
-- Copy and paste pages, double the clip, duplicate or solo a row, undo. On HOME: copy, cut, paste and clear a clip or a whole scene, double a clip, add an empty scene or clone one, while the song plays; one RETURN takes it back.
+- Copy and paste pages, double the clip, duplicate or solo a row, undo. On HOME (SHIFT, then F1-F6): copy, cut, paste and clear a clip or a whole scene, double a clip, add an empty scene or clone one, while the song plays; one RETURN takes it back.
 - Record from the keys and knobs while playing, fold to scale (24 scales).
 - Scenes with follow actions, so a song can play itself; a scene can stop the tracks it holds no clip for. An empty scene is passed by.
 - A clip goes on or off alone, from the grid, a pressed knob or SHIFT + a pad, and the song playing itself leaves it as you set it.

@@ -21,8 +21,8 @@ ui_state UI;
 #define HS_Y 102
 #define HS_H 17
 #define HB_Y 240
-#define HB_X 110
-#define HB_W 61
+#define HB_X 2
+#define HB_W 80
 #define BR_Y 88
 #define BR_H 21
 #define MS_Y 230
@@ -61,7 +61,7 @@ static void scpy(char *d, const char *s) { while (*s) *d++ = *s++; *d = 0; }
 /* ================================================================================================================ */
 /* what the encoders hold                                                                                            */
 /* ================================================================================================================ */
-enum { K_NONE, K_TP, K_DP, K_MAS, K_TRK, K_FX, K_STEP, K_ROW, K_TOOL, K_SONG, K_MIND, K_LAB, K_IO, K_SCENE, K_UI, K_LFOF };
+enum { K_NONE, K_TP, K_DP, K_MAS, K_TRK, K_FX, K_STEP, K_ROW, K_TOOL, K_SONG, K_MIND, K_LAB, K_IO, K_SCENE, K_UI, K_LFOF, K_TNAME };
 enum { F_PCT, F_BIP, F_SEMI, F_CH, F_INT };
 typedef struct { const char *name; uint8_t kind; uint8_t fmt; int16_t slot; uint8_t n; const char *const *ch; } ctl;
 typedef struct { const char *name; ctl c[4]; } bank;
@@ -107,19 +107,23 @@ static const bank B_OSC2[2] = {
   { "B WARPS", { TC("WARP", SL_B_WMODE, NWARP, WARP_NAMES), TP("AMOUNT", SL_B_WARP), TC("WARP 2", SL_B_W2, NWARP, WARP_NAMES), TP("AMOUNT 2", SL_B_W2A) } },
 };
 /* CLIPS: the selected row's scene, what comes after it */
-static const char *SC_THEN[9] = { "STAY", "INTRO", "GROOVE", "BUILD", "DROP", "BREAK", "BUILD 2", "DROP 2", "TWIST" };   /* the names: sc_then_fill */
-static void sc_then_fill(void) { for (int i = 0; i < NCLIP; i++) SC_THEN[i + 1] = scene_name(i); }
-static const char *const SC_BARS[7] = { "1 BAR", "2 BARS", "4 BARS", "8 BARS", "16 BARS", "32 BARS", "64 BARS" };
+static const char *SC_THEN[8] = { "INTRO", "GROOVE", "BUILD", "DROP", "BREAK", "BUILD 2", "DROP 2", "TWIST" };   /* the names: sc_then_fill */
+static void sc_then_fill(void) { for (int i = 0; i < NCLIP; i++) SC_THEN[i] = scene_name(i); }
+static const char *const SC_BARS[8] = { "NO END", "1 BAR", "2 BARS", "4 BARS", "8 BARS", "16 BARS", "32 BARS", "64 BARS" };
 static const char *const SC_EMPTY[2] = { "PLAY ON", "STOP" };
-static const bank B_SCENE = { "SCENE", { { "THEN", K_SCENE, F_CH, 0, 9, (const char *const *)SC_THEN }, { "AFTER", K_SCENE, F_CH, 1, 7, SC_BARS },
+static const bank B_SCENE = { "SCENE", { { "LENGTH", K_SCENE, F_CH, 1, 8, SC_BARS }, { "THEN", K_SCENE, F_CH, 0, 8, (const char *const *)SC_THEN },
   { "EMPTY TRACKS", K_SCENE, F_CH, 2, 2, SC_EMPTY }, { "NAME", K_SCENE, F_CH, 3, NSCN, SCENE_NAMES } } };
+/* the scene that would come next: the first one below that has clips, round and round */
+static int scene_after(int s) { for (int i = 1; i < NCLIP; i++) if (!scene_blank((s + i) % NCLIP)) return (s + i) % NCLIP; return (s + 1) % NCLIP; }
 static int bars_i(int b) { int i = 0; while (i < 6 && (1 << i) < b) i++; return i; }
 static const bank B_CVFILT;
 static const bank B_SPACE2;
+static const bank B_CLIP = { "CLIP", { { "LENGTH", K_ROW, F_INT, 7, 0, 0 }, { "TRACK NAME", K_TNAME, F_INT, 0, 0, 0 } } };       /* HOME F2 again: the clip in the frame, and its track */
 static const bank B_SETUP2 = { "SETUP 2", { { "LIGHT SHOW", K_IO, F_CH, IO_LIGHT, NLIGHT, IO_LIGHT_NAMES }, { "KEYS PLAY", K_IO, F_CH, IO_KEYS, 2, IO_KEYS_NAMES } } };
 static const bank *alt_bank_p(int pg, int k)
 {
   if (pg == PG_HOME && k == 3) return &B_SETUP2;
+  if (pg == PG_HOME && k == 1) return &B_CLIP;
   if (pg == PG_SOUND) { int e = SONG.trk[UI.track].engine;
     return e == E_WAVE && k < 2 ? &B_OSC2[k] : e == E_CANVAS && k == 5 ? &B_CVFILT : 0; }
   if (pg == PG_FX) return k == 4 ? &B_SPACE2 : 0;
@@ -307,7 +311,7 @@ static const bank B_MIX[4] = {
 /* HOME: the song. F1-F4 banks, F5 FILE (save, load, new, demos), F6 MIND */
 static const bank B_HOME[4] = {
   { "SONG", { { "TEMPO", K_SONG, F_INT, 0, 0, 0 }, { "SWING", K_SONG, F_PCT, 1, 0, 0 }, { "METER", K_SONG, F_CH, 6, NMETER, METER_NAMES }, NONE } },
-  { "SCENE", { { "THEN", K_SCENE, F_CH, 0, 9, (const char *const *)SC_THEN }, { "AFTER", K_SCENE, F_CH, 1, 7, SC_BARS },
+  { "SCENE", { { "LENGTH", K_SCENE, F_CH, 1, 8, SC_BARS }, { "THEN", K_SCENE, F_CH, 0, 8, (const char *const *)SC_THEN },
     { "EMPTY TRACKS", K_SCENE, F_CH, 2, 2, SC_EMPTY }, { "NAME", K_SCENE, F_CH, 3, NSCN, SCENE_NAMES } } },
   { "KEY", { { "KEY", K_SONG, F_CH, 2, 12, KEY_NAMES }, { "SCALE", K_SONG, F_CH, 3, NSCALE, SCALE_NAMES }, { "TUNING", K_SONG, F_CH, 4, NTUNE, TUNE_NAMES }, { "CENTS", K_SONG, F_BIP, 5, 0, 0 } } },
   { "SETUP", { { "MIDI OUT", K_IO, F_CH, IO_MIDI, NIO_MIDI, IO_MIDI_NAMES }, { "CV GATE", K_IO, F_CH, IO_CV, NT + 1, IO_CV_NAMES },
@@ -450,7 +454,7 @@ static float ctl_get(const ctl *c)
   case K_IO: return (float)IO[c->slot] / (float)(c->n - 1);
   case K_SCENE: { uint32_t f = SONG.scene_follow[UI.sel_clip];
     if (c->slot == 3) { int k = SONG_SCN[UI.sel_clip]; return (float)(k > 0 && k <= NSCN ? k - 1 : UI.sel_clip) / (float)(NSCN - 1); }
-    int v = c->slot == 0 ? (int)(f & 0xFF) : c->slot == 1 ? bars_i((int)(f >> 8 & 0xFF)) : (int)(f >> 16 & 1);
+    int th = (int)(f & 0xFF), v = c->slot == 0 ? th ? th - 1 : scene_after(UI.sel_clip) : c->slot == 1 ? th ? bars_i((int)(f >> 8 & 0xFF)) + 1 : 0 : (int)(f >> 16 & 1);
     return (float)v / (float)(c->n - 1); }
   case K_UI: return (float)UI.mslot / 7.0f;
   case K_LFOF: return (float)(tr->spare[1] >> (8 * c->slot) & 255) / 255.0f;
@@ -527,6 +531,8 @@ static void ctl_text(const ctl *c, char *buf)
     default: scpy(buf, MLEN_NAMES[MIND_LEN]); return;
     }
   }
+  if (c->kind == K_TNAME) { const char *nm = SONG.trk[UI.track].name; scpy(buf, nm[0] ? nm : "NO NAME"); return; }
+  if (c->kind == K_SCENE && c->slot == 0 && !(SONG.scene_follow[UI.sel_clip] & 0xFF)) { scpy(buf, "-"); return; }      /* a scene without an end: nothing comes after */
   float v = ctl_get(c);
   if (c->kind == K_TP && c->slot == -2 && choice(v, NMDST) >= D_SLOT0) {   /* a matrix target in the engine: its knob's name */
     const char *nm = slot_name(choice(v, NMDST) - D_SLOT0); scpy(buf, nm ? nm : "NOT USED"); return; }
@@ -651,6 +657,7 @@ static void ctl_turn(const ctl *c, float d)
   if (!c->name || c->kind == K_NONE) return;
   if (c->kind == K_TP || c->kind == K_DP) { UI_CURVE_SLOT = lock_slot_of(c); UI_CURVE_NAME = c->name; UI_CURVE_TRACK = UI.track; }
   int id = d > 0 ? 1 : -1;
+  if (c->kind == K_TNAME) { if (UI.over != OV_NAME) { UI.browse_from = 0; over_open(OV_NAME); } return; }        /* the letters: DATA and PUSH, or a tap */
   UI.dirty = 1;
   if (c->kind == K_STEP) { step_edit(c->slot, id); return; }
   if (c->kind == K_ROW) { row_edit(c->slot, id); return; }
@@ -702,7 +709,7 @@ static void ctl_turn(const ctl *c, float d)
   case K_SCENE: { uint32_t *f = &SONG.scene_follow[UI.sel_clip]; int i = (int)(v * (float)(c->n - 1) + 0.5f);
     if (c->slot == 3) { SONG_SCN[UI.sel_clip] = (uint8_t)(i == UI.sel_clip ? 0 : i + 1); sc_then_fill(); UI.dirty = 1; break; }
     uint32_t th = *f & 0xFF, br = *f >> 8 & 0xFF, st = *f >> 16 & 1;
-    if (c->slot == 0) { th = (uint32_t)i; if (!br) br = 8; } else if (c->slot == 1) br = 1u << i; else st = (uint32_t)i;
+    if (c->slot == 0) { th = (uint32_t)i + 1; if (!br) br = 8; } else if (c->slot == 1) { if (!i) th = 0; else { br = 1u << (i - 1); if (!th) th = (uint32_t)scene_after(UI.sel_clip) + 1; } } else st = (uint32_t)i;
     *f = th | br << 8 | st << 16; UI.dirty = 1; break; }
   }
 }
@@ -745,7 +752,7 @@ static void demo_tick(void)
 static char SLOTN[NSLOT][12]; static int SLOTU[NSLOT];   /* the eight saved songs: name, and is there one */
 static int SLOT_CNT, SONGS_SEL, SONGS_ARM;               /* how many; the list on the start screen (UI.start 3): the choice, asked once already */
 static void slots_scan(void) { SLOT_CNT = 0; for (int i = 0; i < NSLOT; i++) { SLOTU[i] = song_peek(i, SLOTN[i], 12); SLOT_CNT += SLOTU[i] != 0; } }
-static void song_open(int s);
+static void song_open(int s); static void song_fresh(int how);
 static void labels(void); static void page_set(int p); static void play_note(int note, int vel, int on);
 static int UNSAVED;
 static int start_ok(int i) { return i == ST_CONT ? UI.start_has : i == ST_SONGS ? SLOT_CNT > 0 : 1; }
@@ -759,10 +766,10 @@ static void start_pick(int i)
   UI.start = 0; UI.start_has = 1;
   if (i == ST_NEW) {                                          /* NEW SONG: stopped, every clip empty */
     if (REQ.play & 1) REQ.play++;
-    demo_stop(); song_new(); SONG_SLOT = 0; UNSAVED = 0; SONG_CHANGED = 0; params_from_song(); page_set(PG_SEQ); ui_toast("NEW SONG");
+    demo_stop(); song_new(); song_fresh(1); SONG_SLOT = 0; UNSAVED = 0; SONG_CHANGED = 0; params_from_song(); page_set(PG_SEQ); ui_toast("NEW SONG");
     REQ.scene_req = ((REQ.scene_req >> 8) + 1) << 8 | 1u; return; }
   if (i >= ST_DEMO) {                                         /* a demo: it plays by itself until anything is touched */
-    demo_song = i - ST_DEMO; demo_build(demo_song); SONG_SLOT = 0; UNSAVED = 0; SONG_CHANGED = 0; params_from_song(); page_set(PG_SOUND);
+    demo_song = i - ST_DEMO; demo_build(demo_song); song_fresh(1); SONG_SLOT = 0; UNSAVED = 0; SONG_CHANGED = 0; params_from_song(); page_set(PG_SOUND);
     UI.demo = 1; REQ.demo = 1; demo_next_trick = UI.frame + 400; demo_trick_off = 0; demo_since = UI.frame;
     REQ.scene_req = ((REQ.scene_req >> 8) + 1) << 8 | 1u; if (!(REQ.play & 1)) REQ.play++;
     char t[32] = "DEMO: "; scat(t, DEMO_NAMES[demo_song]); ui_toast(t); return; }
@@ -884,7 +891,7 @@ static void labels(void)
     else if (UI.mind) { static const char *const MB_[6] = { "ON / OFF", "FOLLOW", "ALL TRACKS", "DICE", "STYLE", "BACK" }; s = MB_[i]; }
     else if (UI.clips) { static const char *const CB_[6] = { "CLIP 1", "CLIP 2", "CLIP 3", "CLIP 4", "CLIP 5", "CLIP 6" }; s = CB_[i]; }
     else if (pg == PG_ENV || pg == PG_MOD) s = mod_label(i);
-    else if (pg == PG_HOME) s = i == 3 && UI.bank[pg] == 9 ? B_SETUP2.name : i < 4 ? B_HOME[i].name : i == 4 ? "SONGS" : "CHORDS";
+    else if (pg == PG_HOME) s = i == 1 && UI.bank[pg] == 7 ? B_CLIP.name : i == 3 && UI.bank[pg] == 9 ? B_SETUP2.name : i < 4 ? B_HOME[i].name : i == 4 ? "SONGS" : "CHORDS";
     else if (i < n) { int keep = UI.bank[pg]; UI.bank[pg] = keep == 6 + i ? keep : i; const bank *b = cur_bank(0); s = b->name; UI.bank[pg] = keep; }
     if (!UI.over && !UI.start && !UI.mind && !UI.lab && !UI.clips && pg == PG_SOUND && is_drum() && i >= 4) s = i == 4 ? "KIT -" : "KIT +";
     if (!UI.over && !UI.start && !UI.mind && !UI.lab && !UI.clips && pg == PG_SOUND && i == 5 && n < 6 && samp_eng((int)SONG.trk[UI.track].engine)) s = "SAMPLE";
@@ -991,13 +998,21 @@ void ui_trick(int k, int down) { if (down) demo_stop(); trick_pad(k, down); }
 void ui_track(int t) { demo_stop(); track_set(t); }
 void ui_wake(void) { demo_stop(); }
 /* a clip or a stop waits for the next bar: what each track was asked for (-1 nothing, 0 stop, clip + 1), so the grid can blink it */
+static int SEEN[NT] = { -1, -1, -1, -1, -1, -1, -1, -1 };        /* the clip each track played last, for the pages that follow it */
 static int WANT[NT] = { -1, -1, -1, -1, -1, -1, -1, -1 }, LASTC[NT] = { -1, -1, -1, -1, -1, -1, -1, -1 };
+static void song_fresh(int how)
+{
+  for (int t = 0; t < NT; t++) WANT[t] = LASTC[t] = SEEN[t] = -1;
+  if (how == 1) { UI.sel_clip = UI.step_page = UI.cursor = UI.held_step = UI.row = UI.whole = 0; UI.track = 0; vibe_param_set(P_SELECT, 1); }      /* the frame on the first clip */
+  REQ.fresh = ((REQ.fresh >> 8) + 1) << 8 | (uint32_t)how;
+}
+/* the clip track t is heard playing (or records into), -1: none. One that was emptied while it plays counts again with its first step */
+int ui_plays(int t) { int c = VZ.cur_clip[t]; return VZ.playing && c >= 0 && (SONG.clip[t][c].used || (UI.rec && t == UI.track)) ? c : -1; }
 static void want_tick(void)
 {
   for (int t = 0; t < NT; t++) { int c = VZ.cur_clip[t]; if (c >= 0) LASTC[t] = c;
     if (!(REQ.play & 1) || (VZ.playing && WANT[t] == c + 1)) WANT[t] = -1; }
 }
-static int SEEN[NT] = { -1, -1, -1, -1, -1, -1, -1, -1 };        /* the clip each track played last, for the pages that follow it */
 void ui_moved(const int *map)
 {
   for (int t = 0; t < NT; t++) { if (WANT[t] > 0 && WANT[t] <= NCLIP) WANT[t] = map[WANT[t] - 1] + 1; if (LASTC[t] >= 0) LASTC[t] = map[LASTC[t]]; if (SEEN[t] >= 0) SEEN[t] = map[SEEN[t]]; }
@@ -1034,7 +1049,7 @@ static void track_stop(int t) { clip_ask(t, 0); track_say(t, "STOPS"); }
 static void clip_flip(int t, int c)                   /* one clip on or off; pressed again before the bar, nothing changes */
 {
   if (!song_runs()) { clip_go(t, c); return; }
-  int w = WANT[t], now = VZ.cur_clip[t];
+  int w = WANT[t], now = ui_plays(t);
   if (w == c + 1 && now != c) { clip_ask(t, CLIP_STAY); track_say(t, "NOT YET"); }
   else if (w < 0 && now == c) track_stop(t);
   else if (now == c) { clip_ask(t, CLIP_STAY); track_say(t, "PLAYS ON"); }
@@ -1051,8 +1066,8 @@ int ui_scene_on(int s)                                /* the scene plays: the la
 static void track_flip(int t)                         /* the track stops; stopped, it plays the clip it had, or the one under the frame */
 {
   if (song_runs()) {
-    if (WANT[t] == 0 && VZ.cur_clip[t] >= 0) { clip_ask(t, CLIP_STAY); track_say(t, "PLAYS ON"); return; }
-    if (WANT[t] >= 0 ? WANT[t] > 0 : VZ.cur_clip[t] >= 0) { track_stop(t); return; } }
+    if (WANT[t] == 0 && ui_plays(t) >= 0) { clip_ask(t, CLIP_STAY); track_say(t, "PLAYS ON"); return; }
+    if (WANT[t] >= 0 ? WANT[t] > 0 : ui_plays(t) >= 0) { track_stop(t); return; } }
   clip_go(t, LASTC[t] >= 0 && SONG.clip[t][LASTC[t]].used ? LASTC[t] : UI.sel_clip);
 }
 
@@ -1375,6 +1390,7 @@ static void song_open(int s)
 {
   char t[40], n[4];
   if (!song_load(s)) { ui_toast("COULD NOT OPEN IT"); return; }
+  song_fresh(2);
   SONG_SLOT = (uint32_t)s + 1; SONG_CHANGED = 0; params_from_song(); UI.slot = s; over_close(); song_save(-1); UNSAVED = 0; UI.dirty = 0; UI.sel_clip = 0; UI.cursor = 0; UI.step_page = 0;
   scpy(t, "OPEN: "); scat(t, SONG_NAME[0] ? SONG_NAME : vg_itoa(s + 1, n)); ui_toast(t);
 }
@@ -1503,6 +1519,7 @@ static void page_touch(int x, int y)
   if (UI.page == PG_ENV && !is_drum() && y >= PY0 && y < PY0 + 146 && UI.bank[PG_ENV] < 2 && UI.bank[PG_ENV] != (x >= 240)) f_press(x >= 240);
   if ((UI.page == PG_SOUND && !is_drum() && !(y < 92 && x > 210)) || UI.page == PG_ENV || UI.page == PG_MOD) col_start(x, y);
   if (UI.page == PG_HOME) {
+    if (y >= 72 && y < 100 && x < HT_X) { UI.whole = !UI.whole; labels(); return; }
     if (y >= 72 && y < 100 && x >= HT_X) { int t = (x - HT_X) / HT_W; if (t >= NT) return;
       if (UI.whole) { UI.whole = 0; track_set(t); return; }
       if (t == UI.track) { UI.browse_from = 0; over_open(OV_NAME); } else track_set(t); return; }
@@ -1514,8 +1531,8 @@ static void page_touch(int x, int y)
       UI.whole = 0; if (t != UI.track) track_set(t);
       UI.sel_clip = r; UI.step_page = 0; UI.cursor = 0; UI.held_step = 0;
       char b[32]; scpy(b, "EDIT "); scat(b, SONG.trk[t].name[0] ? SONG.trk[t].name : ENGINE_NAMES[SONG.trk[t].engine]); scat(b, " / "); scat(b, scene_name(r)); ui_toast(b); return; }
-    if (y >= HB_Y - 1 && y < HB_Y + 17) {                /* CLIP or SCENE, and what to do with it */
-      if (x < HB_X) UI.whole = x >= 48; else home_tool(clampi((x - HB_X) / HB_W, 0, 5)); }
+    if (y >= HB_Y - 1 && y < HB_Y + 17) {                /* what to do with the clip or the scene in the frame */
+      home_tool(clampi((x - HB_X) / HB_W, 0, 5)); }
     return;
   }
   if (UI.page == PG_SEQ) {
@@ -1543,6 +1560,20 @@ static void kp_check(void) { if (KP >= 0 && (kp_here() != KP_AT || UI.frame - KP
 static int kp_ok(int i) { const ctl *c = &cur_bank(0)->c[i]; const char *n = c->kind == K_TOOL ? TOOLS[UI.tool].param[c->slot] : c->name; return n && n[0]; }
 static void kp_pick(int i) { KP = i; KP_AT = kp_here(); KP_F = UI.frame; }
 static void kp_turn(float d) { vibe_event k = { VIBE_EV_ENCODER, VE_1 + KP, 0, { 0, 0, 0 }, d }; int i = KP; KP_F = UI.frame; ui_event(&k); if (kp_ok(i)) kp_pick(i); }
+/* SHIFT pressed and let go on HOME or SEQ, nothing in between: it waits for the next F key or pad. Again, or anything else: it is off */
+static int SH_ARM, sh_was, sh_used; static uint64_t sh_t;
+static int shift_tap(const vibe_event *e)
+{
+  if (e->type == VIBE_EV_BUTTON && e->id == VB_SHIFT) {
+    if (e->down) { sh_was = SH_ARM; SH_ARM = sh_used = 0; sh_t = vibe_frames(); UI.shift = 1; }
+    else { SH_ARM = !sh_was && !sh_used && vibe_frames() - sh_t < (uint64_t)(SR_IO * 0.4f) && (UI.page == PG_HOME || UI.page == PG_SEQ) && !UI.over && !UI.mind && !UI.lab && !UI.clips && !UI.help; UI.shift = SH_ARM; }
+    labels(); return 1; }
+  if (e->type == VIBE_EV_PARAM || e->type == VIBE_EV_TRANSPORT || (!e->down && e->type != VIBE_EV_ENCODER)) return 0;
+  sh_used = 1; if (!SH_ARM) return 0;
+  int keep = (e->type == VIBE_EV_BUTTON && e->id >= VB_F1 && e->id <= VB_F6 && e->value <= 0.5f) || e->type == VIBE_EV_PAD || (e->type == VIBE_EV_ENCODER && (e->id == VE_A || e->id == VE_B));
+  if (!keep) { SH_ARM = UI.shift = 0; labels(); }
+  return 0;
+}
 void ui_event(const vibe_event *e)
 {
   UI.last_touch = UI.frame;
@@ -1565,7 +1596,9 @@ void ui_event(const vibe_event *e)
     int fired = push_w > 1; push_w = 0; if (fired) return;
     if (KP >= 0) { KP = -1; return; }
     vibe_event k = *e; k.down = 1; k.value = -1; ui_button(&k); return; }
+  if (shift_tap(e)) return;
   ui_button(e);
+  if (SH_ARM && e->down && (e->type == VIBE_EV_PAD || (e->type == VIBE_EV_BUTTON && e->id >= VB_F1 && e->id <= VB_F6))) { SH_ARM = UI.shift = 0; labels(); }
 }
 void ui_media(const vibe_event *e)
 {
@@ -1637,6 +1670,7 @@ static void ui_button(const vibe_event *e)
   if (e->type == VIBE_EV_ENCODER) {
     demo_stop();
     float d = e->value; int id2 = d > 0 ? 1 : -1;
+    if (e->id <= VE_4 && UI.over == OV_NAME) { over_data(id2); return; }
     if (e->id <= VE_4) {
       if (UI.page == PG_SEQ && UI.held_step) {          /* a held step: its values, whatever bank */
         int keep = UI.cursor; UI.cursor = UI.held_step - 1; UI.held_edit = 1;
@@ -1724,6 +1758,7 @@ static void ui_button(const vibe_event *e)
       if (k == 4) { over_open(OV_FILE); return; }
       if (k == 5) { UI.mind = 1; labels(); return; }
       UI.bank[PG_HOME] = UI.bank[PG_HOME] == k && alt_bank(k) ? 6 + k : k; labels();
+      if (k == 1) ui_toast(UI.bank[PG_HOME] == 1 ? "SCENE   F2 AGAIN: CLIP LENGTH, TRACK NAME" : "CLIP");
       if (k == 3) ui_toast(UI.bank[PG_HOME] == 3 ? "SETUP   F4 AGAIN: LIGHT SHOW, KEYS" : "SETUP 2"); return; }
     if (UI.page == PG_SOUND && UI.shift && k == 2 && SONG.trk[UI.track].engine == E_WAVE) {   /* LAB */
       UI.lab = 1; UI.lab_bank = 0; int ta = choice(SONG.trk[UI.track].p[SL_A_TAB], NTAB); if (ta >= T_LAB) UI.lab_u = ta - T_LAB;
@@ -1848,9 +1883,9 @@ static const char *const HELP[PG_COUNT + 2][26] = {
     "A B / PUSH / DATA", "walk to a step, a row / on or off / the track", "F1-F4", "step, row (length, rate), timing, logic", "F5 / F6", "row 2 / TOOLS (DATA picks, PUSH tries)",
     "PAGE BOXES", "tap to see steps 17-32 ...", "SHIFT + F1-F6", "copy, paste, double, dup row, solo row, clear", "SHIFT + MENU", "pads: steps, rows or slices",
     "CHOP", "the rows are its slices: CUT 1, CUT 2 ...", "REC", "record keys and knobs", "SHIFT + PUSH", "save the song", "RETURN", "undo" },
-  { "TAP A CELL", "edit that clip, K6: its steps; again: on or off", "TAP A SCENE", "play the whole row; the frame goes round it", "TAP A TRACK", "pick it; again: name it",
-    "CLIP / SCENE", "what the buttons work on (A left of track 1: SCENE)", "THE BUTTONS", "SHIFT + F1-F6: copy cut paste clear, NEW CLONE", "F1", "tempo, swing, meter",
-    "F2", "the scene: then, after, empty tracks, name", "F3 / F4", "key, scale, tuning / MIDI, CV (again: LIGHT SHOW, KEYS)",
+  { "TAP A CELL", "edit that clip, K6: its steps; again: on or off", "TAP A SCENE", "play the whole row; the frame goes round it", "TAP A TRACK", "pick it; again: name it (or F2 twice, ENC 2)",
+    "SHIFT, F1-F6", "copy, cut, paste, clear ... the clip in the frame", "A WHOLE SCENE", "A left of track 1 (or tap SCENE): the same for all of it", "F1", "tempo, swing, meter",
+    "F2", "the scene: length, what follows, name. Again: the clip", "F3 / F4", "key, scale, tuning / MIDI, CV (again: LIGHT SHOW, KEYS)",
     "F5 SONGS", "save, open, new, name, record (or tap SONGS)", "F6 CHORDS", "the chords under the song, and who follows them", "A B / PUSH", "walk the grid / the scene. SHIFT + PAD 9-16: a clip",
     "KNOBS PRESSED", "A: track on / off, B: clip on / off (VIBE Box)" },
   { "PADS 1-8", "launch scenes 1-8", "PADS 9-16", "mute tracks 1-8", "RETURN", "back to the page" },
@@ -3038,7 +3073,7 @@ static void draw_clips(void)
   for (int t = 0; t < NT; t++) for (int c = 0; c < NCLIP; c++) {
     int x = 72 + t * 51, y = 46 + c * 26;
     const clip_t *cl = &SONG.clip[t][c];
-    int playing = VZ.cur_clip[t] == c;
+    int playing = ui_plays(t) == c;
     uint32_t col = cl->used ? vg_mix(0x1E1A28, TCOL[t], playing ? 1.0f : 0.45f) : 0x14121A;
     vg_round(x, y, 47, 22, 4, col);
     if (playing && cl->used) vg_tri(x + 6, y + 5, x + 6, y + 17, x + 16, y + 11, C_BG);
@@ -3224,7 +3259,7 @@ static void draw_gates(void)
 static void draw_home(void)
 {
   char n[8];
-  vg_text("SCENE", 6, 79, VG_SMALL, C_DIM, 0);
+  vg_round(2, 72, 58, 26, 5, UI.whole ? C_INK : 0x1E1A28); vg_text("SCENE", 31, 78, VG_SMALL, UI.whole ? C_BG : C_DIM, 1);      /* tapped: the frame goes round the whole scene */
   for (int t = 0; t < NT; t++) {
     int x = 62 + t * 51; track_t *tr = &SONG.trk[t]; int sel = t == UI.track;
     vg_round(x, 72, 47, 26, 5, sel ? TCOL[t] : vg_mix(0x1E1A28, TCOL[t], CALM ? 0 : SIG.hit[t] * 0.45f));
@@ -3236,7 +3271,7 @@ static void draw_home(void)
     vg_round(2, y, 58, HS_H - 2, 4, live ? 0x6A40A0 : s == UI.sel_clip ? 0x2A2238 : 0x17141F);
     vg_text(scene_name(s), 6, y, VG_SMALL, live ? C_INK : C_DIM, 0);
     for (int t = 0; t < NT; t++) {
-      int x = 62 + t * 51; clip_t *c = &SONG.clip[t][s]; int pl = VZ.playing && VZ.cur_clip[t] == s;
+      int x = 62 + t * 51; clip_t *c = &SONG.clip[t][s]; int pl = ui_plays(t) == s;
       uint32_t col = c->used ? vg_mix(0x241F30, TCOL[t], pl ? CALM ? 1.0f : 0.6f + 0.4f * SIG.env[t] : CALM ? 0.35f : 0.45f) : pl ? vg_mix(0x121018, TCOL[t], 0.25f) : 0x121018;
       if (pl && !CALM && SIG.hit[t] > 0.05f) col = vg_mix(col, 0xFFFFFF, SIG.hit[t] * 0.35f);
       vg_round(x, y, 47, HS_H - 2, 4, col);
@@ -3248,9 +3283,8 @@ static void draw_home(void)
     }
     if (UI.whole && s == UI.sel_clip) vg_frame(0, y - 1, 472, HS_H, 2, C_INK);
   }
-  for (int k = 0; k < 2; k++) { int on = k == (UI.whole != 0), x = k ? 48 : 4, w = k ? 54 : 42;                         /* what the buttons work on */
-    vg_round(x, HB_Y, w, 15, 4, on ? C_INK : 0x1E1A28); vg_text(k ? "SCENE" : "CLIP", x + w / 2, HB_Y, VG_SMALL, on ? C_BG : C_DIM, 1); }
-  for (int k = 0; k < 6; k++) { vg_round(HB_X + k * HB_W, HB_Y, HB_W - 4, 15, 4, 0x2A2238); vg_text(HTOOL[UI.whole != 0][k], HB_X + k * HB_W + (HB_W - 4) / 2, HB_Y, VG_SMALL, C_INK, 1); }
+  for (int k = 0; k < 6; k++) { int x = HB_X + k * HB_W, w = HB_W - 4;                   /* each over its F key; SHIFT held or tapped: lit, the F keys do these now */
+    vg_round(x, HB_Y, w, 15, 4, UI.shift ? C_AMBER : 0x2A2238); vg_text(HTOOL[UI.whole != 0][k], x + w / 2, HB_Y, VG_SMALL, UI.shift ? C_BG : C_INK, 1); }
 }
 
 /* ---- the screens over the page ------------------------------------------------------------------------------------- */
@@ -3333,7 +3367,7 @@ static void draw_hint(void)
   else if (UI.mind || UI.lab || UI.clips) return;
   else switch (UI.page) {
     case PG_HOME: return;                                  /* under the values: there is room there */
-    case PG_SEQ: h = UI.bank[PG_SEQ] == 5 ? (UI.tool_live ? "PUSH: KEEP IT   RETURN: TAKE IT BACK   DATA: ANOTHER TOOL" : "DATA: A TOOL   PUSH: TRY IT   B: ROW   A: STEP") : "A: STEP   B: ROW   PUSH: ON / OFF   DATA: TRACK"; break;
+    case PG_SEQ: h = UI.shift ? "NOW F1-F6: COPY  PASTE  DOUBLE  DUP ROW  SOLO ROW  CLEAR" : UI.bank[PG_SEQ] == 5 ? (UI.tool_live ? "PUSH: KEEP IT   RETURN: TAKE IT BACK   DATA: ANOTHER TOOL" : "DATA: A TOOL   PUSH: TRY IT   B: ROW   A: STEP") : "A: STEP   B: ROW   PUSH: ON / OFF   DATA: TRACK"; break;
     case PG_SOUND: h = is_drum() ? "DATA: A SOUND   PUSH: INSTRUMENT   F5 F6: KIT" : "DATA: PRESETS   PUSH: INSTRUMENT   B: BANK"; break;
     case PG_ENV: case PG_MOD: h = cur_bank(0) == &B_MOD[2] ? "DATA: A ROW   B: BANK   A: TRACK" : is_drum() ? "DATA OR B: BANK   F1-F4 AGAIN: SOUNDS 5-8" : "DATA OR B: BANK   A: TRACK"; break;
     case PG_FX: h = UI.bank[PG_FX] == 5 ? 0 : UI.bank[PG_FX] < 3 ? "DATA: THE EFFECT   B: BANK   HOLD A TRICK" : UI.bank[PG_FX] == 3 ? "DATA: A TRICK   PUSH: ON / OFF   OR HOLD ONE" : "DATA OR B: BANK   HOLD A TRICK"; break;
@@ -3394,7 +3428,10 @@ void vibe_on_draw(uint16_t *fb)
   { int mx = cat_mantis_x(); if (mx > 0) mantis_draw((float)mx, 37.0f, 0.75f, VZ.beat16); }       /* the mantis runs along the top, over everything there */
   draw_hint();
   draw_encoders();
-  if (UI.page == PG_HOME && !UI.over && !UI.mind && !UI.lab && KP < 0) vg_text(UI.shift ? "SHIFT:  F1-F6 THE SIX BUTTONS   PADS 9-16 A CLIP ON / OFF" : UI.whole ? "K6: ITS STEPS   PUSH: PLAY IT   B: A SCENE   A: BACK TO CLIPS" : KNOBS_PUSH == 2 ? "A B: THE FRAME   PUSH A: TRACK  B: CLIP ON/OFF  DATA: SCENE" : KNOBS_PUSH ? "A B: THE FRAME   PUSH 1: TRACK  2: CLIP  3: SCENE  4: MUTE" : "K6: ITS STEPS   TAP IT: ON / OFF   A B: THE FRAME   PUSH: ITS SCENE", 240, 301, VG_SMALL, 0x8A8498, 1);
+  if (UI.page == PG_HOME && !UI.over && !UI.mind && !UI.lab && KP < 0) {
+    const char *a = UI.shift ? UI.whole ? "NOW F1-F6: THIS SCENE" : "NOW F1-F6: THIS CLIP" : UI.whole ? "SHIFT, F1-F6: THIS SCENE" : "SHIFT, F1-F6: THIS CLIP",
+      *b = UI.shift ? "PADS 9-16: A CLIP ON / OFF" : UI.whole ? "K6: STEPS   PUSH: PLAY IT   A: BACK TO CLIPS" : KNOBS_PUSH == 2 ? "PUSH A: TRACK   B: CLIP   DATA: SCENE" : KNOBS_PUSH ? "PUSH 1: TRACK  2: CLIP  3: SCENE  4: MUTE" : "A B: MOVE   K6: STEPS   PUSH: PLAY SCENE";
+    vg_text(a, 10, 301, VG_SMALL, C_AMBER, 0); vg_text(b, 470, 301, VG_SMALL, 0x8A8498, 2); }
   if (UI.tick < UI.toast_until) {                     /* the toast pops up, settles, and fades: the box to half its light, its letters stay dark, so it reads to the end */
     int age = 50 - (UI.toast_until - UI.tick); float in = ease((float)age / 7.0f), out = clampf((float)(UI.toast_until - UI.tick) / 14.0f, 0, 1);
     int w = (int)((float)(vg_text_width(UI.toast, VG_BOLD) + 24) * (0.7f + 0.3f * in)), y = (UI.over == OV_FILE ? 274 : UI.page == PG_HOME && !UI.over && !UI.mind ? 291 : 208) + (int)((1.0f - in) * 10.0f);   /* (not over the songs' buttons, nor the clips) */
