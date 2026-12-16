@@ -22,12 +22,37 @@ static void synth_defaults(float *p)
   p[SL_A2] = 0.0f; p[SL_D2] = 0.5f; p[SL_S2] = 0.3f; p[SL_R2] = 0.45f;
   p[SL_L1RATE] = 0.4f; p[SL_L2RATE] = 0.25f; p[SL_L2SHAPE] = choice_v(1, NLFO);
   for (int k = 0; k < 8; k++) p[SL_MAMT0 + k] = 0.5f;
-  /* the macros: TONE, DIRT, MOTION, SPACE (MOTION and SPACE reach the wavetable and the resonance) */
+  /* the macros: TONE and DIRT go out by the matrix, to the cutoff (tone_way) and the drive. MOTION and SPACE are free:
+     unsent, they are a wobble on the beat and the reverb, the same on every engine */
   p[SL_MSRC0 + 0] = choice_v(7, NMSRC); p[SL_MDST0 + 0] = choice_v(D_CUT, NMDST); p[SL_MAMT0 + 0] = 0.8f;
-  p[SL_MSRC0 + 1] = choice_v(8, NMSRC); p[SL_MDST0 + 1] = choice_v(D_DRIVE, NMDST); p[SL_MAMT0 + 1] = 0.95f;
-  p[SL_MSRC0 + 2] = choice_v(9, NMSRC); p[SL_MDST0 + 2] = choice_v(D_SLOT0 + SL_A_POS, NMDST); p[SL_MAMT0 + 2] = 0.85f;
-  p[SL_MSRC0 + 3] = choice_v(10, NMSRC); p[SL_MDST0 + 3] = choice_v(D_RES, NMDST); p[SL_MAMT0 + 3] = 0.8f;
+  p[SL_MSRC0 + 1] = choice_v(8, NMSRC); p[SL_MDST0 + 1] = choice_v(D_DRIVE, NMDST); p[SL_MAMT0 + 1] = 1.0f;
   p[SL_VELS] = 0.5f; p[SL_ACCENT] = 0.5f;
+}
+
+/* TONE is heard whichever way the sound is: a closed filter opens, an open one has nowhere to go but down */
+static void tone_way(float *p, int pluck)
+{
+  if (choice(p[SL_MSRC0], NMSRC) != 7 || choice(p[SL_MDST0], NMDST) != D_CUT) return;
+  int ft = choice(p[SL_FTYPE], NFTYPE);
+  if (pluck && (ft == 7 || ft == 8)) { p[SL_MDST0] = choice_v(D_SLOT0 + PL_BRIGHT, NMDST); p[SL_MAMT0] = p[PL_BRIGHT] > 0.5f ? 0.1f : 0.9f; return; }   /* a comb only rings: the string itself */
+  float c = p[SL_CUT], a = c < 0.6f ? 0.6f : -(c - 0.4f < 0.3f ? 0.3f : c - 0.4f);
+  p[SL_MAMT0] = 0.5f + a * 0.5f;
+}
+
+/* a song or a sound from before 0.22: a macro still at zero and never turned by a clip gets what the same macro of a new
+   sound does. One in use stays as it was, so the song sounds as it did */
+void macros_renew(track_t *tr, const clip_t *cl)
+{
+  if (tr->engine == E_DRUM || tr->engine == E_OBJ) return;
+  static const float OLD[4] = { 0.8f, 0.95f, 0.85f, 0.8f }; float *p = tr->p;
+  for (int m = 0; m < 4; m++) {
+    int used = p[SL_MAC0 + m] > 0.001f, de = choice(p[SL_MDST0 + m], NMDST);
+    for (int c = 0; cl && c < NCLIP; c++) for (int k = 0; k < 2; k++) if (cl[c].aut_slot[k] == (uint32_t)(SL_MAC0 + m + 1)) used = 1;
+    if (used || choice(p[SL_MSRC0 + m], NMSRC) != 7 + m || vd_absf(p[SL_MAMT0 + m] - OLD[m]) > 0.004f) continue;
+    if (m == 0) tone_way(p, tr->engine == E_PLUCK);
+    else if (m == 1 && de == D_DRIVE) p[SL_MAMT0 + 1] = 1.0f;
+    else if (m == 2 || (m == 3 && de == D_RES)) { p[SL_MSRC0 + m] = 0; p[SL_MDST0 + m] = 0; p[SL_MAMT0 + m] = 0.5f; }
+  }
 }
 
 static void drum_voice(float *p, int r, int type, int model, float tune, float dec, float col, float snap, float lvl, float pan)
@@ -68,17 +93,14 @@ static void defaults_into(int t, int e, float *p, int side)
   case E_FM4:
     p[SL_EA] = 0; p[SL_EB] = 0.2f; p[FM_R1] = 1.0f / 15; p[FM_R2] = 3.0f / 15; p[FM_R3] = 1.0f / 15; p[FM_R4] = 5.0f / 15;
     p[FM_L1] = 0.8f; p[FM_L2] = 0.5f; p[FM_L3] = 0.3f; p[FM_L4] = 0.25f; p[FM_D1] = 0.3f; p[FM_D2] = 0.3f; p[FM_D3] = 0.3f; p[FM_D4] = 0.3f;
-    p[SL_FTYPE] = choice_v(0, NFTYPE); p[SL_CUT] = 0.92f; p[SL_RES] = 0.1f; p[SL_FENV] = 0.5f;
-    p[SL_MDST0 + 2] = choice_v(D_SLOT0 + FM_L2, NMDST); break;
+    p[SL_FTYPE] = choice_v(0, NFTYPE); p[SL_CUT] = 0.92f; p[SL_RES] = 0.1f; p[SL_FENV] = 0.5f; break;
   case E_VOICE:
     p[V_VOWA] = 0; p[V_VOWB] = 0.75f; p[V_MORPH] = 0.2f; p[V_SHIFT] = 0.4f; p[V_BREATH] = 0.15f; p[V_VIBD] = 0.3f; p[V_VIBR] = 0.5f;
     p[V_TALK] = 0.6f; p[V_SIZE] = 0.3f; p[SL_FTYPE] = choice_v(0, NFTYPE); p[SL_CUT] = 0.85f; p[SL_FENV] = 0.5f;
-    p[SL_A1] = 0.25f; p[SL_D1] = 0.5f; p[SL_S1] = 0.6f; p[SL_R1] = 0.4f; p[SL_D2] = 0.45f; p[SL_S2] = 0;
-    p[SL_MDST0 + 2] = choice_v(D_SLOT0 + V_MORPH, NMDST); break;
+    p[SL_A1] = 0.25f; p[SL_D1] = 0.5f; p[SL_S1] = 0.6f; p[SL_R1] = 0.4f; p[SL_D2] = 0.45f; p[SL_S2] = 0; break;
   case E_PLUCK:
     p[PL_MODE] = 0; p[PL_BRIGHT] = 0.6f; p[PL_DECAY] = 0.45f; p[PL_POS] = 0.3f; p[PL_EXC] = 0.3f; p[PL_DAMP] = 0;
-    p[SL_FTYPE] = choice_v(0, NFTYPE); p[SL_CUT] = 0.9f; p[SL_FENV] = 0.5f; p[SL_S1] = 0.0f; p[SL_D1] = 0.8f; p[SL_R1] = 0.5f;
-    p[SL_MDST0 + 2] = choice_v(D_SLOT0 + PL_BRIGHT, NMDST); break;
+    p[SL_FTYPE] = choice_v(0, NFTYPE); p[SL_CUT] = 0.9f; p[SL_FENV] = 0.5f; p[SL_S1] = 0.0f; p[SL_D1] = 0.8f; p[SL_R1] = 0.5f; break;
   case E_PAD:
     p[SL_A_POS] = 0.2f; p[SL_B_POS] = 0; p[PD_ENS] = 0.7f; p[PD_ENSR] = 0.3f; p[PD_PWM] = 0.4f; p[SL_B_LVL] = 0.4f; p[SL_B_SEMI] = choice_v(36, 49);
     p[SL_UNI] = choice_v(2, 7); p[SL_DETUNE] = 0.25f; p[SL_A1] = 0.6f; p[SL_D1] = 0.6f; p[SL_S1] = 0.8f; p[SL_R1] = 0.7f;
@@ -110,9 +132,10 @@ static void defaults_into(int t, int e, float *p, int side)
   case E_GRAIN:
     p[G_POS] = 0.3f; p[G_SPRAY] = 0.3f; p[G_SIZE] = 0.45f; p[G_DENS] = 0.4f; p[G_PRAND] = 0.1f; p[G_REV] = 0.2f; p[G_SPREAD] = 0.6f;
     p[G_SRC] = 0; p[G_SCAN] = 0.55f; p[G_EMIT] = choice_v(1, 4); p[SL_FTYPE] = choice_v(0, NFTYPE); p[SL_CUT] = 0.8f;
-    p[SL_A1] = 0.4f; p[SL_R1] = 0.6f; p[SL_S1] = 0.9f; p[SL_MDST0 + 2] = choice_v(D_SLOT0 + G_POS, NMDST);
+    p[SL_A1] = 0.4f; p[SL_R1] = 0.6f; p[SL_S1] = 0.9f;
     if (side) { grain_texture(t, 0); } break;
   }
+  if (e != E_OBJ) tone_way(p, e == E_PLUCK);
 }
 int slice_of(int t, int note)
 {
@@ -460,6 +483,7 @@ void preset_apply(int t, int k)
   track_engine(t, e);
   for (int i = 0; i < d->n; i++) SONG.trk[t].p[d->kv[i * 2]] = (float)d->kv[i * 2 + 1] / 255.0f;
   if (e != E_OBJ && (int)(d - PRESETS) < (int)sizeof PTRIM) SONG.trk[t].p[SL_LEVEL] = (float)PTRIM[d - PRESETS] / 255.0f;
+  if (e != E_OBJ && e != E_DRUM) tone_way(SONG.trk[t].p, e == E_PLUCK);
   sources_follow();
 }
 

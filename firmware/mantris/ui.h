@@ -48,6 +48,7 @@ void ui_trick(int k, int down);
 int mac_linked(const track_t *tr, int m);   /* the matrix link a macro drives: its slot + 1, or 0 */
 void mac_route(track_t *tr, int m);
 void ui_take_knob(int t, int slot);         /* a macro that moves nothing gets its own target */
+int ui_silent(int t);                       /* it plays, and this track has nothing to say: 1 muted, 2 no notes here */
 const char *mac_target(const track_t *tr, int m);
 void ui_track(int t);
 const char *gate_name(int k);   /* the gate pad k (0..3): its rhythm, short */

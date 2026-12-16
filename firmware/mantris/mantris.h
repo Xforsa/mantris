@@ -116,7 +116,7 @@ typedef struct {
 
 /* ---- the song --------------------------------------------------------------------------------------------------- */
 #define SONG_MAGIC 0x3354524Du  /* "MRT3" */
-#define SONG_VERSION 5         /* 4: 29 wave tables (were 25); 5: TWIST, GATE, MOTION choices */
+#define SONG_VERSION 6         /* 4: 29 wave tables (were 25); 5: TWIST, GATE, MOTION choices; 6: the macros' own targets */
 typedef struct {
   uint32_t magic, version;
   float bpm, swing;
@@ -270,6 +270,7 @@ typedef struct { const char *name; uint8_t engine; void (*make)(float *p); } pre
 int preset_count(int engine);
 const char *preset_name(int engine, int i);
 void preset_apply(int t, int i);
+void macros_renew(track_t *tr, const clip_t *cl);   /* a sound from before 0.22: its untouched macros get today's targets */
 void sources_follow(void);                /* control flow: GRAIN and CHOP sources follow their SOURCE choice */
 
 /* drum kits */

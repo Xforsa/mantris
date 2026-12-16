@@ -474,6 +474,20 @@ static void a_vine(void)
 /* ---- the run ---------------------------------------------------------------------------------------------------- */
 const char *const VIZ_NAMES[NVIZ] = { "WARP", "SKIN", "SMOKE", "SWARM", "SILK", "JULIA", "MIRROR", "SCOPE", "TERRAIN", "CELLS", "VINE" };
 int viz_mode, viz_auto = 1;
+int viz_pal_auto = 1; static int pal_n;
+void viz_step(int d)
+{
+  if (!viz_auto && (d > 0 ? viz_mode == NVIZ - 1 : viz_mode == 0)) { viz_auto = 1; return; }
+  viz_auto = 0; viz_mode = (viz_mode + (d > 0 ? 1 : NVIZ - 1)) % NVIZ;
+}
+void viz_pal_step(int d)
+{
+  if (viz_pal_auto) { viz_pal_auto = 0; pal_n = 0; }
+  pal_n += d > 0 ? 1 : -1;
+  if (pal_n > NPAL || pal_n < -NPAL) { viz_pal_auto = 1; return; }
+  viz_pal = (viz_pal + (d > 0 ? 1 : NPAL - 1)) % NPAL;
+}
+void viz_pal_label(char *b) { for (const char *s = PAL_NAMES[viz_pal]; *s; s++) *b++ = *s; if (viz_pal_auto) for (const char *s = ", AUTO"; *s; s++) *b++ = *s; *b = 0; }
 static uint32_t viz_ran = 0xFFFFFFFFu; static int last_scene = -1; static uint32_t last_drops;
 void viz_run(void)
 {
@@ -484,6 +498,7 @@ void viz_run(void)
     if (last_scene >= 0) viz_mode = (viz_mode + 1 + (int)(VZ.drops & 1)) % NVIZ;
     last_scene = VZ.scene; last_drops = VZ.drops;
   }
+  if (viz_pal_auto && VZ.scene >= 0) viz_pal = VZ.scene % NPAL;          /* every scene its own colours */
   switch (viz_mode) {
   case 0: a_warp(0); break; case 1: a_skin(); break; case 2: a_smoke(); break; case 3: a_swarm(); break; case 4: a_silk(); break;
   case 5: a_julia(); break; case 6: a_warp(1); break; case 7: a_scope(); break; case 8: a_terrain(); break; case 9: a_cells(); break;

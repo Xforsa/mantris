@@ -77,6 +77,7 @@ void vibe_on_init(float sr)
 {
   kits_init(); tables_init(sr); synth_init(sr); drum_init(sr); objects_init(sr); fx_init(sr); seq_init(sr); audio_init(sr);
   vibe_params(PARAMS, P_COUNT);
+  vibe_extras_own(1);                                         /* knobs that can be pressed (the VIBE Box) come as buttons: ui.c, knob_push */
   ui_init();
   stage_init();
   io_init(); samp_init();

@@ -12,7 +12,7 @@ A groovebox firmware for the VIBE FM (SDK 29, wasm). Eight tracks, twenty-six so
 sh tools/build.sh
 ```
 
-Needs a checkout of the VIBE FM SDK next to this folder (`../mantris-sdk`, or set `SDK=`) and Zig 0.13. The result is `build/mantris.wasm`.
+Needs a checkout of the VIBE FM SDK next to this folder (`../mantris-sdk`, or set `SDK=`) and Zig 0.13. The result is `build/mantris.wasm`. `node tests/scenes.mjs` listens to how long scenes play, `node tests/macros.mjs` that every track answers the macros, `node tests/toast.mjs` checks that messages stay readable while they fade.
 
 ## Sound
 
@@ -92,7 +92,7 @@ HOME > F5 SONGS > F4 records the master into `mantris take.wav` on the card; aga
 
 Tap the title to switch views; everything works by touch. The wheel changes the visual, SHIFT + wheel the palette.
 
-- PERFORM: a visual with the scenes, the four macros and the sixteen tricks under your fingers; arrows change the visual, a tap its colours.
+- PERFORM: a visual with the scenes, the four macros and the sixteen tricks under your fingers; arrows change the visual, a tap its colours; left on AUTO, both follow the scenes.
 - PLAY: one lane per track with its recent history; touch a lane to play it in the song's scale.
 - DRAW: draw the wavetable, the two LFO shapes and the curve over the steps.
 - SHOW: a show for a projector. A visual, a look over it (mirror, quad, kaleido, tunnel, split, mosaic) and a shape in lines in front (tunnel, stars, horizon, solids, orbits, scope, ridges, mandala, rain). The music changes one layer every eight bars and cuts with a flash on drops and new scenes; the bar at the bottom picks the shape, the look and the colours, or gives it back to AUTO.
@@ -111,7 +111,7 @@ SHIFT + PUSH saves the song. The SONGS button at the top (a disk with the song's
 
 ## Controls
 
-Six pages on K1-K6: HOME (the song: clips, scenes, names, files, MIND), SOUND, MOD (envelopes, LFOs, matrix, macros), MIX, FX, SEQ. DATA moves the one choice in the middle of the screen, ENC A the track, ENC B the bank; tap a value at the bottom and DATA turns it. PUSH (a click on DATA) does the page's main thing: on SOUND it opens every instrument in one grid, where you hear one with the song before you keep it, and MY SOUNDS, eight slots for your own sounds and kits that load on any track of any song. Taps work on most of the display. HOME shows what every control does on the current page. Everything is in the [manual](https://xforsa.github.io/mantris/manual/en.html) and on one page in the [cheat sheet](https://xforsa.github.io/mantris/#cheat).
+Six pages on K1-K6: HOME (the song: clips, scenes, names, files, MIND), SOUND, MOD (envelopes, LFOs, matrix, macros), MIX, FX, SEQ. DATA moves the one choice in the middle of the screen, ENC A the track, ENC B the bank. On the two grids they walk: A and B go along the tracks and scenes of HOME and the steps and rows of SEQ, where DATA changes the track. Knobs you can press (the VIBE Box) launch: A stops and starts the track, B plays the clip in the frame. Tap a value at the bottom and DATA turns it. PUSH (a click on DATA) does the page's main thing: on SOUND it opens every instrument in one grid, where you hear one with the song before you keep it, and MY SOUNDS, eight slots for your own sounds and kits that load on any track of any song. Taps work on most of the display. HOME shows what every control does on the current page. Everything is in the [manual](https://xforsa.github.io/mantris/manual/en.html) and on one page in the [cheat sheet](https://xforsa.github.io/mantris/#cheat).
 
 ## Site
 

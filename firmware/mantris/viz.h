@@ -14,7 +14,10 @@ typedef struct {
 } sig_t;
 extern sig_t SIG;
 extern const char *const VIZ_NAMES[NVIZ], *const PAL_NAMES[NPAL];
-extern int viz_mode, viz_auto, viz_pal;
+extern int viz_mode, viz_auto, viz_pal, viz_pal_auto;
+void viz_step(int d);                       /* the next picture; past the last one: AUTO, a new one with every scene */
+void viz_pal_step(int d);                   /* the next colours; round once: AUTO, every scene its own */
+void viz_pal_label(char *b);                /* NEON, or NEON, AUTO */
 void viz_run(void);
 #define NLOOK 8
 extern const char *const LOOK_NAMES[NLOOK];

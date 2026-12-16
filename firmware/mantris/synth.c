@@ -68,6 +68,7 @@ typedef struct {
   grain g[NGR]; float scan, gnext, gover, genv, gagc;
   /* the unusual engines */
   xstate x; float xp[XNP];
+  float sm[20];                                 /* the first twenty slots as they are now: locks, matrix and macros in them */
 } voice;
 
 typedef struct {
@@ -78,6 +79,7 @@ typedef struct {
   float ens_buf[2][4096]; int ens_w; float ens_ph;
   float follow;
   float modw;
+  float wob, wobp; int mlk;                           /* MOTION unsent: its wobble, -1..1; which macros the matrix sends (bits) */
 } tstate;
 static tstate TS[NT];
 static float KSB[NT][NV][KSN];
@@ -128,7 +130,7 @@ static void filter_coefs(voice *v, int type, float cut_hz, float res)
 }
 static inline float filter_tick(voice *v, int ch, int t, int type, float x, float drive)
 {
-  if (drive > 0.01f) x = vd_tanh(x * (1.0f + drive * 6.0f)) * (1.0f / (1.0f + drive * 2.0f));
+  if (drive > 0.01f) x = vd_tanh(x * (1.0f + drive * 6.0f)) * (1.0f / (1.0f + (drive < 1.0f ? drive : 1.0f) * 2.0f));
   switch (type) {
   case 0: return vd_svf_tick(&v->s1[ch], &v->c1, x).lp;
   case 1: return vd_svf_tick(&v->s2[ch], &v->c2, vd_svf_tick(&v->s1[ch], &v->c1, x).lp).lp;
@@ -211,6 +213,14 @@ static const float MODES[5][6] = {
   { 1, 2.32f, 4.25f, 6.63f, 9.38f, 12.5f },       /* glass */
   { 1, 2.0f, 2.98f, 4.2f, 5.43f, 6.8f } };        /* steel */
 
+/* the slots at a note's start: the string is tuned and the bell struck once, so the macros must be in them already */
+static void start_slots(voice *v, const float *p)
+{
+  for (int i = 0; i < 20; i++) v->sm[i] = p_of(v, p, i);
+  for (int k = 0; k < 8; k++) { int so = choice(p[SL_MSRC0 + k], NMSRC) - 7, i = choice(p[SL_MDST0 + k], NMDST) - D_SLOT0;
+    if (so >= 0 && so < 4 && i >= 0 && i < 20 && p[SL_MAC0 + so] > 0) v->sm[i] = clampf(v->sm[i] + p[SL_MAC0 + so] * (p[SL_MAMT0 + k] * 2.0f - 1.0f), 0, 1); }
+}
+
 /* ---- notes -------------------------------------------------------------------------------------------------------- */
 static void voice_start(int t, voice *v, int note, float vel, int row, uint32_t lock, int retrig)
 {
@@ -221,7 +231,7 @@ static void voice_start(int t, voice *v, int note, float vel, int row, uint32_t 
   int was_on = v->on;
   v->note = note; v->row = row; v->vel = vel; v->gate = 1; v->age = s->clock++;
   v->nl = step_locks(t, lock, v->ls, v->lv);
-  v->target = tuned((float)note);
+  v->target = tuned((float)note); start_slots(v, p);
   if (!v->on || retrig) {
     v->pitch = (float)note;
     v->rnd = vd_noise_next(&NZ[t]);
@@ -240,34 +250,34 @@ static void voice_start(int t, voice *v, int note, float vel, int row, uint32_t 
     vd_env_gate(&v->e1, 1); vd_env_gate(&v->e2, 1);
     if (eng == E_FM4) for (int k = 0; k < 4; k++) { v->fph[k] = 0; v->fo[k] = 0; v->fenv[k] = 1.0f; v->fdec[k] = vd_coef(0.02f + p_of(v, p, FM_D1 + k) * p_of(v, p, FM_D1 + k) * 4.0f, SR); }
     if (eng == E_PLUCK) {
-      int mode = choice(p_of(v, p, PL_MODE), 7);
+      int mode = choice(v->sm[PL_MODE], 7);
       v->modal = mode >= 2;
       float f = vd_mtof(tuned((float)note));
       if (!v->modal) {
         v->ksd = clampf(SR / f, 4.0f, (float)KSN - 4);
-        float dec = 0.3f + p_of(v, p, PL_DECAY) * p_of(v, p, PL_DECAY) * 9.0f;
+        float dec = 0.3f + v->sm[PL_DECAY] * v->sm[PL_DECAY] * 9.0f;
         v->ksg = clampf(vd_exp2(-9.97f / (dec * f)), 0, 0.99995f);   /* -60 dB over the decay, never over 1 */
-        v->kslp = 0.15f + p_of(v, p, PL_BRIGHT) * (mode == 1 ? 0.5f : 0.84f);
-        float dmp = p_of(v, p, PL_DAMP);                         /* a hand on the string: shorter and darker */
+        v->kslp = 0.15f + v->sm[PL_BRIGHT] * (mode == 1 ? 0.5f : 0.84f);
+        float dmp = v->sm[PL_DAMP];                         /* a hand on the string: shorter and darker */
         v->ksg *= 1.0f - dmp * dmp * 0.25f; v->kslp *= 1.0f - dmp * 0.6f;
         float *b = KSB[t][v - s->v];
         for (int i = 0; i < KSN; i++) b[i] = 0;
-        v->exc = v->ksd * (1.0f + p_of(v, p, PL_EXC) * 1.5f);
+        v->exc = v->ksd * (1.0f + v->sm[PL_EXC] * 1.5f);
       } else {
         const float *r = MODES[mode - 2];
-        float dec = 0.2f + p_of(v, p, PL_DECAY) * p_of(v, p, PL_DECAY) * 6.0f;
-        dec /= 1.0f + p_of(v, p, PL_DAMP) * p_of(v, p, PL_DAMP) * 12.0f;
+        float dec = 0.2f + v->sm[PL_DECAY] * v->sm[PL_DECAY] * 6.0f;
+        dec /= 1.0f + v->sm[PL_DAMP] * v->sm[PL_DAMP] * 12.0f;
         for (int k = 0; k < 6; k++) {
           float fk = f * r[k]; if (fk > SR * 0.45f) { v->rgain[k] = 0; continue; }
-          float tk = dec / (1.0f + (float)k * (1.2f - p_of(v, p, PL_BRIGHT)) * 1.5f);
+          float tk = dec / (1.0f + (float)k * (1.2f - v->sm[PL_BRIGHT]) * 1.5f);
           float rr = 1.0f - 6.91f / (tk * SR);                  /* -60 dB over tk, always under 1 */
           float w = fk * ISR;
           v->rcoef[k][0] = 2.0f * rr * vd_sin(w + 0.25f); v->rcoef[k][1] = -rr * rr;
           v->rz[k][0] = v->rz[k][1] = 0;
-          float pos = p_of(v, p, PL_POS);
+          float pos = v->sm[PL_POS];
           v->rgain[k] = vd_absf(vd_sin(((float)k + 1.0f) * (0.05f + pos * 0.45f))) / (1.0f + (float)k * 0.4f);
         }
-        v->exc = 0.003f * SR * (1.0f + p_of(v, p, PL_EXC) * 6.0f);
+        v->exc = 0.003f * SR * (1.0f + v->sm[PL_EXC] * 6.0f);
         /* a two-pole rings 1 / sin(w) times its input: low modes would be thousands of times louder. Even them out,
            and a longer strike adds energy, not loudness */
         float en = 1.0f / vd_sqrt(v->exc / (0.003f * SR));
@@ -278,7 +288,7 @@ static void voice_start(int t, voice *v, int note, float vel, int row, uint32_t 
     if (eng == E_GRAIN) { v->scan = 0; v->gnext = 0; v->gover = 0.3f; v->genv = 0.01f; v->gagc = 1.5f; for (int k = 0; k < NGR; k++) v->g[k].on = 0; }
   }
   if (eng >= E_SWARM) {
-    for (int i = 0; i < XNP; i++) v->xp[i] = clampf(p_of(v, p, i), 0, 1);
+    for (int i = 0; i < XNP; i++) v->xp[i] = clampf(i < 20 ? v->sm[i] : p_of(v, p, i), 0, 1);
     if (eng >= E_KEYS) xeng2_start(t, &v->x, eng, v->xp, note, vel, !was_on || retrig);
     else xeng_start(t, &v->x, eng, v->xp, note, vel, KSB[t][v - s->v], !was_on || retrig);
     v->x.note = note;
@@ -366,7 +376,13 @@ static void voice_control(int t, voice *v, const float *p, int eng, const float 
     if (!so || !de) continue;
     dm[de] += src[so] * (p[SL_MAMT0 + k] * 2.0f - 1.0f);
   }
+  if (!(s->mlk >> 2 & 1) && macro[2] > 0.001f) {       /* MOTION, unsent: a wobble on the beat, the filter, the level and the engine's own shape */
+    float w = s->wob * macro[2];
+    dm[D_CUT] += w * 0.3f; dm[D_AMP] += (w - macro[2]) * 0.3f;
+    int i = eng == E_WAVE || eng == E_PAD || eng == E_SAW7 ? SL_A_POS : eng == E_GRAIN ? G_POS : eng == E_VOICE ? V_MORPH : eng == E_FM4 ? FM_L2 : -1;
+    if (i >= 0) dm[D_SLOT0 + i] += w * 0.35f; }
   #define PS(i) clampf(p_of(v, p, (i)) + ((i) < 20 ? dm[D_SLOT0 + (i)] : 0.0f), 0.0f, 1.0f)
+  for (int i = 0; i < 20; i++) v->sm[i] = PS(i);
   float acc = (v->vel > 0.86f) ? p[SL_ACCENT] : 0.0f;
   float pitch = v->pitch + dm[D_PITCH] * 24.0f;
   /* vibrato for the voice engine */
@@ -387,6 +403,7 @@ static void voice_control(int t, voice *v, const float *p, int eng, const float 
   if (eng == E_GRAIN) v->gpos = PS(G_POS);
   v->mipA = wt_mip(v->dtA * (1.0f + v->warpA * 6.0f) * (1.0f + v->w2A * 7.0f)); v->mipB = wt_mip(v->dtB * (1.0f + v->warpB * 6.0f) * (1.0f + v->w2B * 7.0f));
   v->drive = clampf(p[SL_DRIVE] + dm[D_DRIVE] + acc * 0.3f, 0, 1);
+  if (s->mlk >> 8 & 1) v->drive += macro[1] * 2.0f;               /* DIRT goes past the knob: a quiet voice bites as well */
   v->ftype = choice(p_of(v, p, SL_FTYPE), NFTYPE);
   float cut = clampf(p_of(v, p, SL_CUT) + dm[D_CUT] + (p[SL_FENV] * 2.0f - 1.0f) * v->ev2 * (1.0f + acc) + p[SL_KEYTRK] * ((float)v->note - 60.0f) / 96.0f, 0, 1);
   float res = clampf(p_of(v, p, SL_RES) + dm[D_RES] + acc * 0.15f, 0, 0.99f);
@@ -402,7 +419,7 @@ static void voice_control(int t, voice *v, const float *p, int eng, const float 
     for (int i = 0; i < 20; i++) PLIVE[t][i] = PS(i);
     for (int i = 20; i < NP; i++) PLIVE[t][i] = p[i];
     for (int k = 0; k < v->nl; k++) if (v->ls[k] >= 20 && v->ls[k] < NP) PLIVE[t][v->ls[k]] = v->lv[k];
-    PLIVE[t][SL_CUT] = cut; PLIVE[t][SL_RES] = res; PLIVE[t][SL_DRIVE] = v->drive;
+    PLIVE[t][SL_CUT] = cut; PLIVE[t][SL_RES] = res; PLIVE[t][SL_DRIVE] = v->drive > 1 ? 1 : v->drive;
     for (int i = 0; i < NMSRC; i++) MSRCV[t][i] = src[i];
     PNOW[t] = pitch; PKEY[t] = v->target;
     { int mid = v->uni / 2; for (int u = 0; u < 7; u++) { float d = v->ph[0][u] - v->ph[0][mid]; UPH[t][u] = d < 0 ? d + 1 : d; } float d = v->ph[1][mid] - v->ph[0][mid]; UPH[t][7] = d < 0 ? d + 1 : d; }
@@ -497,14 +514,14 @@ static void voice_run(int t, voice *v, const float *p, int eng, float *L, float 
       float pa = v->ph[0][0];
       float g = vd_saw(pa, v->dtA);
       v->glot += (g - v->glot) * 0.35f;                     /* a soft glottal pulse */
-      float src = v->glot + vd_noise_next(nz) * p[V_BREATH] * 0.5f;
+      float src = v->glot + vd_noise_next(nz) * v->sm[V_BREATH] * 0.5f;
       pa += v->dtA; if (pa >= 1) pa -= 1; v->ph[0][0] = pa;
       l = r = src * 0.25f;                                   /* the formant peaks ring loud: level with the others */
       break; }
     case E_PLUCK: {
       float o = 0;
       float ex = 0;
-      if (v->exc > 0) { ex = vd_noise_next(nz) * (v->modal ? 1.0f : 0.8f); if (v->modal && p[PL_EXC] < 0.3f) ex = (v->ksw == 0) ? 1.0f : ex * 0.1f; v->exc -= 1; }
+      if (v->exc > 0) { ex = vd_noise_next(nz) * (v->modal ? 1.0f : 0.8f); if (v->modal && v->sm[PL_EXC] < 0.3f) ex = (v->ksw == 0) ? 1.0f : ex * 0.1f; v->exc -= 1; }
       if (!v->modal) {
         float *b = KSB[t][v - s->v];
         float rp = (float)v->ksw - v->ksd; while (rp < 0) rp += KSN;
@@ -562,6 +579,8 @@ static void voice_run(int t, voice *v, const float *p, int eng, float *L, float 
       if (U > 1 || eng == E_GRAIN || (eng >= E_SWARM && eng != E_BOW && eng != E_BLOW && eng != E_BYTE)) { l = filter_tick(v, 0, t, ft, l, v->drive); r = filter_tick(v, 1, t, ft, r, v->drive); }
       else { l = filter_tick(v, 0, t, ft, l, v->drive); r = l; }
     }
+    if (v->drive > 1.0f && ft != 10) {              /* DIRT over the top bites after the filter too: the only place it is heard on a sound that is driven and closed already */
+      float e = (v->drive - 1.0f) * 0.4f; if (e > 0.8f) e = 0.8f; l += (vd_tanh(l * 8.0f) * 0.3f - l) * e; r += (vd_tanh(r * 8.0f) * 0.3f - r) * e; }
     if (ft == 7 || ft == 8) { v->cw++; if (v->cw >= CBN) v->cw = 0; }
     float a = (eng == E_PLUCK ? (v->gate ? 1.0f : e1) : e1) * v->amp;
     L[i] += l * a * panL; R[i] += r * a * panR;
@@ -573,27 +592,29 @@ static void voice_run(int t, voice *v, const float *p, int eng, float *L, float 
 /* VOICE: set the formants per control step (vowel A -> B by morph, the talk sweeps it per note) */
 static void voice_formants(int t, voice *v, const float *p)
 {
-  float morph = p_of(v, p, V_MORPH);
-  float talk = p[V_TALK];
+  (void)p;
+  float morph = v->sm[V_MORPH];
+  float talk = v->sm[V_TALK];
   if (talk > 0.01f) morph = clampf(morph + (1.0f - v->ev2) * talk, 0, 1);   /* the syllable: vowel A slides to B as ENV 2 falls */
   if (v->gate) VMORPH[t] = morph;
-  int a = choice(p_of(v, p, V_VOWA), 5), b = choice(p_of(v, p, V_VOWB), 5);
-  float sh = 0.7f + p_of(v, p, V_SHIFT) * 0.9f;
+  int a = choice(v->sm[V_VOWA], 5), b = choice(v->sm[V_VOWB], 5);
+  float sh = 0.7f + v->sm[V_SHIFT] * 0.9f;
   for (int i = 0; i < 3; i++) {
     float f = (VFMT[a][i] * (1 - morph) + VFMT[b][i] * morph) * sh;
-    vd_svf_set(&v->fvc[i], clampf(f, 100.0f, SR * 0.45f), 8.0f + p[V_SIZE] * 8.0f, SR);
+    vd_svf_set(&v->fvc[i], clampf(f, 100.0f, SR * 0.45f), 8.0f + v->sm[V_SIZE] * 8.0f, SR);
   }
 }
 
 /* GRAIN: emitters spawn grains at the control rate */
 static void grain_spawn(int t, voice *v, const float *p)
 {
+  (void)p;
   int len = GLEN[t]; if (len < 1000) return;
-  float dens = 2.0f + p[G_DENS] * p[G_DENS] * 160.0f;          /* grains per second */
-  int emit = 1 + choice(p[G_EMIT], 4);
-  v->scan += (p[G_SCAN] - 0.5f) * 2.0f * (float)CR * ISR * 0.25f;
+  float dens = 2.0f + v->sm[G_DENS] * v->sm[G_DENS] * 160.0f;          /* grains per second */
+  int emit = 1 + choice(v->sm[G_EMIT], 4);
+  v->scan += (v->sm[G_SCAN] - 0.5f) * 2.0f * (float)CR * ISR * 0.25f;
   v->gnext -= (float)CR * ISR * dens * (float)emit;
-  { float gl = 0.01f + p[G_SIZE] * p[G_SIZE] * 0.5f, over = dens * (float)emit * gl * 0.75f; if (over > (float)NGR) over = (float)NGR;   /* how many sound at once */
+  { float gl = 0.01f + v->sm[G_SIZE] * v->sm[G_SIZE] * 0.5f, over = dens * (float)emit * gl * 0.75f; if (over > (float)NGR) over = (float)NGR;   /* how many sound at once */
     v->gover = 0.55f / vd_sqrt(over < 1.0f ? 1.0f : over); }
   float ratio = vd_exp2((v->pitch - (GKIND[t] < 3 ? 48.0f : 60.0f)) / 12.0f);   /* the gliding pitch: the built-in sources are on C3, the song on C4 */
   while (v->gnext <= 0) {
@@ -604,15 +625,15 @@ static void grain_spawn(int t, voice *v, const float *p)
     int e = (int)(trand(t) % (uint32_t)emit);
     float base = v->gpos + (float)e * 0.17f + v->scan;
     base -= (float)(int)base; if (base < 0) base += 1;
-    float pos = base + (vd_noise_next(&NZ[t]) * 0.5f) * p[G_SPRAY] * 0.3f;
+    float pos = base + (vd_noise_next(&NZ[t]) * 0.5f) * v->sm[G_SPRAY] * 0.3f;
     pos -= (float)(int)pos; if (pos < 0) pos += 1;
     g->pos = pos * (float)len;
-    g->len = (0.01f + p[G_SIZE] * p[G_SIZE] * 0.5f) * SR;
-    { float u = (float)(trand(t) & 1023) / 1023.0f, pr = p[G_PRAND], j = 0;        /* PITCH RND: grains an octave up, a fifth, an octave down */
+    g->len = (0.01f + v->sm[G_SIZE] * v->sm[G_SIZE] * 0.5f) * SR;
+    { float u = (float)(trand(t) & 1023) / 1023.0f, pr = v->sm[G_PRAND], j = 0;        /* PITCH RND: grains an octave up, a fifth, an octave down */
       if (u < pr * 0.45f) j = 12; else if (u < pr * 0.7f) j = 7; else if (u < pr * 0.85f) j = -12; else if (u < pr) j = 19;
       g->rate = ratio * vd_exp2(j / 12.0f + vd_noise_next(&NZ[t]) * 0.002f); }
-    g->rev = (float)(trand(t) & 1023) / 1023.0f < p[G_REV];
-    g->pan = vd_noise_next(&NZ[t]) * p[G_SPREAD];
+    g->rev = (float)(trand(t) & 1023) / 1023.0f < v->sm[G_REV];
+    g->pan = vd_noise_next(&NZ[t]) * v->sm[G_SPREAD];
     g->amp = 0.75f + 0.25f * (float)(trand(t) & 255) / 255.0f;
     g->age = 0; g->on = 1;
   }
@@ -625,6 +646,7 @@ void synth_render(int t, float *L, float *R, int n, double tick0, double tps)
   const track_t *tr = &SONG.trk[t];
   const float *p = PCUR[t];
   int eng = (int)tr->engine;
+  s->mlk = 0; for (int k = 0; k < 8; k++) { int so = choice(p[SL_MSRC0 + k], NMSRC) - 7; if (so >= 0 && so < 4 && choice(p[SL_MDST0 + k], NMDST) && vd_absf(p[SL_MAMT0 + k] * 2 - 1) > 0.02f) s->mlk |= 1 << so | (so == 1 && choice(p[SL_MDST0 + k], NMDST) == D_DRIVE && p[SL_MAMT0 + k] > 0.97f ? 256 : 0); }
   float macro[4] = { p[SL_MAC0], p[SL_MAC0 + 1], p[SL_MAC0 + 2], p[SL_MAC0 + 3] };
   for (int i0 = 0; i0 < n; i0 += CR) {
     int m = n - i0 < CR ? n - i0 : CR;
@@ -645,6 +667,9 @@ void synth_render(int t, float *L, float *R, int n, double tick0, double tps)
         s->lfo_val[k] *= s->lfo_g[k]; }
       LFOV[t][k] = s->lfo_val[k];
     }
+    if (VZ.playing && tps > 0) { double q = (tick0 + (double)i0 * tps) / PPQ; s->wobp = (float)(q - (double)(long)q); }     /* one swing a beat, stopped: two a second */
+    else { s->wobp += 2.0f * (float)m * ISR; s->wobp -= (float)(int)s->wobp; }
+    s->wob = vd_sin(s->wobp + 0.25f);
     if (eng == E_PAD) {                 /* the PWM sweeps once a bar with the song, on the bar line; stopped: 0.6 Hz free */
       if (VZ.playing && tps > 0) { double tk = tick0 + (double)i0 * tps, q = 4.0 * PPQ; float ph = (float)(tk / q - (double)(long)(tk / q));
         for (int vi = 0; vi < NV; vi++) s->v[vi].pwm = ph; pwm_inc = (float)(tps / q); PADPW[t] = ph; }

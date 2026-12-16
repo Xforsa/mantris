@@ -1,7 +1,7 @@
 // plays a scenario on MANTRIS with the VIBE's own controls and keeps screenshots and the sound:
 // node tools/scenario.mjs build/mantris.wasm scenario.txt outdir
 // a line: NOTEON n | NOTEOFF n | HOLD n secs | K n | F n | SHIFT <line> | PUSH | RETURN | HOME | PLAY | STOP | REC | OCT- | OCT+
-//         DATA n | ENC n d | A d | B d | PAD n | KEY n | TAP x y | DRAG x1 y1 x2 y2 | WAIT s | SHOT name | SHOTNOW name (no settling: a struck sound still rings) | WAV name | DROP path | INPUT hz (a saw on IN 1, 0: nothing) | RESTART | # note
+//         DATA n | ENC n d | A d | B d | X n | PAD n | KEY n | TAP x y | DRAG x1 y1 x2 y2 | WAIT s | SHOT name | SHOTNOW name (no settling: a struck sound still rings) | WAV name | DROP path | INPUT hz (a saw on IN 1, 0: nothing) | RESTART | # note
 // MEDIA=folder: what is in it is there as a stick (for MY SAMPLE); RESTART switches the box off and on, the storage stays
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 const [wasm, scen, outdir = 'build/scenario', plain] = process.argv.slice(2);   // plain: shots by name only
@@ -86,6 +86,7 @@ async function line(s) {
   if (c === 'DATA') { const d = Math.sign(n[0]); for (let i = 0; i < Math.abs(n[0]); i++) { ev(4, 6, 0, d); run(0.02); } run(0.1); return; }
   if (c === 'ENC') { for (let i = 0; i < Math.abs(n[1]); i++) { ev(4, n[0] - 1, 0, Math.sign(n[1])); run(0.02); } run(0.08); return; }
   if (c === 'A' || c === 'B') { for (let i = 0; i < Math.abs(n[0]); i++) { ev(4, c === 'A' ? 4 : 5, 0, Math.sign(n[0])); run(0.02); } run(0.08); return; }
+  if (c === 'X') return btn(63 + n[0]);                                                            // X n: a knob pressed (1-4, 5 = A, 6 = B)
   if (c === 'PAD') { ev(1, n[0] - 1, 1, 0.8); run(0.05); ev(1, n[0] - 1, 0, 0); run(0.1); return; }
   if (c === 'NOTEON') { ev(2, n[0], 1, 0.8); run(0.05); return; }
   if (c === 'NOTEOFF') { ev(2, n[0], 0, 0); run(0.05); return; }

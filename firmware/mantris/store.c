@@ -70,6 +70,7 @@ int song_load(int slot)
       if (f->type == FX_MOTION) f->p[2] = (float)(int)(f->p[2] * 7.0f + 0.5f) / 8.0f;
       if (f->type == FX_TWIST) f->p[1] = (float)(int)(f->p[1] * 4.0f + 0.5f) / 6.0f;
       if (f->type == FX_GATE) { f->p[2] = (float)(int)(f->p[2] * 3.0f + 0.5f) / 4.0f; f->p[3] = (float)(int)(f->p[3] * 2.0f + 0.5f) / 3.0f; } }
+  if (TMP.version < 6) for (int t = 0; t < NT; t++) macros_renew(&TMP.trk[t], TMP.clip[t]);
   TMP.version = SONG_VERSION;
   SONG = TMP;
   if (slot >= 0) samp_song(slot, 0);
@@ -92,6 +93,7 @@ int sound_load(int slot, track_t *t)
   int b = vibe_store_read(f, &SF, (int)sizeof SF);
   if (b < 16 || SF.magic != 0x314E534Du) return 0;
   float lv = t->level, pn = t->pan, sd = t->send_dly, sr = t->send_rev; uint32_t mu = t->mute, so = t->solo;
+  if (SF.version < 6) macros_renew(&SF.t, 0);
   *t = SF.t; t->level = lv; t->pan = pn; t->send_dly = sd; t->send_rev = sr; t->mute = mu; t->solo = so;
   return 1;
 }

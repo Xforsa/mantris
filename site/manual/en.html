@@ -93,9 +93,10 @@ sheet</a> has every control on one page, and on the device <kbd>HOME</kbd> lists
 </div>
 <p>The same controls do the same thing everywhere:</p>
 <div class="tw"><table>
-<tr><td><kbd>ENC A</kbd></td><td>the track</td></tr>
-<tr><td><kbd>ENC B</kbd></td><td>the bank of four values, one after another (on SEQ: the row)</td></tr>
-<tr><td><kbd>DATA</kbd></td><td>moves the choice in the middle of the screen: a clip on HOME, a step on SEQ, the preset on SOUND (drums: which of the eight sounds), the effect on FX, the track on MIX, the chord in MIND. Only one thing is ever picked, and it has the frame</td></tr>
+<tr><td><kbd>ENC A</kbd></td><td>the track (on SEQ: along the steps)</td></tr>
+<tr><td><kbd>ENC B</kbd></td><td>the bank of four values, one after another (on HOME: up and down the scenes; on SEQ: the row)</td></tr>
+<tr><td>Knobs you can press</td><td>on a VIBE Box: <kbd>ENC A</kbd> pressed stops the track and starts it again, <kbd>ENC B</kbd> pressed plays the clip you edit, on every page. <kbd>ENC 1-4</kbd> pressed: on HOME the track, the clip, its scene, mute; on SEQ the step; elsewhere pads 1-4</td></tr>
+<tr><td><kbd>DATA</kbd></td><td>moves the choice in the middle of the screen: a scene on HOME, the preset on SOUND (drums: which of the eight sounds), the effect on FX, the track on MIX and SEQ, the chord in MIND. Only one thing is ever picked, and it has the frame</td></tr>
 <tr><td>Tap a value</td><td>the four values at the bottom: tap one and <kbd>DATA</kbd> turns it (green frame) until you <kbd>PUSH</kbd>; or drag it up and down. Without a touch screen: hold <kbd>PUSH</kbd>, it goes from value to value</td></tr>
 <tr><td><kbd>PUSH</kbd></td><td>HOME: play the picked scene (starts the song too). SEQ: the step on or off. SOUND: the instruments. MIX: mute. MIND: hold this chord. GATES: onto the track. MOD, FX: the songs (save and open)</td></tr>
 <tr><td><kbd>SHIFT</kbd> + <kbd>PUSH</kbd></td><td>save the song at once, into its own slot (a new song: the first empty one)</td></tr>
@@ -178,7 +179,9 @@ sheet</a> has every control on one page, and on the device <kbd>HOME</kbd> lists
 <p>HOME is the song: eight tracks across, eight scenes down. Each cell is a clip.</p>
 <ul>
   <li><b>Tap a cell:</b> that clip is the one SEQ, the tools and the locks edit (a toast says which). Tap it again:
-    it plays at the next bar. <kbd>DATA</kbd> moves the pick, <kbd>PUSH</kbd> plays its whole scene.</li>
+    it plays at the next bar, its arrow blinks until then.</li>
+  <li><b>Without touch:</b> <kbd>ENC A</kbd> moves the frame along the tracks, <kbd>ENC B</kbd> (or <kbd>DATA</kbd>) up and down the scenes.
+    <kbd>PUSH</kbd> plays the whole scene. With knobs you can press: <kbd>ENC A</kbd> the track on or off, <kbd>ENC B</kbd> the clip in the frame.</li>
   <li><b>Tap a scene name</b> on the left: the whole row plays. Pads 1-8 do the same, pads 9-16 mute tracks.</li>
   <li><b>Tap a track</b> at the top: it is selected. Tap it again: give it a name.</li>
   <li><b>COPY, PASTE, CLEAR, DOUBLE</b> work on the picked clip: copy one to another track or scene, start a variation
@@ -188,7 +191,7 @@ sheet</a> has every control on one page, and on the device <kbd>HOME</kbd> lists
 </div>
 <div class="tw"><table>
 <tr><td>F1 SONG</td><td>tempo, swing, key, scale</td></tr>
-<tr><td>F2 SCENE</td><td>for the picked scene: THEN (stay, or which scene comes next), AFTER (1 to 64 bars), EMPTY TRACKS (play on, or stop tracks without a clip there, so a break really empties the room), its NAME. Chained scenes play a song by themselves</td></tr>
+<tr><td>F2 SCENE</td><td>for the picked scene: THEN (stay, or which scene comes next), AFTER (1 to 64 bars, counted from the scene's first bar), EMPTY TRACKS (play on, or stop tracks without a clip there, so a break really empties the room), its NAME. Chained scenes play a song by themselves</td></tr>
 <tr><td>F3 TUNING</td><td>tuning, cents, meter, keys (see <a href="#outside">tuning</a>)</td></tr>
 <tr><td>F4 OUTSIDE</td><td>MIDI out, CV and gate, pedal, outputs</td></tr>
 <tr><td>F5 SONGS</td><td>save and open the eight songs, new song and demos, the song's name, recording. A tap on SONGS at the top opens the same from any page</td></tr>
@@ -369,9 +372,11 @@ the preset DATA put on (number and name).</p>
     random, the four macros, mod wheel, follow. Targets: pitch, cutoff, resonance, drive, amp, pan, the LFO rates, and
     any of the instrument's own values. The page lists all eight links with their amount; the dot on each moves with
     its source.</li>
-  <li><kbd>F6</kbd> MACROS: TONE, DIRT, MOTION, SPACE. Each sound sets what they move; the page shows each macro
-    with the targets the matrix sends it to. A macro the sound sends nowhere still does something: TONE opens the
-    cutoff, DIRT the drive, MOTION speeds up LFO 1 (sent to the cutoff if it goes nowhere), SPACE adds reverb.</li>
+  <li><kbd>F6</kbd> MACROS: TONE, DIRT, MOTION, SPACE. Every synth sound answers all four: TONE
+    opens a dark sound and closes a bright one (CUTOFF -), DIRT distorts, MOTION wobbles the sound on the beat, SPACE
+    sends it far away, into the reverb and the echo. The page shows under each macro what it moves; the matrix can
+    send it somewhere else. When the track has no notes in this scene the page says so: there is nothing to hear
+    then.</li>
   <li><kbd>SHIFT</kbd> + an F key puts that bank back to the instrument's own values.</li>
   <li>On a drum track MOD is <kbd>F1</kbd>-<kbd>F4</kbd> DECAY, LEVEL, TUNE, PAN of four sounds at once, pressed again
     for sounds 5-8. All eight are drawn as bars, the four on the knobs lit.</li>
@@ -470,7 +475,7 @@ the scale. Every row has its own length, rate, direction and swing, so rows can 
   <li><b>Rows on the left:</b> tap one to edit it (or <kbd>ENC B</kbd>).</li>
   <li><b>Pads or a tap on the grid:</b> a step on or off. Hold a pad or a cell and turn an encoder: edit that step.</li>
   <li><b>Pages:</b> a row longer than 16 steps has boxes at the bottom right; tap one to see its steps.</li>
-  <li><kbd>DATA</kbd> moves the cursor, <kbd>PUSH</kbd> sets that step.</li>
+  <li><kbd>ENC A</kbd> moves the frame along the steps, <kbd>ENC B</kbd> up and down the rows, <kbd>PUSH</kbd> sets that step. <kbd>DATA</kbd> goes to another track.</li>
   <li>The line at the bottom says which row, how long, which page and which clip you are editing. Pick another clip on HOME.</li>
 </ul>
   </div>
@@ -587,14 +592,16 @@ or 9/8; the bar, the scenes, BUILD and the stage follow it. KEYS: whether the ke
 <p>A second screen, 832 x 468, with four views: tap PERFORM, PLAY, DRAW or SHOW at the top. Everything there works by
 touch, so the Playground needs no extra knobs.</p>
 <div class="shots two">
-  <figure><img src="../shots/stage-perform.png" alt="PERFORM" loading="lazy"><figcaption>PERFORM: the scenes, the four macros and the sixteen tricks under your fingers. The macros play the track named over them, with what each one moves; a tap on that line goes to the next synth track. The arrows change the visual, a tap in the middle its colours</figcaption></figure>
+  <figure><img src="../shots/stage-perform.png" alt="PERFORM" loading="lazy"><figcaption>PERFORM: the scenes, the four macros and the sixteen tricks under your fingers. The macros play the track named over them, with what each one moves; a tap on that line goes to the next synth track that sounds, a tap on a name at the bottom to that track. NO NOTES after its name means the track is silent in this scene. The arrows change the visual, a tap in the middle its colours</figcaption></figure>
   <figure><img src="../shots/stage-play.png" alt="PLAY" loading="lazy"><figcaption>PLAY: each track's sound as it goes by. Touch a lane to play it: left to right up the scale, top to bottom loud to soft</figcaption></figure>
   <figure><img src="../shots/stage-draw.png" alt="DRAW" loading="lazy"><figcaption>DRAW: draw the wavetable (WAVE tracks play it; on another track a tap takes you to a WAVE track), the two LFO shapes (an LFO that goes nowhere is sent to the cutoff, the label says where it goes) and the step curve: it sets the knob you turned last on each step, and follows the playhead page by page. Under the wave: the track as it sounds now, and which table OSC A plays</figcaption></figure>
   <figure><img src="../shots/stage-show.png" alt="SHOW" loading="lazy"><figcaption>SHOW: a show for a projector, directed by the music; the bar at the bottom picks the shape, the look and the colours</figcaption></figure>
 </div>
 <p>Eleven visuals: WARP, SKIN, SMOKE, SWARM, SILK, JULIA, MIRROR, SCOPE, TERRAIN, CELLS, VINE. Every one is a small
 simulation driven by the tracks: the kick, the bass, the highs and each track's notes move it, and the scenes change
-it. The wheel changes the visual too, <kbd>SHIFT</kbd> + wheel its colours (NEON, ACID, EMBER, ICE, TABBY, PRISM).</p>
+it. The wheel changes the visual too, <kbd>SHIFT</kbd> + wheel its colours (NEON, ACID, EMBER, ICE, TABBY, PRISM). AUTO after a name means it follows the
+scenes: each one brings its own picture and its own colours. Pick one by hand and it stays; go on past the last one to
+get AUTO back.</p>
 <p><b>SHOW is a show in three layers.</b> At the back one of the visuals. Over it a look: PLAIN, MIRROR, QUAD,
 KALEIDO 6, KALEIDO 8, TUNNEL, SPLIT, MOSAIC. In front a moving shape drawn in lines: TUNNEL, STARS, HORIZON, SOLIDS,
 ORBITS, SCOPE, RIDGES, MANDALA, RAIN. On its own (AUTO) it changes one layer every eight bars and cuts on drops and new

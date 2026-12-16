@@ -122,6 +122,7 @@ static int playing;
 static double tick;                 /* now */
 static double horizon;              /* everything before it is scheduled */
 static int scene_cur = -1, scene_bars = 0;
+static int scene_wait;              /* a scene was picked while playing: it starts at the next bar, and its bars count from there */
 static double scene_bar_next = 0;
 static uint32_t rng = 0x1234567u;
 static inline uint32_t rnd(void) { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; return rng; }
@@ -290,31 +291,34 @@ static void sched(double h)
   }
 }
 
-static void scene_set(int s);
-/* starting with nothing chosen: the scene it was on, or the first */
-static void start_clips(double t0)
-{
-  int any = 0;
-  for (int t = 0; t < NT; t++) if (cur_clip[t] >= 0 || next_clip[t] >= 0) any = 1;
-  if (!any) { int s = scene_cur >= 0 ? scene_cur : 0; for (int t = 0; t < NT; t++) if (SONG.clip[t][s].used) next_clip[t] = s; scene_set(s); }
-  for (int t = 0; t < NT; t++) { int c = next_clip[t] >= 0 ? next_clip[t] : cur_clip[t]; next_clip[t] = -2; cur_clip[t] = -1; if (c >= 0) clip_start(t, c, t0); }
-}
 static void scene_set(int s)
 {
   scene_cur = s; VZ.scene = s;
   uint32_t f = SONG.scene_follow[s];
   scene_bars = (f & 0xFF) ? (int)(f >> 8 & 0xFF) : 0;
 }
-static void scene_launch(int s, double at)
+/* the clips of a scene are next; one that stops the tracks it has no clip for stops them */
+static void scene_next(int s)
 {
-  if (s < 0 || s >= NCLIP) return;
-  int stop = SONG.scene_follow[s] >> 16 & 1;                  /* the scene stops the tracks it has no clip for */
-  for (int t = 0; t < NT; t++) if (SONG.clip[t][s].used) { if (at < 0) clip_start(t, s, tick); else next_clip[t] = s; }
-                               else if (stop && at >= 0) next_clip[t] = -1;
-  scene_cur = s;
-  uint32_t f = SONG.scene_follow[s];
-  scene_bars = (f & 0xFF) ? (int)(f >> 8 & 0xFF) : 0;
-  VZ.scene = s;
+  int stop = SONG.scene_follow[s] >> 16 & 1;
+  for (int t = 0; t < NT; t++) if (SONG.clip[t][s].used) next_clip[t] = s; else if (stop) next_clip[t] = -1;
+  scene_set(s);
+}
+/* not playing: what was picked waits as the clips to start with */
+static void clips_settle(void)
+{
+  for (int t = 0; t < NT; t++) if (next_clip[t] != -2) { cur_clip[t] = next_clip[t]; next_clip[t] = -2; }
+  scene_wait = 0;
+}
+/* every clip starts from its beginning, and so does the scene; with nothing chosen: the scene it was on, or the first */
+static void start_clips(double t0)
+{
+  clips_settle();
+  int any = 0;
+  for (int t = 0; t < NT; t++) if (cur_clip[t] >= 0) any = 1;
+  if (!any) { int s = scene_cur >= 0 ? scene_cur : 0; for (int t = 0; t < NT; t++) if (SONG.clip[t][s].used) cur_clip[t] = s; scene_cur = s; }
+  if (scene_cur >= 0) scene_set(scene_cur);
+  for (int t = 0; t < NT; t++) { int c = cur_clip[t]; cur_clip[t] = -1; if (c >= 0) clip_start(t, c, t0); }
 }
 
 void seq_all_off(void)
@@ -336,6 +340,18 @@ void seq_block(int n)
   SEQ.step_sec = 15.0f / bpm;
   for (int t = 0; t < NT; t++) BEVN[t] = 0;
   SEQ.started = 0;
+
+  /* clip and scene requests: before play / stop, so a scene picked together with PLAY is the one that starts */
+  for (int t = 0; t < NT; t++) {
+    uint32_t q = REQ.clip_req[t];
+    if (q != clip_seen[t]) { clip_seen[t] = q; next_clip[t] = (int)(q & 0xFF) - 1; }
+  }
+  uint32_t sq = REQ.scene_req;
+  if (sq != scene_seen) {
+    scene_seen = sq;
+    int s = (int)(sq & 0xFF) - 1;
+    if (s >= 0 && s < NCLIP) { scene_next(s); scene_wait = 1; }
+  }
 
   /* play / stop: the host's transport leads when it has one */
   uint32_t pr = REQ.play;
@@ -361,24 +377,7 @@ void seq_block(int n)
     } else if (!(pr & 1) && playing) { playing = 0; seq_all_off(); }
   }
 
-  /* clip and scene requests */
-  for (int t = 0; t < NT; t++) {
-    uint32_t q = REQ.clip_req[t];
-    if (q != clip_seen[t]) {
-      clip_seen[t] = q;
-      int c = (int)(q & 0xFF) - 1;
-      if (!playing) { cur_clip[t] = c; next_clip[t] = -2; }
-      else next_clip[t] = c;
-    }
-  }
-  uint32_t sq = REQ.scene_req;
-  if (sq != scene_seen) {
-    scene_seen = sq;
-    int s = (int)(sq & 0xFF) - 1;
-    if (!playing) { for (int t = 0; t < NT; t++) if (SONG.clip[t][s].used) cur_clip[t] = s; scene_cur = s; VZ.scene = s;
-                    uint32_t f = SONG.scene_follow[s]; scene_bars = (f & 0xFF) ? (int)(f >> 8 & 0xFF) : 0; }
-    else scene_launch(s, 1);
-  }
+  if (!playing) clips_settle();
 
   /* live keys and auditions: now */
   uint32_t w = LQ_w;
@@ -417,16 +416,14 @@ void seq_block(int n)
   /* bar boundaries: clip switches and the scene's follow action */
   double nb = ((long)((horizon + LOOK) / BAR) + 1) * BAR;
   if (nb - LOOK <= t1 + LOOK) {
-    if (scene_bars > 0 && nb >= scene_bar_next) {
+    if (scene_wait) { scene_wait = 0; scene_bar_next = nb + BAR; }        /* the picked scene's first bar */
+    else if (nb >= scene_bar_next) {
       scene_bar_next = nb + BAR;
-      if (--scene_bars == 0) {
-        uint32_t f = SONG.scene_follow[scene_cur >= 0 ? scene_cur : 0];
-        int s = (int)(f & 0xFF) - 1;
-        if (s >= 0) { int stop = SONG.scene_follow[s] >> 16 & 1;
-                      for (int t = 0; t < NT; t++) if (SONG.clip[t][s].used) next_clip[t] = s; else if (stop) next_clip[t] = -1;
-                      scene_cur = s; VZ.scene = s; uint32_t f2 = SONG.scene_follow[s]; scene_bars = (f2 & 0xFF) ? (int)(f2 >> 8 & 0xFF) : 0; }
+      if (scene_bars > 0 && --scene_bars == 0) {
+        int s = (int)(SONG.scene_follow[scene_cur >= 0 ? scene_cur : 0] & 0xFF) - 1;
+        if (s >= 0 && s < NCLIP) scene_next(s);
       }
-    } else if (nb >= scene_bar_next) scene_bar_next = nb + BAR;
+    }
     for (int t = 0; t < NT; t++) if (next_clip[t] != -2) {
       /* the old clip may already have steps scheduled at or after the bar: drop those note-ons */
       int k = 0;

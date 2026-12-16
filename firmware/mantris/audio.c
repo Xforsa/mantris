@@ -109,7 +109,8 @@ void audio_render(const float *in, float *outL, float *outR, int n)
     float lv = tr->level * 0.5f * track_trim(tr), p = clampf(tr->pan, -1, 1);   /* headroom: eight tracks into one bus */
     float gl = lv * (p > 0 ? 1 - p : 1), gr = lv * (p < 0 ? 1 + p : 1);
     float sdl = tr->send_dly, srv = tr->send_rev;
-    if (tr->p[SL_MAC0 + 3] > 0.001f && tr->engine != E_DRUM && tr->engine != E_OBJ && !mac_linked(tr, 3)) srv = clampf(srv + tr->p[SL_MAC0 + 3] * 0.7f, 0, 1);   /* SPACE, unsent: the reverb */
+    if (tr->p[SL_MAC0 + 3] > 0.001f && tr->engine != E_DRUM && tr->engine != E_OBJ && !mac_linked(tr, 3)) {   /* SPACE, unsent: far away. The reverb and some echo come up, the dry sound steps back */
+      float s = tr->p[SL_MAC0 + 3], far = 1.0f - 0.5f * s; srv = (srv + s * 1.2f) / far; sdl = clampf(sdl + s * 0.3f, 0, 1) / far; gl *= far; gr *= far; }
     int drum = tr->engine == E_DRUM, groove = drum || tr->engine == E_BASS;
     float *bl = groove ? dL : mL, *br = groove ? dR : mR;
     float *L = TL_[t], *R = TR_[t], *K = TK_[t];
