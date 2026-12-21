@@ -12,7 +12,12 @@ void undo_push(int t, int c);
 void undo_track(int t, int tag, uint32_t now);
 uint32_t undo_top(void);
 extern uint32_t UNDO_SEQ;
-int undo_pop(void);
+void undo_clear(void);                   /* another song */
+void undo_look(int t, int c);            /* before something is done (clip c of track t is the one it may change) ... */
+void undo_seen(int tag, uint32_t now, int hold, int take);        /* ... and after it */
+int undo_pop(void);                      /* the last change back, as it is */
+int undo_back(void);                     /* the last one that makes a difference */
+extern int UNDO_T, UNDO_C; extern const char *UNDO_WHAT;
 void page_copy(int t, int c, int pg);
 int page_paste(int t, int c, int pg);
 int clip_double(int t, int c);

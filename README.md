@@ -68,9 +68,10 @@ Eight tunings around the song's key: equal, just, Pythagorean, meantone, quarter
 - Up to four parameter locks per step: hold a step, go to a sound page, turn a knob.
 - Draw a curve over the steps on the stage: each playing step gets a lock for the last knob you turned.
 - 26 tools that rewrite a row, previewed live, kept with PUSH. Generators: rhythm, seed, shape, stacks, euclid, roller (a bass between the kicks), acid (a line with accents and slides). Transformations: arpeggiate, chop, connect, glissando, LFO, ornament, quantize, recombine, span, strum, time warp, velocity, echo, octaves, fill (roll, rise, stutter or gap), kotekan (an interlocking second part), fold to scale, reverse, humanize.
-- Copy and paste pages, double the clip, duplicate or solo a row, undo. On HOME (SHIFT, then F1-F6): copy, cut, paste and clear a clip or a whole scene, double a clip, add an empty scene or clone one, while the song plays; one RETURN takes it back.
+- Copy and paste pages, double the clip, duplicate or solo a row. On HOME (SHIFT, then F1-F6): copy, cut, paste and clear a clip or a whole scene, double a clip, add an empty scene or clone one, while the song plays.
+- Undo on every page with SHIFT + RETURN: up to the last 40 changes, of steps, sounds, mix, chords, tempo, scenes or a whole recorded take, and it says what came back. RETURN alone only goes back.
 - Record from the keys and knobs while playing, fold to scale (24 scales).
-- Scenes with follow actions, so a song can play itself; a scene can stop the tracks it holds no clip for. An empty scene is passed by.
+- Scenes with follow actions, so a song can play itself; a scene can stop the tracks it holds no clip for. An empty scene is passed by. PLAY held keeps the scene that plays for as long as you work on it.
 - A clip goes on or off alone, from the grid, a pressed knob or SHIFT + a pad, and the song playing itself leaves it as you set it.
 - Two automation lanes per clip; one can hold tricks and BUILD, recorded by holding a trick pad with REC on.
 - Pad layouts: 16 steps of a row, ROWS (top eight pick and play rows, bottom eight are steps), SLICES (16 places in the sound for GRAIN and wavetable tracks).

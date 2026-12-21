@@ -100,8 +100,10 @@ sheet</a> has every control on one page, and on the device <kbd>HOME</kbd> lists
 <tr><td>Tap a value</td><td>the four values at the bottom: tap one and <kbd>DATA</kbd> turns it (green frame) until you <kbd>PUSH</kbd>; or drag it up and down. Without a touch screen: hold <kbd>PUSH</kbd>, it goes from value to value</td></tr>
 <tr><td><kbd>PUSH</kbd></td><td>HOME: play the picked scene (starts the song too). SEQ: the step on or off. SOUND: the instruments. MIX: mute. CHORDS: hold this chord. GATES: onto the track. MOD, FX: the songs (save and open)</td></tr>
 <tr><td><kbd>SHIFT</kbd> + <kbd>PUSH</kbd></td><td>save the song at once, into its own slot (a new song: the first empty one)</td></tr>
-<tr><td><kbd>RETURN</kbd></td><td>close what is open; else undo what you changed on this page (steps, knobs, a preset, the instrument); with nothing left to undo, press it again to go back to the page before (<kbd>SHIFT</kbd>: clear the clip's recorded automation)</td></tr>
-<tr><td><kbd>PLAY</kbd> / <kbd>STOP</kbd></td><td>start and stop; <kbd>STOP</kbd> while stopped goes back to scene 1</td></tr>
+<tr><td><kbd>RETURN</kbd></td><td>back, always: closes what is open, else the page before this one</td></tr>
+<tr><td><kbd>SHIFT</kbd> + <kbd>RETURN</kbd></td><td>undo, on every page: up to the last 40 changes, one press each (steps, knobs, sounds, scenes, chords, tempo, a whole recorded take). The message says what came back. MUTE and SOLO stay as they are. <kbd>SHIFT</kbd> tapped first works too</td></tr>
+<tr><td><kbd>PLAY</kbd> / <kbd>STOP</kbd></td><td>start and stop; <kbd>PLAY</kbd> while playing starts again from scene 1, <kbd>STOP</kbd> while stopped goes back to it</td></tr>
+<tr><td>Hold <kbd>PLAY</kbd></td><td>HOLD: the scene that plays stays, however long you work on it. HOLD and its name stand at the top of every page. Hold <kbd>PLAY</kbd> again (or tap HOLD): the song goes on when the scene's bars are over</td></tr>
 <tr><td><kbd>HOME</kbd></td><td>what every control does on this page</td></tr>
 </table></div>
 
@@ -208,7 +210,7 @@ buttons light up, and the next <kbd>F1</kbd>-<kbd>F6</kbd> does what is written 
 </ul>
   </div>
 </div>
-<p><kbd>RETURN</kbd> takes any of it back, a whole scene in one press. All of it works while the song plays: what sounds goes on.
+<p><kbd>SHIFT</kbd> + <kbd>RETURN</kbd> takes any of it back, a whole scene in one press. All of it works while the song plays: what sounds goes on.
 A song has eight scenes; with all of them used, NEW and CLONE ask you to clear one. When scenes are chained (<kbd>F2</kbd>), a new
 one is part of the chain at once, and an empty one is passed by until it has clips.</p>
 <div class="shots">
@@ -220,7 +222,7 @@ one is part of the chain at once, and an empty one is passed by until it has cli
 <div class="tw"><table>
 <tr><td>Copy a clip to another scene</td><td><kbd>A</kbd> and <kbd>B</kbd> to the clip, <kbd>SHIFT</kbd>, <kbd>F1</kbd>, <kbd>B</kbd> to the other row, <kbd>SHIFT</kbd>, <kbd>F3</kbd></td></tr>
 <tr><td>Copy a whole scene</td><td><kbd>A</kbd> to the left of track 1, then the same. Or <kbd>SHIFT</kbd>, <kbd>F6</kbd>: CLONE</td></tr>
-<tr><td>How long a scene plays</td><td><kbd>F2</kbd> SCENE, <kbd>ENC 1</kbd> LENGTH: NO END or 1 to 64 bars. <kbd>ENC 2</kbd> THEN: the scene after it</td></tr>
+<tr><td>How long a scene plays</td><td><kbd>F2</kbd> SCENE, <kbd>ENC 1</kbd> LENGTH: NO END or 1 to 64 bars. <kbd>ENC 2</kbd> THEN: the scene after it. To stay in a scene while you work on it, hold <kbd>PLAY</kbd></td></tr>
 <tr><td>A scene's name</td><td><kbd>F2</kbd> SCENE, <kbd>ENC 4</kbd> NAME</td></tr>
 <tr><td>How long a clip is</td><td><kbd>F2</kbd> twice: CLIP, <kbd>ENC 1</kbd> LENGTH in steps. <kbd>SHIFT</kbd>, <kbd>F5</kbd>: DOUBLE, with its notes</td></tr>
 <tr><td>A track's name</td><td><kbd>F2</kbd> twice: CLIP, turn <kbd>ENC 2</kbd> TRACK NAME: <kbd>DATA</kbd> picks a letter, <kbd>PUSH</kbd> writes it, <kbd>F6</kbd> done</td></tr>
@@ -229,7 +231,7 @@ one is part of the chain at once, and an empty one is passed by until it has cli
 <h3>The keys under the screen</h3>
 <div class="tw"><table>
 <tr><td>F1 SONG</td><td>tempo, swing, meter</td></tr>
-<tr><td>F2 SCENE</td><td>for the picked scene: LENGTH (no end, or 1 to 64 bars, counted from the scene's first bar), THEN (which scene comes next), EMPTY TRACKS (play on, or stop tracks without a clip there, so a break really empties the room), its NAME. Scenes with a length play a song by themselves. Again: CLIP, the length of the clip in the frame and the track's name</td></tr>
+<tr><td>F2 SCENE</td><td>for the picked scene: LENGTH (no end, or 1 to 64 bars, counted from the scene's first bar), THEN (which scene comes next), EMPTY TRACKS (play on, or stop tracks without a clip there, so a break really empties the room), its NAME. Scenes with a length play a song by themselves. Again: CLIP, the length of the clip in the frame, the track's name and AUTOMATION: how many lanes are recorded into the clip, turned left they go</td></tr>
 <tr><td>F3 KEY</td><td>key, scale, tuning, cents (see <a href="#outside">tuning</a>)</td></tr>
 <tr><td>F4 SETUP</td><td>MIDI out, CV and gate, pedal, outputs. Again: SETUP 2, the <a href="#light">LIGHT SHOW</a> (demos only, off, on) and KEYS PLAY</td></tr>
 <tr><td>F5 SONGS</td><td>save and open the eight songs, new song and demos, the song's name, recording. A tap on SONGS at the top opens the same from any page</td></tr>
@@ -353,7 +355,7 @@ the preset DATA put on (number and name).</p>
       <li><b>Play the slices</b> from the keys, the pads, a tap on the picture, or SEQ: there every row is a slice, CUT 1 to
         CUT 8 (<kbd>F5</kbd> NOTE gives a row another one).</li>
       <li><b>Drop a WAV</b> on the window: the track you are on plays it (an instrument without samples turns into CHOP).</li>
-      <li><kbd>RETURN</kbd> on SOUND brings the sample before it back. Samples are saved with the song and with MY SOUNDS.</li>
+      <li><kbd>SHIFT</kbd> + <kbd>RETURN</kbd> brings the sample before it back. Samples are saved with the song and with MY SOUNDS.</li>
     </ul>
   </div>
 </div>
@@ -473,7 +475,7 @@ a part of the music, not a switch.</p>
 <p>FX has sixteen tricks: hold one, on the display or on its pad, and it acts; let go and it stops. Slide your finger to
 another one to change over. A quick click switches it on, the next one off. <kbd>SHIFT</kbd> latches it.
 With <kbd>REC</kbd> on while the song plays, the trick you hold is written into the clip and plays back with it.
-<kbd>SHIFT</kbd> + <kbd>RETURN</kbd> clears it. The filters and the octave tricks glide in and out in time.</p>
+On HOME, <kbd>F2</kbd> twice, <kbd>ENC 3</kbd> AUTOMATION turned left clears it. The filters and the octave tricks glide in and out in time.</p>
 <p><kbd>F4</kbd> TRICKS: <kbd>DATA</kbd> picks a trick, <kbd>PUSH</kbd> switches it on and off. The knobs: gate depth, the grain sizes of the freeze and octave tricks, and the song's DROP.</p>
   </div>
 </div>
@@ -537,7 +539,7 @@ the scale. Every row has its own length, rate, direction and swing, so rows can 
 </div>
 <ul>
   <li><b>Edit:</b> <kbd>SHIFT</kbd> + <kbd>F1</kbd>-<kbd>F6</kbd>: copy the page, paste it, double the clip, duplicate the
-    row, solo the row, clear the clip. <kbd>RETURN</kbd> undoes.</li>
+    row, solo the row, clear the clip. <kbd>SHIFT</kbd> + <kbd>RETURN</kbd> undoes.</li>
   <li><b>Record:</b> <kbd>REC</kbd> records what you play on the keys and how you turn the knobs, into the playing clip.
     On an empty clip it starts right there, in step; if the track plays another one, from the next bar.
     <kbd>SHIFT</kbd> + <kbd>OCT-</kbd> folds the keys to the scale. A knob the clip moves shows a cyan AUTO tag. Turn it

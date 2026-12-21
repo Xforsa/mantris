@@ -137,8 +137,15 @@ await check('one clip with SHIFT + a pad', listen(STAY, [[0, 'play'], [1.2, knob
 await check('a song that plays itself leaves a clip picked by hand', listen([[1, 3], [2, 3], [-1, 0], [-1, 0], [-1, 0]], [[0, 'play'], [1.3, push(TRACK_ON)], ...go(3.3, 4, 4, CLIP_GO)], 9), '0* 0 - 1* 1+4* 1+4 2*+4 2+4 2+4');
 await check('a scene takes every track back', listen([[1, 3], [2, 3], [-1, 0], [-1, 0], [-1, 0]], [[0, 'play'], ...go(1.3, 4, 4, CLIP_GO), [4.3, 2]], 7), '0* 0 0+4* 1*+4 1+4 2* 2');
 await check('a clip alone stays alone', listen([[1, 2], [2, 2], [-1, 0]], [[0, 'play'], [0.9, 'stop'], ...go(2, 0, 0, CLIP_GO)], 7), '0* - 0* 0 0 0 0');
+// PLAY held: the scene stays; held again: the song goes on at the end of its bars. Tapped while it plays: the first scene again
+const HELD = b => [[b, c => c.ev(3, 23, 1, 0)], [b + 0.4, c => c.ev(3, 23, 0, 0)]];
+await check('PLAY held: the scene stays, held again: the song goes on', listen(CH, [[0, 'play'], ...HELD(1.3), ...HELD(9.3)], 16), [run(0, 8), run(0, 4), run(1, 3), run(2, 1)].join(' '));
+await check('held, a scene of 1 bar picked: that one stays', listen(CH, [[0, 'play'], ...HELD(0.3), [1.3, 2]], 7), [run(0, 2), run(2, 5)].join(' '));
+await check('PLAY held from a stop: it plays and stays', listen(CH, HELD(0), 7), run(0, 7));
+await check('held, stopped, played again: it still stays', listen(LAST, [[0, 1], ...HELD(1.3), [2.5, 'stop'], [3, 'play']], 9), [run(1, 3), run(1, 6)].join(' '));
+await check('PLAY tapped while it plays: the first scene', listen(LAST, [[0, 1], [1.3, 'play']], 5), [run(1, 2), run(0, 3)].join(' '));
 // whole scenes: the frame round a row (A to the left of track 1), then SHIFT + F1-F6: copy, cut, paste, clear, new, clone
-const WHOLE = c => { knob(A, -1)(c); }, tool = k => c => { c.ev(3, 6, 1, 0); c.btn(k); c.ev(3, 6, 0, 0); }, COPY = tool(0), CUT = tool(1), PASTE = tool(2), CLEAR = tool(3), NEW = tool(4), CLONE = tool(5), UNDO = c => c.btn(16);
+const WHOLE = c => { knob(A, -1)(c); }, tool = k => c => { c.ev(3, 6, 1, 0); c.btn(k); c.ev(3, 6, 0, 0); }, COPY = tool(0), CUT = tool(1), PASTE = tool(2), CLEAR = tool(3), NEW = tool(4), CLONE = tool(5), UNDO = tool(16);
 const before = (...a) => [...a.map(x => [0, x]), [0, 'play']], to = n => knob(B, n);
 const LOOP3 = [[1, 1], [2, 1], [0, 1]];
 await check('copy a scene into an empty one', listen(STAY.slice(0, 3), [...before(WHOLE, to(1), COPY, to(3), PASTE), [0.1, 4]], 3), '0* 1* 1');

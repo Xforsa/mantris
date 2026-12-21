@@ -1,49 +1,157 @@
 /* MANTRIS - the clip's tools (control flow): undo, pages, rows, recording, and the generators and transformations.
-   Every tool keeps an undo snapshot first, so trying one is free: RETURN takes it back. MIT License. */
+   Every tool keeps an undo snapshot first, so trying one is free: RETURN takes it back, SHIFT + RETURN undoes what was kept. MIT License. */
 #include "mantris.h"
 #include "tools.h"
 #include "seq.h"
+#include "tables.h"
 static void clip_wipe(int t, int c);
 
-/* ---- undo: the last 40 changes, of a clip or of a track's sound (knobs, presets, the instrument);
-   a change of a whole scene is nine of them in one group, taken back together. Each has a number:
-   the page remembers the number when you came to it, so RETURN knows whether there is something of yours here to undo */
+/* ---- undo: the last 40 changes, from any page: of a clip, of tracks (sound, inserts, mix) and of the song's own values
+   (tempo, key, chords, master, gates ...). ui_event looks before and after each thing you do (undo_look, undo_seen), so
+   whatever it changed can be taken back; what is one change for you (a knob turned, a stroke, a take) is one here, by its tag.
+   A change of a whole scene is nine of them in one group, taken back together. Each has a number: the page remembers
+   the number when you came to it */
 #define NUNDO 40
 typedef struct { int from, to; uint32_t follow[NCLIP]; uint8_t scn[NCLIP]; } order_t;      /* kind 2: the scenes' order, names and what follows */
-typedef struct { int t, c, kind, tag, grp; uint32_t seq, at; union { clip_t cl; track_t tr; order_t od; } u; } snap;
+typedef struct { float bpm, swing; uint32_t key, scale, follow[NCLIP]; float master[16]; uint8_t gate[NGATE][GATE_N]; uint32_t gate_sel[4], spare[60]; } rest_t;
+typedef struct { row_t row[NT][NCLIP][NROW]; uint32_t len[NT][NCLIP]; } rows_t;            /* a new key or meter moves the rows of every clip */
+typedef struct { uint32_t mask; track_t trk[NT]; rest_t rest; rows_t rows; } set_t;        /* kind 1: the tracks in the mask; bit 8: the song's own values; bit 9: the rows */
+typedef struct { int t, c, kind, tag, grp; uint32_t seq, at; union { clip_t cl; set_t set; order_t od; } u; } snap;
 static snap UNDO[NUNDO];
 static int und_n, und_w, grp_now, grp_id;
+static uint32_t did_clip, did_set;             /* something kept what it is about to change by itself: undo_seen leaves that part */
 static void scene_move(int from, int to);
 uint32_t UNDO_SEQ;
-void undo_push(int t, int c)
+int UNDO_T, UNDO_C; const char *UNDO_WHAT = "";
+static snap *und_top(int back) { return und_n > back ? &UNDO[(und_w + NUNDO * 2 - 1 - back) % NUNDO] : 0; }
+static snap *und_new(int t, int c, int kind, int tag, int grp, uint32_t now)
 {
-  snap *s = &UNDO[und_w]; s->t = t; s->c = c; s->kind = 0; s->tag = 0; s->grp = grp_now; s->seq = ++UNDO_SEQ; s->u.cl = SONG.clip[t][c];
+  snap *s = &UNDO[und_w]; s->t = t; s->c = c; s->kind = kind; s->tag = tag; s->grp = grp; s->at = now; s->seq = ++UNDO_SEQ;
   und_w = (und_w + 1) % NUNDO; if (und_n < NUNDO) und_n++;
+  return s;
 }
-/* the sound of track t, before a change. The same knob (tag) turned again within two seconds is one change */
+void undo_clear(void) { und_n = 0; did_clip++; did_set++; }           /* another song is here: nothing of the old one comes back into it */
+void undo_push(int t, int c) { did_clip++; und_new(t, c, 0, 0, grp_now, 0)->u.cl = SONG.clip[t][c]; }
+/* the sound of track t, before a change. The same thing (tag) turned again within two seconds is one change */
 void undo_track(int t, int tag, uint32_t now)
 {
-  if (und_n) { snap *l = &UNDO[(und_w + NUNDO - 1) % NUNDO]; if (l->kind == 1 && l->t == t && l->tag == tag && now - l->at < 120) { l->at = now; return; } }
-  snap *s = &UNDO[und_w]; s->t = t; s->c = 0; s->kind = 1; s->tag = tag; s->grp = 0; s->at = now; s->seq = ++UNDO_SEQ; s->u.tr = SONG.trk[t];
-  und_w = (und_w + 1) % NUNDO; if (und_n < NUNDO) und_n++;
+  did_set++;
+  snap *l = und_top(0); if (l && l->kind == 1 && l->t == t && l->tag == tag && now - l->at < 120) { l->at = now; return; }
+  l = und_new(t, 0, 1, tag, 0, now); l->u.set.mask = 1u << t; l->u.set.trk[t] = SONG.trk[t];
 }
-uint32_t undo_top(void) { return und_n ? UNDO[(und_w + NUNDO - 1) % NUNDO].seq : 0; }
-int undo_pop(void)                       /* 0: nothing; 1: a clip; 2: a sound; 3: a scene */
+uint32_t undo_top(void) { snap *s = und_top(0); return s ? s->seq : 0; }
+
+/* the song's own values, without what is not a change of the music: its name, slot and whether it is saved */
+static int meta(int i) { return (i >= 36 && i <= 38) || (i >= 54 && i <= 56); }
+static void rest_get(rest_t *r)
+{
+  r->bpm = SONG.bpm; r->swing = SONG.swing; r->key = SONG.key; r->scale = SONG.scale;
+  for (int i = 0; i < NCLIP; i++) r->follow[i] = SONG.scene_follow[i];
+  for (int i = 0; i < 16; i++) r->master[i] = SONG.master[i];
+  for (int k = 0; k < NGATE; k++) for (int i = 0; i < GATE_N; i++) r->gate[k][i] = SONG.gate[k][i];
+  for (int i = 0; i < 4; i++) r->gate_sel[i] = SONG.gate_sel[i];
+  for (int i = 0; i < 60; i++) r->spare[i] = SONG.spare[i];
+}
+static void rows_get(rows_t *w) { for (int t = 0; t < NT; t++) for (int c = 0; c < NCLIP; c++) { for (int r = 0; r < NROW; r++) w->row[t][c][r] = SONG.clip[t][c].row[r]; w->len[t][c] = SONG.clip[t][c].length; } }
+static void rows_put(const rows_t *w) { for (int t = 0; t < NT; t++) for (int c = 0; c < NCLIP; c++) { for (int r = 0; r < NROW; r++) SONG.clip[t][c].row[r] = w->row[t][c][r]; SONG.clip[t][c].length = w->len[t][c]; } }
+static int differs(const void *a, const void *b, int n) { const uint32_t *x = a, *y = b; for (n /= 4; n--;) if (*x++ != *y++) return 1; return 0; }
+static const char *rest_diff(const rest_t *r)            /* what is different, 0: nothing */
+{
+  if (r->bpm != SONG.bpm) return "TEMPO";
+  if (r->swing != SONG.swing) return "SWING";
+  if (r->spare[50] != SONG_METER) return "METER";
+  if (r->key != SONG.key || r->scale != SONG.scale) return "KEY AND SCALE";
+  if (r->spare[8] != SONG_TUNE || r->spare[9] != SONG_CENTS) return "TUNING";
+  if (differs(&r->spare[10], &SONG.spare[10], 36)) return "CHORDS";
+  if (differs(r->master, SONG.master, sizeof SONG.master)) return "MASTER";
+  if (differs(r->gate, SONG.gate, sizeof SONG.gate) || differs(r->gate_sel, SONG.gate_sel, sizeof SONG.gate_sel)) return "GATES";
+  if (differs(r->follow, SONG.scene_follow, sizeof SONG.scene_follow) || r->spare[51] != SONG.spare[51] || r->spare[52] != SONG.spare[52]) return "SCENE";
+  if (differs(r->spare, SONG.spare, 32)) return "DRAWN WAVE";
+  if (differs(&r->spare[20], &SONG.spare[20], 64)) return "LAB";
+  for (int i = 0; i < 60; i++) if (!meta(i) && r->spare[i] != SONG.spare[i]) return "SONG";
+  return 0;
+}
+static void rest_put(const rest_t *r)
+{
+  if (differs(r->spare, SONG.spare, 32)) WAVE_DIRTY = 1;
+  if (differs(&r->spare[20], &SONG.spare[20], 64)) LAB_DIRTY = (1 << NLAB) - 1;
+  SONG.bpm = r->bpm; SONG.swing = r->swing; SONG.key = r->key; SONG.scale = r->scale;
+  for (int i = 0; i < NCLIP; i++) SONG.scene_follow[i] = r->follow[i];
+  for (int i = 0; i < 16; i++) SONG.master[i] = r->master[i];
+  for (int k = 0; k < NGATE; k++) for (int i = 0; i < GATE_N; i++) SONG.gate[k][i] = r->gate[k][i];
+  for (int i = 0; i < 4; i++) SONG.gate_sel[i] = r->gate_sel[i];
+  for (int i = 0; i < 60; i++) if (!meta(i)) SONG.spare[i] = r->spare[i];
+}
+/* a track: MUTE and SOLO are played, not edited, so they stay as they are */
+static const char *trk_diff(const track_t *o, int t)
+{
+  track_t *n = &SONG.trk[t];
+  if (o->engine != n->engine || differs(o->p, n->p, sizeof n->p) || differs(o->lfo_draw, n->lfo_draw, sizeof n->lfo_draw)) return "SOUND";
+  if (differs(o->fx, n->fx, sizeof n->fx)) return "INSERTS";
+  if (o->level != n->level || o->pan != n->pan || o->send_dly != n->send_dly || o->send_rev != n->send_rev) return "MIX";
+  if (differs(o->name, n->name, sizeof n->name)) return "NAME";
+  return differs(o->spare, n->spare, sizeof n->spare) ? "SOUND" : 0;
+}
+static void trk_put(const track_t *o, int t) { uint32_t m = SONG.trk[t].mute, s = SONG.trk[t].solo; track_t n = *o; n.mute = m; n.solo = s; SONG.trk[t] = n; }
+
+/* what you do, looked at from outside: the state before it ... */
+static struct { set_t set; clip_t cl; int t, c; uint32_t dc, ds; } EYE;
+void undo_look(int t, int c) { for (int i = 0; i < NT; i++) EYE.set.trk[i] = SONG.trk[i]; rest_get(&EYE.set.rest); rows_get(&EYE.set.rows); EYE.cl = SONG.clip[t][c]; EYE.t = t; EYE.c = c; EYE.dc = did_clip; EYE.ds = did_set; }
+/* ... and after: what is different goes into the list as it was. tag: the same one again (hold: whenever, else within two
+   seconds) goes on with the change before. take: recording, the clip is kept once a take (or again when that was taken back) */
+void undo_seen(int tag, uint32_t now, int hold, int take)
+{
+  static uint32_t take_seq; static int take_key = -1;
+  uint32_t m = 0; int cl = 0;
+  if (did_set == EYE.ds) { for (int t = 0; t < NT; t++) if (trk_diff(&EYE.set.trk[t], t)) m |= 1u << t; if (rest_diff(&EYE.set.rest)) m |= 256;
+    if (m & 256 && (EYE.set.rest.key != SONG.key || EYE.set.rest.scale != SONG.scale || EYE.set.rest.spare[50] != SONG_METER)) m |= 512; }
+  if (did_clip == EYE.dc) cl = differs(&EYE.cl, &SONG.clip[EYE.t][EYE.c], sizeof EYE.cl);
+  if (cl && take) {
+    int k = take << 6 | EYE.t << 3 | EYE.c, have = 0;
+    if (k == take_key) for (int i = 0; i < und_n && !have; i++) have = und_top(i)->seq == take_seq;
+    if (!have) { und_new(EYE.t, EYE.c, 0, 0, 0, now)->u.cl = EYE.cl; take_key = k; take_seq = UNDO_SEQ; }
+    cl = 0; }
+  if (!m && !cl) return;
+  for (int k = 0; tag && k < 2; k++) {
+    snap *s = und_top(k); if (!s || s->tag != tag || (!hold && now - s->at >= 120)) break;
+    s->at = now;
+    if (s->kind == 0 && s->t == EYE.t && s->c == EYE.c) cl = 0;
+    if (s->kind == 1) { uint32_t more = m & ~s->u.set.mask; for (int t = 0; t < NT; t++) if (more >> t & 1) s->u.set.trk[t] = EYE.set.trk[t];
+      if (more & 256) s->u.set.rest = EYE.set.rest; if (more & 512) s->u.set.rows = EYE.set.rows; s->u.set.mask |= more; m = 0; } }
+  int g = m && cl ? ++grp_id : 0;
+  if (cl) und_new(EYE.t, EYE.c, 0, tag, g, now)->u.cl = EYE.cl;
+  if (m) { snap *s = und_new(EYE.t, 0, 1, tag, g, now); s->u.set = EYE.set; s->u.set.mask = m; }
+}
+static int und_same(const snap *s)             /* nothing to take back: it is that already (a preset turned there and back) */
+{
+  if (s->kind == 0) return !differs(&s->u.cl, &SONG.clip[s->t][s->c], sizeof s->u.cl);
+  if (s->kind != 1) return 0;
+  for (int t = 0; t < NT; t++) if (s->u.set.mask >> t & 1 && trk_diff(&s->u.set.trk[t], t)) return 0;
+  return !(s->u.set.mask & 256 && rest_diff(&s->u.set.rest));
+}
+/* the last one back. 0: nothing; 1: a clip; 2: a track's sound or the song's values; 3: a scene. UNDO_T, UNDO_C, UNDO_WHAT: which */
+int undo_pop(void)
 {
   if (!und_n) return 0;
-  int g = UNDO[(und_w + NUNDO - 1) % NUNDO].grp;
+  int g = und_top(0)->grp, r = 0;
+  did_clip++; did_set++; UNDO_WHAT = "";
   for (;;) {
-    und_w = (und_w + NUNDO - 1) % NUNDO; und_n--;
-    snap *s = &UNDO[und_w];
-    if (s->kind == 1) { SONG.trk[s->t] = s->u.tr; return 2; }
-    if (s->kind == 2) {
+    snap *s = und_top(0); und_w = (und_w + NUNDO - 1) % NUNDO; und_n--;
+    if (s->kind == 1) {
+      UNDO_T = -1;
+      for (int t = 0; t < NT; t++) if (s->u.set.mask >> t & 1) { const char *w = trk_diff(&s->u.set.trk[t], t); if (w && !UNDO_WHAT[0]) { UNDO_WHAT = w; UNDO_T = t; } trk_put(&s->u.set.trk[t], t); }
+      if (s->u.set.mask & 256) { const char *w = rest_diff(&s->u.set.rest); if (w) { UNDO_WHAT = w; UNDO_T = -1; } rest_put(&s->u.set.rest); }
+      if (s->u.set.mask & 512) rows_put(&s->u.set.rows);
+      r = 2; }
+    else if (s->kind == 2) {
       if (s->u.od.from != s->u.od.to) scene_move(s->u.od.to, s->u.od.from);
-      for (int i = 0; i < NCLIP; i++) { SONG.scene_follow[i] = s->u.od.follow[i]; SONG_SCN[i] = s->u.od.scn[i]; } }
-    else SONG.clip[s->t][s->c] = s->u.cl;
-    if (!g) return 1;
-    if (!und_n || UNDO[(und_w + NUNDO - 1) % NUNDO].grp != g) return 3;
+      for (int i = 0; i < NCLIP; i++) { SONG.scene_follow[i] = s->u.od.follow[i]; SONG_SCN[i] = s->u.od.scn[i]; }
+      r = 3; }
+    else { SONG.clip[s->t][s->c] = s->u.cl; if (r != 2) { r = 1; UNDO_T = s->t; UNDO_C = s->c; } }
+    if (!g || !und_n || und_top(0)->grp != g) return r;
   }
 }
+int undo_back(void) { while (und_n && !und_top(0)->grp && und_same(und_top(0))) { und_w = (und_w + NUNDO - 1) % NUNDO; und_n--; } return undo_pop(); }
 
 static uint32_t rs = 0xC0FFEEu;
 static uint32_t rnd(void) { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return rs; }
@@ -145,9 +253,8 @@ static void scene_move(int from, int to)
 }
 static void scene_snap(int from, int to, int s)     /* before a change: the order, and (after the move) the eight clips of row s */
 {
-  snap *u = &UNDO[und_w]; u->t = u->c = u->tag = 0; u->kind = 2; u->grp = grp_now = ++grp_id; u->seq = ++UNDO_SEQ;
+  did_set++; grp_now = ++grp_id; snap *u = und_new(0, 0, 2, 0, grp_now, 0);
   u->u.od.from = from; u->u.od.to = to; for (int i = 0; i < NCLIP; i++) { u->u.od.follow[i] = SONG.scene_follow[i]; u->u.od.scn[i] = SONG_SCN[i]; }
-  und_w = (und_w + 1) % NUNDO; if (und_n < NUNDO) und_n++;
   scene_move(from, to);
   for (int t = 0; t < NT; t++) undo_push(t, s);
   grp_now = 0;
@@ -262,7 +369,7 @@ int rec_trick(int t, int code)
   cl->aut[k][i] = (uint8_t)(1 + code);
   return 1;
 }
-void auto_clear(int t, int c) { clip_t *cl = &SONG.clip[t][c]; cl->aut_slot[0] = cl->aut_slot[1] = 0; for (int k = 0; k < 2; k++) for (int i = 0; i < NSTEP; i++) cl->aut[k][i] = 0; }
+void auto_clear(int t, int c) { undo_push(t, c); clip_t *cl = &SONG.clip[t][c]; cl->aut_slot[0] = cl->aut_slot[1] = 0; for (int k = 0; k < 2; k++) for (int i = 0; i < NSTEP; i++) cl->aut[k][i] = 0; }
 
 /* ================================================================================================================ */
 /* generators and transformations                                                                                    */

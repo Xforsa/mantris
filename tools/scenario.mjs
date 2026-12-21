@@ -96,6 +96,7 @@ async function line(s) {
   if (c === 'DRAG') { const st = 12; ev(16, 0, 1, n[1] * 512 + n[0]); run(0.02);
     for (let i = 1; i <= st; i++) { const x = Math.round(n[0] + (n[2] - n[0]) * i / st), y = Math.round(n[1] + (n[3] - n[1]) * i / st); ev(16, 1, 1, y * 512 + x); run(0.02); }
     ev(16, 2, 0, n[3] * 512 + n[2]); run(0.1); return; }
+  if (c === 'PLAYHELD') { ev(3, 23, 1, 0); run(0.8); ev(3, 23, 0, 0); run(0.12); return; }
   if (c === 'WAIT') return run(n[0]);
   if (c === 'INPUT') { inHz = +w[1]; return; }
   if (c === 'RESTART') { await start(); run(0.5); return; }

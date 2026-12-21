@@ -190,6 +190,7 @@ typedef struct {
   volatile uint32_t scene_req;   /* (seq << 8) | (scene + 1) */
   volatile uint32_t fresh;       /* (seq << 8) | 1: another song is in SONG, nothing of the old one plays on; 2: opened, what it has in those places does */
   volatile uint32_t fill;        /* 1 while FILL is held */
+  volatile uint32_t hold;        /* 1: the scene stays, what its LENGTH says waits (PLAY held) */
   volatile uint32_t build_req, drop_req, cancel_req, resample_req;
   volatile uint32_t trick;       /* bit per performance trick held (enum TRICK) */
   volatile float freeze_pitch;   /* semitones the frozen sound plays at (keys while FREEZE) */

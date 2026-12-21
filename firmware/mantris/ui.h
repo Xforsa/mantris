@@ -34,11 +34,14 @@ extern int UI_CURVE_SLOT, UI_CURVE_TRACK; extern const char *UI_CURVE_NAME;   /*
 void ui_init(void);
 void ui_start(int has);          /* the start screen; has: the last song is loaded (CONTINUE) */
 void ui_event(const vibe_event *e);
+void ui_before(const vibe_event *e);      /* round everything you do: what it changed can be undone */
+void ui_after(const vibe_event *e);
 void ui_toast(const char *s);
 void ui_media(const vibe_event *e);
 void param_apply(int i, float v);
 void param_set(int i, float v);
 void params_from_song(void);
+void params_sync(void);                     /* the host's knobs as the song has them */
 void audio_init(float sr);
 void viz_draw(uint16_t *fb, int w, int h, int mode);
 void viz_frame(void);

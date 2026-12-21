@@ -462,7 +462,9 @@ void seq_block(int n)
     if (scene_wait) { scene_wait = 0; scene_bar_next = nb + BAR; scene_t0 = nb; }        /* the picked scene's first bar */
     else if (nb >= scene_bar_next) {
       scene_bar_next = nb + BAR;
-      if (scene_bars > 0 && --scene_bars == 0) {
+      int over = scene_bars > 0 && --scene_bars == 0;
+      if (over && REQ.hold) scene_bars = (int)(SONG.scene_follow[scene_cur >= 0 ? scene_cur : 0] >> 8 & 0xFF);      /* held: its bars again; let go, the song goes on at their end */
+      else if (over) {
         int s = (int)(SONG.scene_follow[scene_cur >= 0 ? scene_cur : 0] & 0xFF) - 1;
         if (s >= 0 && s < NCLIP) s = pass_by(s);
         int own = 0; for (int t = 0; t < NT; t++) own += by_hand[t];

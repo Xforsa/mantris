@@ -59,9 +59,9 @@ void param_apply(int i, float v)
 void param_set(int i, float v) { vibe_param_set(i, v); param_apply(i, v); }
 
 /* after a song is loaded or built: the parameters follow the song */
-void params_from_song(void)
+void params_from_song(void) { WAVE_DIRTY = 1; LAB_DIRTY = (1 << NLAB) - 1; params_sync(); }
+void params_sync(void)
 {
-  WAVE_DIRTY = 1; LAB_DIRTY = (1 << NLAB) - 1;
   vibe_param_set(P_BPM, SONG.bpm); vibe_param_set(P_SWING, SONG.swing);
   vibe_param_set(P_KEY, (float)SONG.key); vibe_param_set(P_SCALE, (float)SONG.scale);
   for (int k = 0; k < M_COUNT; k++) vibe_param_set(P_DLY_TIME + k, k == 0 ? SONG.master[0] * 3.0f : SONG.master[k]);
@@ -92,8 +92,8 @@ void vibe_on_event(const vibe_event *e)
 {
   if (e->type == VIBE_EV_PARAM) { if (e->id >= 0 && e->id < P_COUNT) param_apply(e->id, e->value); return; }
   if (e->type == VIBE_EV_SAVE) { song_save(-1); return; }
-  if (e->type == VIBE_EV_STAGE) { stage_event(e); return; }
+  if (e->type == VIBE_EV_STAGE) { ui_before(e); stage_event(e); ui_after(e); return; }
   if (e->type == VIBE_EV_MEDIA) { ui_media(e); return; }
   if (e->type == VIBE_EV_PEDAL) { io_pedal(e); return; }
-  ui_event(e);
+  ui_before(e); ui_event(e); ui_after(e);
 }

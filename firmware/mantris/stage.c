@@ -278,7 +278,7 @@ static void title(void)
   char b[48], n[12];
   cat_draw((int)(30 * GK), (int)(24 * GK), 15, 1);
   g_text("MANTRIS", 58, 8, VG_BIG, 0xFF2E88, 0);
-  (void)n; g_text(scene_name(VZ.scene), 592, 14, VG_MED, 0xC8C0D8, 0);
+  (void)n; g_text(scene_name(VZ.scene), 592, 14, VG_MED, REQ.hold ? 0xFFB020 : 0xC8C0D8, 0); if (REQ.hold) g_text("HOLD", 592, 34, VG_SMALL, 0xFFB020, 0);
   tabs();
   { int mx = cat_mantis_x(); if (mx > 0) mantis_draw((float)mx * 2.0f * GK, 42.0f * GK, 1.15f, VZ.beat16); }   /* the mantis runs over the tabs, drawn last */
   { char *d = b; const char *s = KEY_NAMES[SONG.key % 12]; while (*s) *d++ = *s++; *d++ = ' '; s = SCALE_NAMES[SONG.scale % NSCALE]; while (*s) *d++ = *s++; *d = 0; }
@@ -378,7 +378,7 @@ static void vision(int panel)
   { int mx = cat_mantis_x(); if (mx > 0) mantis_draw((float)mx * 2.0f * GK, 42.0f * GK, 1.15f, VZ.beat16); }   /* the mantis runs over the tabs, drawn last */
   { int nb = bar16(), w = 384 / nb; for (int i = 0; i < nb; i++) g_rect(190 + i * w, 40, w - 3, 3, i == VZ.beat16 ? 0xFFFFFF : 0x4A4060); }
   char n[12];
-  g_text(scene_name(VZ.scene), PX + 12, 12, VG_MED, 0xFFFFFF, 0);
+  g_text(scene_name(VZ.scene), PX + 12, 12, VG_MED, REQ.hold ? 0xFFB020 : 0xFFFFFF, 0); if (REQ.hold) g_text("HOLD", PX + 12, 34, VG_SMALL, 0xFFB020, 0);
   g_text(vg_itoa((int)(SONG.bpm + 0.5f), n), SW - 14, 6, VG_BIG, 0x38E8FF, 2);
   g_text("SCENES: TAP ONE TO PLAY IT", PX + 12, 58, VG_SMALL, 0x6A6080, 0);
   for (int c = 0; c < NCLIP; c++) {                  /* the eight scenes by name: the one playing lit, the one asked for framed */
