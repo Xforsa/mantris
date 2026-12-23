@@ -4,7 +4,7 @@ WAIT 1
 K 1
 SHOT first-home
 F 5
-F 5
+F 4
 TAP 261 130
 TAP 399 130
 TAP 353 162
@@ -42,10 +42,10 @@ ENC 1 2
 SHOT first-drum-sound
 # the clip copied to GROOVE, more there
 K 1
-TAP 85 110
-TAP 40 247
-TAP 85 127
-TAP 200 247
+TAP 85 101
+TAP 40 231
+TAP 85 117
+TAP 200 231
 SHOT first-copy
 K 6
 TAP 20 142
@@ -54,7 +54,7 @@ PAD 12
 SHOT first-groove
 # a bass on track 2: the instrument, a preset, notes
 K 1
-TAP 136 85
+TAP 136 80
 K 2
 PUSH
 DATA 1
@@ -75,7 +75,7 @@ PAD 14
 SHOT first-bass-seq
 # its name
 K 1
-TAP 136 85
+TAP 136 80
 TAP 77 130
 TAP 31 130
 TAP 399 162
@@ -96,16 +96,20 @@ ENC 1 25
 F 6
 DRAG 20 110 230 220
 DRAG 240 220 460 110
-TAP 100 240
+TAP 100 237
 SHOT first-gate
 # play it
 K 1
-TAP 30 110
+TAP 30 101
 WAIT 4
 SHOT first-play
-TAP 30 127
+TAP 30 117
 WAIT 4
 SHOT first-play-groove
+F 1
+ENC 4 1
+WAIT 6
+SHOT first-plays
 SHIFT PUSH
 WAIT 1.5
 SHOT first-saved
@@ -116,7 +120,7 @@ DATA 1
 PUSH
 WAIT 1
 TAP 78 19
-F 5
+F 4
 TAP 168 164
 TAP 398 130
 TAP 306 130

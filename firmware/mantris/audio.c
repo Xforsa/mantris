@@ -54,6 +54,9 @@ void eng_render(int t, float *L, float *R, float *K, int n)
 
 uint32_t TRNG[NT + 1];
 
+volatile uint32_t EVEN_REQ[NT], EVEN_DONE[NT], EVEN_ACK[NT]; volatile float EVEN_T[NT], EVEN_G[NT], EVEN_REF[NT];
+const float *kick_dry(int t) { return KD_[t]; }
+
 static void track_job(int t, int n)
 {
   float *L = TL_[t], *R = TR_[t], *K = TK_[t];
@@ -64,6 +67,7 @@ static void track_job(int t, int n)
   if (e != eng_seen[t]) { /* the engine changed: everything of the old one stops at once */
     synth_kill(t); drum_kill(t); objects_all_off(t); eng_seen[t] = e;
   }
+  { static uint32_t rolled[NT]; if (rolled[t] != EVEN_REQ[t]) { rolled[t] = EVEN_REQ[t]; if (!SEQ.playing && e != E_DRUM && e != E_OBJ) synth_kill(t); } }      /* a rolled sound is heard alone, without the tail of the last one */
   int pos = 0;
   for (int k = 0; k < BEVN[t]; k++) {
     bev *b = &BEV[t][k];
@@ -74,7 +78,7 @@ static void track_job(int t, int n)
   if (pos < n) eng_render(t, L + pos, R + pos, K + pos, n - pos);
   { uint32_t w = VZ.ring_w; for (int i = 0; i < n; i++) SRING[t][(w + (uint32_t)i) & (TRN - 1)] = (L[i] + R[i]) * 0.5f + K[i]; }   /* the instrument alone */
   int any = 0;
-  for (int k = 0; k < NFX; k++) if (SONG.trk[t].fx[k].type != FX_OFF) any = 1;
+  for (int k = 0; k < NFX; k++) if (SONG.trk[t].fx[k].type != FX_OFF && SONG.trk[t].fx[k].type != FX_RUMBLE) any = 1;   /* RUMBLE is laid under the kick, the kick itself stays as it is */
   for (int i = 0; i < n; i++) KD_[t][i] = K[i];
   if (any) { for (int i = 0; i < n; i++) { L[i] += K[i]; R[i] += K[i]; K[i] = 0; } }
   fx_track(t, L, R, n);
@@ -82,6 +86,28 @@ static void track_job(int t, int n)
 
 VIBE_JOBS(3)
 void vibe_on_job(int k, int frames) { track_job(2 + k * 2, frames); track_job(3 + k * 2, frames); }
+
+/* EVEN: a rolled sound comes out as loud as the one before it. The control flow asks (EVEN_REQ) with the loudness to keep;
+   the audio holds a loud one down at once and a quiet one up a little later, listens for as long as it still grows, and says
+   by how much (EVEN_G, then EVEN_DONE). The control flow puts that into the sound's own level and takes the request back */
+static struct { uint32_t seen; int on, run; float w, top, g, ref_w; } EV_[NT];
+static float even_block(int t, const float *L, const float *R, const float *K, float trim, int n)
+{
+  float e = 0; for (int i = 0; i < n; i++) { float m = (L[i] + R[i]) * 0.5f + K[i]; e += m * m; }
+  e = e / (float)n * trim * trim; float c = 1.0f - vd_coef(0.05f, SR_A / (float)n);
+  EV_[t].ref_w += (e - EV_[t].ref_w) * c;
+  { float r = vd_exp2(0.5f * vd_log2(EV_[t].ref_w + 1e-12f)); float hold = EVEN_REF[t] * 0.9995f; EVEN_REF[t] = r > hold ? r : hold; }      /* the loudest of the last seconds */
+  if (EVEN_REQ[t] != EV_[t].seen) { EV_[t].seen = EVEN_REQ[t]; EV_[t].on = EVEN_ACK[t] != EVEN_REQ[t]; EV_[t].run = 0; EV_[t].w = EV_[t].top = 0; EV_[t].g = 1; }
+  if (!EV_[t].on) return 1.0f;
+  if (EVEN_ACK[t] == EV_[t].seen) { EV_[t].on = 0; return 1.0f; }
+  EV_[t].w += (e - EV_[t].w) * c;
+  float l = vd_exp2(0.5f * vd_log2(EV_[t].w + 1e-12f)); if (l > EV_[t].top) EV_[t].top = l;
+  if (EV_[t].top > 0.0004f || EV_[t].run) EV_[t].run += n;
+  float want = clampf(EVEN_T[t] / (EV_[t].top + 1e-6f), 0.12f, 5.0f); if (EV_[t].run < (int)(0.25f * SR_A) && want > 1) want = 1;
+  EV_[t].g = want < EV_[t].g ? want : EV_[t].g + (want - EV_[t].g) * c * 0.5f;
+  if (EV_[t].run > (int)(0.35f * SR_A) && (l < EV_[t].top * 0.97f || EV_[t].run > (int)(1.6f * SR_A))) { EVEN_G[t] = clampf(EVEN_T[t] / (EV_[t].top + 1e-6f), 0.12f, 5.0f); VIBE_RELEASE(); EVEN_DONE[t] = EV_[t].seen; }
+  return EV_[t].g;
+}
 
 void audio_init(float sr) { SR_A = sr; SR_IO = sr; for (int t = 0; t < NT; t++) mute_s[t] = 1; }
 
@@ -106,7 +132,7 @@ void audio_render(const float *in, float *outL, float *outR, int n)
     float m0 = mute_s[t];
     mute_s[t] += ((m ? 0.0f : 1.0f) - mute_s[t]) * sm;
     float m1 = mute_s[t];
-    float lv = tr->level * 0.5f * track_trim(tr), p = clampf(tr->pan, -1, 1);   /* headroom: eight tracks into one bus */
+    float trim = track_trim(tr), lv = tr->level * 0.5f * trim * even_block(t, TL_[t], TR_[t], TK_[t], trim, n), p = clampf(tr->pan, -1, 1);   /* headroom: eight tracks into one bus */
     float gl = lv * (p > 0 ? 1 - p : 1), gr = lv * (p < 0 ? 1 + p : 1);
     float sdl = tr->send_dly, srv = tr->send_rev;
     if (tr->p[SL_MAC0 + 3] > 0.001f && tr->engine != E_DRUM && tr->engine != E_OBJ && !mac_linked(tr, 3)) {   /* SPACE, unsent: far away. The reverb and some echo come up, the dry sound steps back */

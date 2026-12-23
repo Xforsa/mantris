@@ -7,6 +7,7 @@ typedef struct { int frame; float vel; uint32_t lock; uint8_t on, note, row, leg
 #define NBEV 128
 extern bev BEV[NT][NBEV];     /* this block's notes per track, in time order */
 extern int BEVN[NT];
+extern volatile float REC_SKIP[NT][NROW]; extern volatile uint32_t REC_SKIPN[NT][NROW];      /* a step just recorded ahead of its time: the tick it is not to be played at */
 extern int AUT_S[NT][2];      /* this block's automation: slot or -1, and value */
 extern float AUT_V[NT][2];
 /* a lane whose slot is AUT_TRICKS plays the tricks: byte 1 none, 2..17 trick 0..15, 18 BUILD (rising) */

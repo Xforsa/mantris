@@ -57,8 +57,8 @@ void macros_renew(track_t *tr, const clip_t *cl)
 
 static void drum_voice(float *p, int r, int type, int model, float tune, float dec, float col, float snap, float lvl, float pan)
 {
-  float *q = p + r * DSLOTS;
-  q[DK_TYPE] = choice_v(type, NDTYPE); q[DK_MODEL] = choice_v(model, 3); q[DK_TUNE] = tune; q[DK_DECAY] = dec;
+  float *q = p + r * DSLOTS; static const float MV[NDMODEL] = { 0, 0.5f, 1.0f, 0.25f, 0.75f };       /* model: 0-2 the first three, 3 and 4 the later ones */
+  q[DK_TYPE] = choice_v(type, NDTYPE); q[DK_MODEL] = MV[model]; q[DK_TUNE] = tune; q[DK_DECAY] = dec;
   q[DK_COLOR] = col; q[DK_SNAP] = snap; q[DK_LEVEL] = lvl; q[DK_PAN] = pan;
 }
 static void kit_default(float *p)
@@ -456,6 +456,23 @@ static const preset_def PRESETS[] = {
   { "WANDERING PAD", E_COMPASS, 6, { XP_PATH, V(1), XP_SPEED, V(0.15f), XP_SIZE, V(0.9f), SL_A1, V(0.5f), SL_R1, V(0.75f), XP_C, V(8.0f / 11) } },
   { "ORGAN EIGHT", E_COMPASS, 4, { XP_A, V(3.0f / 11), XP_D, V(9.0f / 11), XP_PATH, V(2.0f / 5), XP_SPEED, V(0.5f) } },
   { "METAL RING", E_COMPASS, 5, { XP_A, V(10.0f / 11), XP_B, V(11.0f / 11), XP_BLEND, V(1.0f / 3), XP_AMT, V(0.8f), SL_S1, V(0.3f) } },
+  /* the second round: at the end, so that the ones before keep their numbers */
+  { "808 LONG", E_BASS, 14, { SL_A_LVL, V(0.95f), SL_SUB, V(0), SL_FTYPE, V(0), SL_CUT, V(0.6f), SL_RES, V(0), SL_FENV, V(0.5f), SL_DRIVE, V(0.25f), SL_D1, V(0.92f), SL_S1, V(0), SL_R1, V(0.5f), SL_D2, V(0.4f), SL_MSRC0 + 4, V(1.0f / 13), SL_MDST0 + 4, V(1.0f / 28), SL_MAMT0 + 4, V(0.75f) } },
+  { "808 DIRT", E_BASS, 15, { SL_A_LVL, V(0.95f), SL_A_POS, V(0.12f), SL_SUB, V(0), SL_FTYPE, V(0), SL_CUT, V(0.55f), SL_RES, V(0.1f), SL_FENV, V(0.5f), SL_DRIVE, V(0.75f), SL_D1, V(0.88f), SL_S1, V(0), SL_R1, V(0.45f), SL_D2, V(0.43f), SL_MSRC0 + 4, V(1.0f / 13), SL_MDST0 + 4, V(1.0f / 28), SL_MAMT0 + 4, V(0.8f) } },
+  { "KICK BASS", E_BASS, 13, { SL_A_LVL, V(0.95f), SL_SUB, V(0.2f), SL_CUT, V(0.42f), SL_RES, V(0.2f), SL_FENV, V(0.65f), SL_DRIVE, V(0.45f), SL_D1, V(0.76f), SL_S1, V(0), SL_R1, V(0.25f), SL_D2, V(0.36f), SL_MSRC0 + 4, V(1.0f / 13), SL_MDST0 + 4, V(1.0f / 28), SL_MAMT0 + 4, V(0.95f) } },
+  { "DUB STAB", E_SAW7, 11, { SL_A1, V(0), SL_D1, V(0.8f), SL_S1, V(0), SL_R1, V(0.5f), SL_CUT, V(0.4f), SL_RES, V(0.45f), SL_FENV, V(0.72f), SL_D2, V(0.64f), SL_S2, V(0), SL_DETUNE, V(0.18f), SL_DRIVE, V(0.35f) } },
+  { "RAVE SIREN", E_SAW7, 13, { SL_A_POS, V(0.7f), SL_DETUNE, V(0.65f), SL_SUB, V(0.35f), SL_VMODE, V(1), SL_GLIDE, V(0.45f), SL_CUT, V(0.7f), SL_FENV, V(0.5f), SL_A1, V(0.05f), SL_D2, V(0.6f), SL_S2, V(0), SL_MSRC0 + 4, V(1.0f / 13), SL_MDST0 + 4, V(1.0f / 28), SL_MAMT0 + 4, V(0.25f) } },
+  { "DONK", E_FM4, 14, { SL_EA, V(0), SL_EB, V(0.1f), FM_R2, V(3.0f / 15), FM_L2, V(0.75f), FM_D2, V(0.2f), FM_L3, V(0), SL_D1, V(0.72f), SL_S1, V(0), SL_R1, V(0.25f), SL_D2, V(0.3f), SL_S2, V(0), SL_MSRC0 + 4, V(1.0f / 13), SL_MDST0 + 4, V(1.0f / 28), SL_MAMT0 + 4, V(0.85f) } },
+  { "ORGAN BASS", E_FM4, 13, { SL_EA, V(7.0f / 10), FM_R1, V(1.0f / 15), FM_R2, V(2.0f / 15), FM_R3, V(3.0f / 15), FM_R4, V(4.0f / 15), FM_L2, V(0.6f), FM_L3, V(0.15f), FM_L4, V(0.35f), SL_VMODE, V(0.5f), SL_D1, V(0.74f), SL_S1, V(0.15f), SL_R1, V(0.15f), SL_CUT, V(0.7f) } },
+  { "SNAP BASS", E_FM4, 11, { SL_EA, V(0), SL_EB, V(0.45f), FM_R2, V(1.0f / 15), FM_L2, V(0.9f), FM_D2, V(0.2f), FM_L3, V(0.5f), FM_R3, V(2.0f / 15), SL_VMODE, V(0.5f), SL_D1, V(0.68f), SL_S1, V(0.3f), SL_R1, V(0.2f) } },
+  { "VOWEL PLUCK", E_WAVE, 11, { SL_A_TAB, V(4.0f / 28), SL_A_POS, V(0.2f), SL_B_LVL, V(0), SL_CUT, V(0.6f), SL_D1, V(0.78f), SL_S1, V(0), SL_R1, V(0.4f), SL_D2, V(0.56f), SL_MSRC0 + 4, V(1.0f / 13), SL_MDST0 + 4, V(10.0f / 28), SL_MAMT0 + 4, V(0.9f) } },
+  { "FROSTED KEYS", E_WAVE, 9, { SL_A_TAB, V(8.0f / 28), SL_A_POS, V(0.25f), SL_B_TAB, V(7.0f / 28), SL_B_LVL, V(0.25f), SL_B_SEMI, V(36.0f / 48), SL_CUT, V(0.7f), SL_D1, V(0.65f), SL_S1, V(0.15f), SL_R1, V(0.6f) } },
+  { "SQUEAL LEAD", E_WAVE, 10, { SL_A_TAB, V(15.0f / 28), SL_A_POS, V(0.55f), SL_B_LVL, V(0), SL_VMODE, V(1), SL_GLIDE, V(0.35f), SL_CUT, V(0.6f), SL_RES, V(0.35f), SL_DRIVE, V(0.45f), SL_S1, V(0.7f), SL_R1, V(0.35f) } },
+  { "SUNSET", E_PAD, 9, { SL_A_POS, V(0.35f), PD_PWM, V(0.55f), PD_ENS, V(0.85f), PD_ENSR, V(0.2f), SL_CUT, V(0.42f), SL_RES, V(0.25f), SL_FENV, V(0.66f), SL_A1, V(0.62f), SL_R1, V(0.78f) } },
+  { "HOUSE PIANO", E_KEYS, 5, { XK_MODEL, V(1), XK_HARD, V(0.95f), XK_DECAY, V(0.4f), XK_BARK, V(0.35f), SL_R1, V(0.25f) } },
+  { "KOTO", E_PLUCK, 6, { PL_MODE, V(0), PL_BRIGHT, V(0.8f), PL_DECAY, V(0.42f), PL_POS, V(0.12f), PL_EXC, V(0.1f), SL_R1, V(0.55f) } },
+  { "STACCATO", E_STRINGS, 6, { XS_BRIGHT, V(0.65f), XS_BITE, V(0.8f), SL_A1, V(0.05f), SL_D1, V(0.72f), SL_S1, V(0), SL_R1, V(0.3f) } },
+  { "DEEP ORGAN", E_ORGAN, 7, { XO_REG, V(5.0f / 7), XO_PERC, V(1), XO_CLICK, V(0.7f), XO_ROTOR, V(0), SL_D1, V(0.72f), SL_S1, V(0.1f), SL_CUT, V(0.7f) } },
 };
 #define NPRESET ((int)(sizeof PRESETS / sizeof PRESETS[0]))
 
@@ -487,9 +504,20 @@ void preset_apply(int t, int k)
   sources_follow();
 }
 
+/* preset k of engine e into p, no track touched (its loudness trim too): 0 = there is none */
+int preset_into(int e, int k, float *p)
+{
+  const preset_def *d = preset_get(e, k); if (!d) return 0;
+  defaults_into(0, e, p, 0);
+  for (int i = 0; i < d->n; i++) p[d->kv[i * 2]] = (float)d->kv[i * 2 + 1] / 255.0f;
+  if (e != E_OBJ && (int)(d - PRESETS) < (int)sizeof PTRIM) p[SL_LEVEL] = (float)PTRIM[d - PRESETS] / 255.0f;
+  return 1;
+}
+void preset_tone(float *p, int e) { if (e != E_OBJ && e != E_DRUM) tone_way(p, e == E_PLUCK); }
+
 /* ---- kits ---------------------------------------------------------------------------------------------------- */
 const char *const KIT_NAMES[NKIT] = { "MAIN", "HEAVY", "TIGHT", "METAL", "DUSTY", "ROOM", "CLICK", "FAT", "BROKEN", "TRIBAL",
-  "MINI", "DEEP", "SHINY", "TOY", "NOISE", "WOOD" };
+  "MINI", "DEEP", "SHINY", "TOY", "NOISE", "WOOD", "FACTORY", "ELECTRO", "CARNIVAL", "TEMPLE" };
 #define DV drum_voice
 static void kit_fill(float *p, int k)
 {
@@ -534,7 +562,24 @@ static void kit_fill(float *p, int k)
   case 15: /* WOOD: clicks and blocks */
     DV(p, 1, DT_RIM, 2, 0.45f, 0.3f, 0.4f, 0.6f, 0.6f, 0.5f); DV(p, 2, DT_RIM, 1, 0.6f, 0.15f, 0.5f, 0.6f, 0.45f, 0.35f);
     DV(p, 4, DT_RIM, 2, 0.6f, 0.25f, 0.5f, 0.6f, 0.5f, 0.65f); DV(p, 6, DT_PERC, 2, 0.5f, 0.3f, 0.4f, 0.5f, 0.45f, 0.5f); break;
+  case 16: /* FACTORY: a driven kick, a gated snare, sheet metal */
+    DV(p, 0, DT_KICK, 3, 0.47f, 0.42f, 0.55f, 0.6f, 0.9f, 0.5f); DV(p, 1, DT_SNARE, 3, 0.45f, 0.5f, 0.45f, 0.5f, 0.55f, 0.5f);
+    DV(p, 2, DT_HAT, 4, 0.55f, 0.2f, 0.7f, 0.5f, 0.45f, 0.42f); DV(p, 3, DT_HAT, 1, 0.45f, 0.35f, 0.6f, 0.5f, 0.4f, 0.58f); DV(p, 4, DT_CLAP, 4, 0.45f, 0.4f, 0.4f, 0.5f, 0.55f, 0.5f);
+    DV(p, 5, DT_RIM, 4, 0.4f, 0.4f, 0.5f, 0.5f, 0.6f, 0.35f); DV(p, 6, DT_FX, 4, 0.45f, 0.3f, 0.6f, 0.5f, 0.35f, 0.65f); DV(p, 7, DT_CYMBAL, 2, 0.45f, 0.4f, 0.6f, 0.5f, 0.35f, 0.5f); break;
+  case 17: /* ELECTRO: a kick with a zap on it, snaps, a sub that falls */
+    DV(p, 0, DT_KICK, 4, 0.5f, 0.45f, 0.3f, 0.6f, 0.9f, 0.5f); DV(p, 1, DT_SNARE, 0, 0.55f, 0.35f, 0.6f, 0.5f, 0.6f, 0.5f);
+    DV(p, 2, DT_HAT, 4, 0.6f, 0.12f, 0.6f, 0.5f, 0.45f, 0.42f); DV(p, 3, DT_HAT, 4, 0.6f, 0.7f, 0.6f, 0.5f, 0.38f, 0.58f); DV(p, 4, DT_CLAP, 3, 0.5f, 0.4f, 0.5f, 0.5f, 0.6f, 0.5f);
+    DV(p, 5, DT_TOM, 4, 0.5f, 0.45f, 0.4f, 0.5f, 0.55f, 0.35f); DV(p, 6, DT_PERC, 0, 0.5f, 0.3f, 0.5f, 0.5f, 0.5f, 0.65f); DV(p, 7, DT_FX, 3, 0.5f, 0.55f, 0.3f, 0.5f, 0.6f, 0.5f); break;
+  case 18: /* CARNIVAL: shakers, claves, bongos, a cuica */
+    DV(p, 0, DT_KICK, 0, 0.42f, 0.5f, 0.2f, 0.35f, 0.85f, 0.5f); DV(p, 1, DT_RIM, 3, 0.5f, 0.4f, 0.5f, 0.5f, 0.55f, 0.4f);
+    DV(p, 2, DT_HAT, 3, 0.5f, 0.35f, 0.5f, 0.5f, 0.55f, 0.6f); DV(p, 3, DT_PERC, 3, 0.55f, 0.35f, 0.5f, 0.5f, 0.4f, 0.68f); DV(p, 4, DT_CLAP, 0, 0.5f, 0.4f, 0.4f, 0.5f, 0.5f, 0.5f);
+    DV(p, 5, DT_TOM, 3, 0.5f, 0.4f, 0.4f, 0.5f, 0.55f, 0.35f); DV(p, 6, DT_TOM, 2, 0.5f, 0.45f, 0.5f, 0.6f, 0.55f, 0.65f); DV(p, 7, DT_PERC, 4, 0.5f, 0.4f, 0.5f, 0.5f, 0.45f, 0.45f); break;
+  case 19: /* TEMPLE: a deep kick, blocks, a triangle, a gong */
+    DV(p, 0, DT_KICK, 1, 0.42f, 0.4f, 0.25f, 0.3f, 0.9f, 0.5f); DV(p, 1, DT_SNARE, 4, 0.42f, 0.45f, 0.35f, 0.5f, 0.55f, 0.5f);
+    DV(p, 2, DT_HAT, 3, 0.42f, 0.25f, 0.4f, 0.5f, 0.5f, 0.4f); DV(p, 3, DT_PERC, 3, 0.45f, 0.6f, 0.5f, 0.5f, 0.4f, 0.65f); DV(p, 4, DT_RIM, 4, 0.5f, 0.4f, 0.5f, 0.5f, 0.55f, 0.6f);
+    DV(p, 5, DT_TOM, 0, 0.4f, 0.5f, 0.3f, 0.5f, 0.6f, 0.35f); DV(p, 6, DT_RIM, 2, 0.4f, 0.35f, 0.5f, 0.5f, 0.55f, 0.4f); DV(p, 7, DT_CYMBAL, 4, 0.5f, 0.6f, 0.4f, 0.5f, 0.45f, 0.5f); break;
   }
+  for (int r = 0; r < NROW; r++) { float *q = p + r * DSLOTS; q[DK_LEVEL] *= drum_even(q[DK_TYPE], q[DK_MODEL]); }
 }
 #undef DV
 float KITS[NKIT][64];
@@ -700,7 +745,9 @@ static void tk(int t, int eng, int pre, float lvl, float dly, float rev, const c
   track_engine(t, eng); if (pre >= 0) preset_apply(t, pre);
   SONG.trk[t].level = lvl; SONG.trk[t].send_dly = dly; SONG.trk[t].send_rev = rev; nm(t, name);
 }
-static void kit(int t, int k, float lvl, const char *name) { track_engine(t, E_DRUM); kit_apply(t, k); SONG.trk[t].level = lvl; nm(t, name); }
+static void kit(int t, int k, float lvl, const char *name) { track_engine(t, E_DRUM); kit_apply(t, k);
+  for (int r = 0; r < NROW; r++) { float *q = SONG.trk[t].p + r * DSLOTS; q[DK_LEVEL] /= drum_even(q[DK_TYPE], q[DK_MODEL]); }      /* the demos were mixed with these as loud as they are */
+  SONG.trk[t].level = lvl; nm(t, name); }
 /* MIND: a style, each chord this long, and how each track follows (a string of 8: . off, m move, c chord, b bass) */
 static void mind(int style, int len, const char *fol)
 {
@@ -787,4 +834,6 @@ void song_new(void)
   SONG.spare[51] = SONG.spare[52] = 0; SONG_DEMO = 0;
   mind_style(1); mind_set(0, 2, MIND_N);                                       /* the chord brain off: what you write plays as written. How the tracks would follow stays */
   SONG.swing = 0;
+  static const char *const NM[NT] = { "DRUMS", "BASS", "LEAD", "VOICE", "SITAR", "PAD", "FX", "PERC" };          /* what each is for, not the demo's names */
+  for (int t = 0; t < NT; t++) { int i = 0; for (; NM[t][i]; i++) SONG.trk[t].name[i] = NM[t][i]; for (; i < (int)sizeof SONG.trk[t].name; i++) SONG.trk[t].name[i] = 0; }
 }

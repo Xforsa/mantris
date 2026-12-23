@@ -9,13 +9,14 @@ const char *const IO_MIDI_NAMES[NIO_MIDI] = { "OFF", "NOTES", "NOTES+CLOCK" };
 const char *const IO_PEDAL_NAMES[NIO_PEDAL] = { "PLAY", "BUILD", "STUTTER", "FILL" };
 const char *const IO_CV_NAMES[NT + 1] = { "OFF", "TRACK 1", "TRACK 2", "TRACK 3", "TRACK 4", "TRACK 5", "TRACK 6", "TRACK 7", "TRACK 8" };
 const char *const IO_OUTS_NAMES[2] = { "MIX ONLY", "PER TRACK" };
-static const int IO_MAX[IO_N] = { NIO_MIDI, NT + 1, NIO_PEDAL, 2, NLIGHT, 2 };
+static const int IO_MAX[IO_N] = { NIO_MIDI, NT + 1, NIO_PEDAL, 2, NLIGHT, 2, 5, 3 };
 const char *const IO_LIGHT_NAMES[NLIGHT] = { "DEMOS ONLY", "OFF", "ON" }, *const IO_KEYS_NAMES[2] = { "IN SCALE", "ALL NOTES" };
+const char *const IO_SNAP_NAMES[5] = { "FULL", "75%", "50%", "25%", "AS PLAYED" }, *const IO_GRID_NAMES[3] = { "THE STEPS", "1/8", "1/4" };
 
 void io_init(void)
 {
   uint8_t b[IO_N];
-  int n = vibe_store_read("io", b, IO_N);               /* (a shorter one is from before LIGHT SHOW and KEYS PLAY) */
+  int n = vibe_store_read("io", b, IO_N);               /* (a shorter one is from before the later settings: they stay at their first choice) */
   if (n > 0 && n <= IO_N) for (int k = 0; k < n; k++) IO[k] = b[k] < IO_MAX[k] ? b[k] : 0;
   vibe_clock_out(IO[IO_MIDI] == 2);
 }

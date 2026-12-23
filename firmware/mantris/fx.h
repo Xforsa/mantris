@@ -4,6 +4,7 @@
 #include "mantris.h"
 extern const char *const DIST_NAMES[6];
 extern double KICK_TICK;
+const float *kick_dry(int t);              /* (audio) the track's own kicks in this block, before its inserts */
 extern float TRK_ENV[NT];
 extern double NOTE_TICK[NT];      /* the tick of each track's last note (GATE: NOTE) */
 extern const float FX_DEF[FX_COUNT][4];

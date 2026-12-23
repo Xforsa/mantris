@@ -1,4 +1,4 @@
-// SHIFT + RETURN takes back whatever was done on any page; RETURN only goes back; PLAY held keeps the scene
+// RETURN held (and SHIFT + RETURN, where the host lets it through) takes back whatever was done on any page; RETURN tapped only goes back; PLAY held keeps the scene
 // node tests/undo.mjs [build/mantris.wasm] [rounds] [seed]
 import { readFile } from 'node:fs/promises';
 const mod = await WebAssembly.compile(await readFile(process.argv[2] || 'build/mantris.wasm')), ROUNDS = +(process.argv[3] || 60); let seed = +(process.argv[4] || 7);
@@ -8,6 +8,7 @@ e = (await WebAssembly.instantiate(mod, { env: { vibe_host_log() {}, vibe_host_r
   if (op === 0) { if (!f) return -1; const n = Math.min(len, f.length); new Uint8Array(M(), dp, n).set(f.subarray(0, n)); return f.length; }
   if (op === 1) { files.set(nm, Uint8Array.from(new Uint8Array(M(), dp, len))); return 0; }
   if (op === 2) return f ? f.length : -1; if (op === 3) { files.delete(nm); return 0; } return -1; } } })).exports; e.vibe_wasm_init(48000);
+const held = () => { ev(3, RETURN, 1); run(98); ev(3, RETURN, 0); run(1); };
 const SHIFT = 6, RETURN = 16, PUSH = 24, STOP = 22, K1 = 10, TOUCH = 16, A = 4, B = 5, DATA = 6;
 const ev = (a, b, c, d = 0, m = 0) => e.vibe_wasm_event(a, b, c, d, m), run = n => { while (n--) { e.vibe_wasm_audio(256, 0); if (++k % 3 === 0) e.vibe_wasm_draw(); } }, still = () => { for (let i = 0; i < 130; i++) e.vibe_wasm_draw(); };
 const btn = i => { ev(3, i, 1); run(2); ev(3, i, 0); run(1); }, sh = i => { ev(3, SHIFT, 1); btn(i); ev(3, SHIFT, 0); }, turn = (i, d) => { for (let j = Math.abs(d); j--;) ev(4, i, 0, Math.sign(d)); run(1); };
@@ -39,13 +40,14 @@ let steps = 0;
 for (let r = 0; r < ROUNDS; r++) {
   still(); const b = save(), did = []; const n = 1 + rnd(5);
   for (let i = 0; i < n; i++) { did.push(OPS[rnd(OPS.length)]()); if (rnd(2)) still(); }
-  let u = 0; for (; u < 38 && same(b, save()) >= 0; u++) { sh(RETURN); run(1); } steps += u;
+  let u = 0; for (; u < 38 && same(b, save()) >= 0; u++) { if (r & 1) held(); else sh(RETURN); run(1); } steps += u;
   const d = same(b, save()); if (d >= 0) { bad++; console.log(`BAD  round ${r}: ${did.join(', ')}: not taken back, ${where(d)}`); }
 }
 console.log(`${bad ? 'BAD ' : 'ok  '} ${ROUNDS} rounds of 1 to 5 changes on every page, taken back in ${steps} steps`);
 // one by one
 const REC = 21, tap = i => { ev(3, SHIFT, 1); run(1); ev(3, SHIFT, 0); run(20); btn(i); };
 still(); btn(11); { const b = save(); turn(1, 4); say(same(b, save()) >= 0, 'a knob on SOUND turned'); btn(14); btn(RETURN); say(same(b, save()) >= 0, 'RETURN goes back and undoes nothing'); tap(RETURN); say(same(b, save()) < 0, 'SHIFT tapped, then RETURN: undo'); }
+still(); btn(11); { const b = save(); turn(1, 4); still(); turn(2, 4); still(); turn(3, 4); still(); btn(14); btn(11); held(); say(same(b, save()) >= 0, 'RETURN held: one step back'); ev(3, RETURN, 1); run(98 + 2 * 135); ev(3, RETURN, 0); say(same(b, save()) < 0, 'and on while it is held'); }
 still(); { btn(K1); turn(A, 9); const b = save(); btn(STOP); btn(23); run(60); btn(REC); run(200); for (const n of [3, 5, 7, 10, 12]) { ev(2, n, 1, 0.8); run(60); ev(2, n, 0); run(60); }
   const mid = save(); btn(REC); run(20); say(same(b, mid) >= 0, 'five notes recorded'); sh(RETURN); const i = same(b, save()); say(i < 0, 'the take goes with one undo' + (i < 0 ? '' : ': ' + where(i))); }
 still(); { btn(11); turn(1, 3); btn(K1); btn(4); btn(2); run(20); btn(1); run(60); const b = save(); for (let i = 0; i < 5; i++) sh(RETURN); const i = same(b, save()); say(i < 0, 'a new song: nothing of the old one comes back' + (i < 0 ? '' : ': ' + where(i))); }

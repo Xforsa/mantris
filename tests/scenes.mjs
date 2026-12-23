@@ -78,7 +78,7 @@ async function listen(follow, acts, bars, { meter = 0, host = null } = {}) {
   btn(10); for (let i = 0; i < 100; i++) block(0);                                  // HOME
   const todo = acts.map(([b, w]) => [Math.round(b * barBl), w]);
   for (; pos < total; pos++) {
-    while (todo.length && todo[0][0] <= pos) { const w = todo.shift()[1]; if (w === 'play') btn(23); else if (w === 'stop') btn(22); else if (typeof w === 'function') w({ btn, tap, ev }); else tap(30, 102 + 17 * w + 8); }
+    while (todo.length && todo[0][0] <= pos) { const w = todo.shift()[1]; if (w === 'play') btn(23); else if (w === 'stop') btn(22); else if (typeof w === 'function') w({ btn, tap, ev }); else tap(30, 93 + 16 * w + 8); }
     block(1);
   }
   const pk = (a, from, len) => { let p = 0; for (let i = Math.max(0, from); i < from + len && i < a.length; i++) p = Math.max(p, Math.abs(a[i])); return p; };
@@ -131,7 +131,7 @@ await check('the scene under the frame', listen(STAY, [[0, 'play'], ...go(1.3, 0
 await check('the scene under the frame (knob 3)', listen(STAY, [[0, 'play'], ...go(1.3, 0, 3, K3)], 4), '0* 0 3* 3');
 await check('walking the grid plays nothing', listen(STAY, [[0, 'play'], [1.1, knob(A, 5)], [1.2, knob(B, 4)], [1.3, knob(A, -3)], [1.4, knob(B, -9)]], 4), '0* 0 0 0');
 await check('pads on HOME: scenes and mutes', listen(STAY, [[0, 'play'], [1.3, c => { c.ev(1, 2, 1, 1); c.ev(1, 2, 0, 0); }], [3.8, c => { c.ev(1, 10, 1, 1); c.ev(1, 10, 0, 0); }]], 6), '0* 0 2* 2 - -');
-const cell = (t, r) => c => c.tap(62 + t * 51 + 20, 102 + 17 * r + 8);
+const cell = (t, r) => c => c.tap(62 + t * 51 + 20, 93 + 16 * r + 8);
 await check('one clip by taps: on, off, alone from a stop', listen(STAY, [[0, 'play'], [1.2, cell(2, 2)], [1.4, cell(2, 2)], [3.3, cell(2, 2)], [4.2, 'stop'], [5, cell(3, 3)], [5, cell(3, 3)]], 7), '0* 0 0+2* 0+2 0 3* 3');
 await check('one clip with SHIFT + a pad', listen(STAY, [[0, 'play'], [1.2, knob(B, 2)], [1.3, c => { c.ev(3, 6, 1, 0); c.ev(1, 10, 1, 1); c.ev(1, 10, 0, 0); c.ev(3, 6, 0, 0); }]], 4), '0* 0 0+2* 0+2');
 await check('a song that plays itself leaves a clip picked by hand', listen([[1, 3], [2, 3], [-1, 0], [-1, 0], [-1, 0]], [[0, 'play'], [1.3, push(TRACK_ON)], ...go(3.3, 4, 4, CLIP_GO)], 9), '0* 0 - 1* 1+4* 1+4 2*+4 2+4 2+4');

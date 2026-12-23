@@ -27,6 +27,7 @@ typedef struct {
   int layout, half, mind, mind_sel, lab, lab_u, lab_bank;   /* LAB: open, which LAB table, which bank */                 /* pads: 0 steps / notes, 1 rows + steps, 2 slices; the eight-step window in ROWS */
   float tool_p[32][4];   /* (NTOOL <= 32) */
   char toast[48];
+  int guide;                         /* a song from NEW SONG, not saved yet: HOME says what comes next */
 } ui_state;
 extern ui_state UI;
 extern int UI_CURVE_SLOT, UI_CURVE_TRACK; extern const char *UI_CURVE_NAME;   /* the last sound knob turned: the stage draws its curve over the steps */

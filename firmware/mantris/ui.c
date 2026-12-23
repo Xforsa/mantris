@@ -18,14 +18,14 @@
 ui_state UI;
 #define HT_X 62
 #define HT_W 51
-#define HS_Y 102
-#define HS_H 17
-#define HB_Y 240
+#define HS_Y 93
+#define HS_H 16
+#define HB_Y 224
 #define HB_X 2
 #define HB_W 80
 #define BR_Y 88
-#define BR_H 21
-#define MS_Y 230
+#define BR_H 20
+#define MS_Y 223
 #define SQ_X 54
 #define SQ_Y 72
 #define SQ_W 26
@@ -57,6 +57,7 @@ void ui_toast(const char *s)
 }
 static void scat(char *d, const char *s) { while (*d) d++; while (*s) *d++ = *s++; *d = 0; }
 static void scpy(char *d, const char *s) { while (*s) *d++ = *s++; *d = 0; }
+static int streq_(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
 
 /* ================================================================================================================ */
 /* what the encoders hold                                                                                            */
@@ -114,12 +115,16 @@ static const char *const SC_EMPTY[2] = { "PLAY ON", "STOP" };
 static const bank B_SCENE = { "SCENE", { { "LENGTH", K_SCENE, F_CH, 1, 8, SC_BARS }, { "THEN", K_SCENE, F_CH, 0, 8, (const char *const *)SC_THEN },
   { "EMPTY TRACKS", K_SCENE, F_CH, 2, 2, SC_EMPTY }, { "NAME", K_SCENE, F_CH, 3, NSCN, SCENE_NAMES } } };
 /* the scene that would come next: the first one below that has clips, round and round */
+static const char *const SC_PLAYS[2] = { "ONE SCENE", "THE SONG" };
+static int scenes_used(void) { int n = 0; for (int s = 0; s < NCLIP; s++) n += !scene_blank(s); return n; }
+/* the scenes play one after another: each that has clips has a length too, and none is held */
+static int song_goes(void) { for (int s = 0; s < NCLIP; s++) if (!scene_blank(s) && !(SONG.scene_follow[s] & 0xFF)) return 0; return !REQ.hold && scenes_used() > 1; }
 static int scene_after(int s) { for (int i = 1; i < NCLIP; i++) if (!scene_blank((s + i) % NCLIP)) return (s + i) % NCLIP; return (s + 1) % NCLIP; }
 static int bars_i(int b) { int i = 0; while (i < 6 && (1 << i) < b) i++; return i; }
 static const bank B_CVFILT;
 static const bank B_SPACE2;
 static const bank B_CLIP = { "CLIP", { { "LENGTH", K_ROW, F_INT, 7, 0, 0 }, { "TRACK NAME", K_TNAME, F_INT, 0, 0, 0 }, { "AUTOMATION", K_AUTO, F_INT, 0, 0, 0 } } };       /* HOME F2 again: the clip in the frame, and its track */
-static const bank B_SETUP2 = { "SETUP 2", { { "LIGHT SHOW", K_IO, F_CH, IO_LIGHT, NLIGHT, IO_LIGHT_NAMES }, { "KEYS PLAY", K_IO, F_CH, IO_KEYS, 2, IO_KEYS_NAMES } } };
+static const bank B_SETUP2 = { "SETUP 2", { { "LIGHT SHOW", K_IO, F_CH, IO_LIGHT, NLIGHT, IO_LIGHT_NAMES }, { "KEYS PLAY", K_IO, F_CH, IO_KEYS, 2, IO_KEYS_NAMES }, { "REC SNAP", K_IO, F_CH, IO_SNAP, 5, IO_SNAP_NAMES }, { "REC GRID", K_IO, F_CH, IO_GRID, 3, IO_GRID_NAMES } } };
 static const bank *alt_bank_p(int pg, int k)
 {
   if (pg == PG_HOME && k == 3) return &B_SETUP2;
@@ -278,7 +283,7 @@ static const bank B_CHOP[5] = {
   { "CUT", { TC("SLICE", XQ_SLICE, 16, N16_C), TP("WIDTH", XQ_WIDTH), TP("RELEASE", SL_R1), TP("ACCENT", SL_ACCENT) } }, XFILT, XVOICE };
 #define DP(nm, k, f) { nm, K_DP, f, k, 0, 0 }
 static const bank B_DRUM[3] = {
-  { "SOUND", { { "TYPE", K_DP, F_CH, DK_TYPE, NDTYPE, DTYPE_NAMES }, { "MODEL", K_DP, F_CH, DK_MODEL, 3, 0 }, DP("TUNE", DK_TUNE, F_BIP), DP("DECAY", DK_DECAY, F_PCT) } },
+  { "SOUND", { { "TYPE", K_DP, F_CH, DK_TYPE, NDTYPE, DTYPE_NAMES }, { "MODEL", K_DP, F_CH, DK_MODEL, NDMODEL, 0 }, DP("TUNE", DK_TUNE, F_BIP), DP("DECAY", DK_DECAY, F_PCT) } },
   { "SHAPE", { DP("COLOUR", DK_COLOR, F_PCT), DP("SNAP", DK_SNAP, F_PCT), DP("LEVEL", DK_LEVEL, F_PCT), DP("PAN", DK_PAN, F_BIP) } },
   { "MORPH", { TC("KIT B", DK_KITB, NKIT, KIT_NAMES), TP("MORPH", DK_MORPH), TP("HARD HIT>B", DK_VMORPH), TP("WANDER", DK_RMORPH) } },
 };
@@ -310,7 +315,7 @@ static const bank B_MIX[4] = {
 };
 /* HOME: the song. F1-F4 banks, F5 FILE (save, load, new, demos), F6 MIND */
 static const bank B_HOME[4] = {
-  { "SONG", { { "TEMPO", K_SONG, F_INT, 0, 0, 0 }, { "SWING", K_SONG, F_PCT, 1, 0, 0 }, { "METER", K_SONG, F_CH, 6, NMETER, METER_NAMES }, NONE } },
+  { "SONG", { { "TEMPO", K_SONG, F_INT, 0, 0, 0 }, { "SWING", K_SONG, F_PCT, 1, 0, 0 }, { "METER", K_SONG, F_CH, 6, NMETER, METER_NAMES }, { "PLAYS", K_SONG, F_CH, 13, 2, SC_PLAYS } } },
   { "SCENE", { { "LENGTH", K_SCENE, F_CH, 1, 8, SC_BARS }, { "THEN", K_SCENE, F_CH, 0, 8, (const char *const *)SC_THEN },
     { "EMPTY TRACKS", K_SCENE, F_CH, 2, 2, SC_EMPTY }, { "NAME", K_SCENE, F_CH, 3, NSCN, SCENE_NAMES } } },
   { "KEY", { { "KEY", K_SONG, F_CH, 2, 12, KEY_NAMES }, { "SCALE", K_SONG, F_CH, 3, NSCALE, SCALE_NAMES }, { "TUNING", K_SONG, F_CH, 4, NTUNE, TUNE_NAMES }, { "CENTS", K_SONG, F_BIP, 5, 0, 0 } } },
@@ -335,7 +340,7 @@ static const char *const FXP[FX_COUNT][4] = {
   { "ATTACK", "SUSTAIN", "DRIVE", "MIX" }, { "WEAR", "WOBBLE", "DRIVE", "AGE" }, { "QUALITY", "LOSS", "WASH", "MIX" },
   { "TIME", "SHIFT", "FEEDBACK", "MIX" }, { "DRIVE", "TONE", "FEEDBACK", "MIX" }, { "TIME", "PITCH", "FEEDBACK", "MIX" },
   { "VOWEL", "WALK", "SHARPNESS", "MIX" }, { "RATE", "DEPTH", "SHAPE", "STEREO" }, { "GAIN", "BASS", "TREBLE", "CABINET" },
-  { "AMOUNT", "SIZE", "DARK", "MIX" }, { "MODE", "LENGTH", "SPEED", "MIX" }};
+  { "AMOUNT", "SIZE", "DARK", "MIX" }, { "MODE", "LENGTH", "SPEED", "MIX" }, { "AMOUNT", "LENGTH", "TONE", "DUCK" }, { "TENSION", "DECAY", "DRIP", "MIX" } };
 static const bank B_SEQ[6] = {
   { "STEP", { { "VELOCITY", K_STEP, F_INT, 0, 0, 0 }, { "LENGTH", K_STEP, F_INT, 1, 0, 0 }, { "PITCH", K_STEP, F_INT, 2, 0, 0 }, { "CHANCE", K_STEP, F_INT, 3, 0, 0 } } },
   { "ROW", { { "LENGTH", K_ROW, F_INT, 0, 0, 0 }, { "RATE", K_ROW, F_CH, 1, RT_COUNT, RATE_NAMES }, { "DIRECTION", K_ROW, F_CH, 2, DIR_COUNT, DIR_NAMES }, { "SWING", K_ROW, F_INT, 3, 0, 0 } } },
@@ -458,7 +463,8 @@ static float ctl_get(const ctl *c)
     return (float)v / (float)(c->n - 1); }
   case K_UI: return (float)UI.mslot / 7.0f;
   case K_LFOF: return (float)(tr->spare[1] >> (8 * c->slot) & 255) / 255.0f;
-  case K_SONG: if (c->slot == 12) return (float)(SONG_DROP % NDROP) / (NDROP - 1);
+  case K_SONG: if (c->slot == 13) return (float)song_goes();
+    if (c->slot == 12) return (float)(SONG_DROP % NDROP) / (NDROP - 1);
     if (c->slot >= 8) return (float)(SONG.gate_sel[c->slot - 8] & (NGATE - 1)) / (NGATE - 1);
     if (c->slot == 6) return (float)(SONG_METER % NMETER) / (NMETER - 1); if (c->slot == 4) return (float)SONG_TUNE / (NTUNE - 1); if (c->slot == 5) return ((float)(int32_t)SONG_CENTS + 100.0f) / 200.0f;
     return c->slot == 0 ? SONG.bpm : c->slot == 1 ? SONG.swing : c->slot == 2 ? (float)SONG.key / 11.0f : (float)SONG.scale / (NSCALE - 1);
@@ -538,6 +544,9 @@ static void ctl_text(const ctl *c, char *buf)
   float v = ctl_get(c);
   if (c->kind == K_TP && c->slot == -2 && choice(v, NMDST) >= D_SLOT0) {   /* a matrix target in the engine: its knob's name */
     const char *nm = slot_name(choice(v, NMDST) - D_SLOT0); scpy(buf, nm ? nm : "NOT USED"); return; }
+  if (c->kind == K_SONG && c->slot == 13 && VZ.playing && v > 0.5f && VZ.scene >= 0 && VZ.sc_left > 0) {      /* what comes next, and in how many bars */
+    int nx = (int)(SONG.scene_follow[VZ.scene] & 0xFF) - 1; char nb[8];
+    if (nx >= 0 && nx < NCLIP) { scpy(buf, scene_name(nx)); scat(buf, " IN "); scat(buf, vg_itoa(VZ.sc_left, nb)); return; } }
   if (c->kind == K_SONG && c->slot == 0) { vg_itoa((int)(v + 0.5f), buf); return; }
   if (c->fmt == F_CH && c->n) {
     int i = choice(v, c->n);
@@ -579,7 +588,7 @@ static void step_edit(int k, int d)
   step_t *s = cur_step();
   int vel = S_VEL(*s), len = S_LEN(*s), off = S_OFF(*s), rep = S_REP(*s), ramp = S_RAMP(*s);
   int pitch = S_PITCH(*s), ch = S_CHANCE(*s), cond = S_COND(*s), dev = S_DEV(*s);
-  if (!vel && k != 0) { vel = 100; }
+  if (!vel) { if (k == 0 && d < 0) return; vel = k ? 100 : 100 - d * 4; }
   switch (k) {
   case 0: vel = clampi(vel + d * 4, 0, 127); break;
   case 1: len = clampi((len ? len : 16) + d * 4, 1, 255); break;
@@ -655,6 +664,17 @@ static void rows_fit(void)
       int old = 1; for (int r = 0; r < NROW && old; r++) { int nt = R_NOTE(cl->row[r]); old = now ? nt == scale_note((int)SONG.scale, (int)SONG.key, r, 36) || nt == scale_note((int)SONG.scale, (int)SONG.key, r, 48) : nt == 48 + r; }
       if (old) for (int r = 0; r < NROW; r++) cl->row[r].b = (cl->row[r].b & ~0x7Fu) | (uint32_t)(now ? 48 + r : scale_note((int)SONG.scale, (int)SONG.key, r, e == E_BASS ? 36 : 48)); } }
 }
+static void hold_set(int on);
+/* HOME, SONG, knob 4: one scene goes round, or the scenes play one after another. Those without a length get 8 bars, and then the next one */
+static void plays_set(int d)
+{
+  if (d > 0 && !song_goes()) {
+    if (scenes_used() < 2) { ui_toast("ONE SCENE SO FAR: CLONE IT FIRST"); return; }
+    REQ.hold = 0;
+    for (int s = 0; s < NCLIP; s++) if (!scene_blank(s) && !(SONG.scene_follow[s] & 0xFF)) SONG.scene_follow[s] = (SONG.scene_follow[s] & ~0xFFFFu) | 8u << 8 | (uint32_t)(scene_after(s) + 1);
+    UI.dirty = 1; ui_toast("THE SCENES PLAY ONE AFTER ANOTHER");
+  } else if (d < 0 && song_goes()) hold_set(1);
+}
 static void ctl_turn(const ctl *c, float d)
 {
   if (!c->name || c->kind == K_NONE) return;
@@ -678,6 +698,7 @@ static void ctl_turn(const ctl *c, float d)
     return;
   }
   if (c->kind == K_SONG) {
+    if (c->slot == 13) { plays_set(id); return; }
     if (c->slot == 12) { SONG_DROP = (uint32_t)(((int)(SONG_DROP % NDROP) + id + NDROP) % NDROP); UI.dirty = 1; return; }
     if (c->slot == 0) param_set(0, clampf(SONG.bpm + (UI.shift ? 0.1f : 1.0f) * d, 60, 200));
     else if (c->slot == 1) param_set(1, clampf(SONG.swing + d * 0.01f, 0, 1));
@@ -703,7 +724,9 @@ static void ctl_turn(const ctl *c, float d)
   case K_TP: { int s = tp_slot(c); tr->p[s] = v;
                viz_touch(s == SL_CUT || s == SL_RES ? VT_FILTER : s == SL_A_POS || s == SL_B_POS ? VT_TABLE : s == SL_DRIVE ? VT_DRIVE : VT_OTHER, v, d); if (s >= SL_MAC0 && s < SL_MAC0 + 4) { vibe_param_set(P_MAC0 + UI.track * 4 + s - SL_MAC0, v); mac_route(tr, s - SL_MAC0); }
                break; }
-  case K_DP: tr->p[UI.row * DSLOTS + c->slot] = v; break;
+  case K_DP: { float *q = tr->p + UI.row * DSLOTS, was = drum_even(q[DK_TYPE], q[DK_MODEL]); q[c->slot] = v;
+               if (c->slot == DK_TYPE || c->slot == DK_MODEL) { float is = drum_even(q[DK_TYPE], q[DK_MODEL]); if (is != was) q[DK_LEVEL] = clampf(q[DK_LEVEL] * is / was, 0, 1); }     /* a loud one does not jump at you */
+               break; }
   case K_UI: UI.mslot = choice(v, 8); break;
   case K_LFOF: { uint32_t *sp = &tr->spare[1]; int sh = 8 * c->slot; *sp = (*sp & ~(255u << sh)) | (uint32_t)(v * 255.0f + 0.5f) << sh; break; }
   case K_MAS: param_set(P_DLY_TIME + c->slot, c->slot == M_DLY_TIME ? v * 3.0f : v); break;
@@ -773,7 +796,7 @@ static void start_pick(int i)
   UI.start = 0; UI.start_has = 1;
   if (i == ST_NEW) {                                          /* NEW SONG: stopped, every clip empty */
     if (REQ.play & 1) REQ.play++;
-    demo_stop(); song_new(); song_fresh(1); SONG_SLOT = 0; UNSAVED = 0; SONG_CHANGED = 0; params_from_song(); page_set(PG_SEQ); ui_toast("NEW SONG");
+    demo_stop(); song_new(); song_fresh(1); SONG_SLOT = 0; UNSAVED = 0; SONG_CHANGED = 0; params_from_song(); page_set(PG_SEQ); UI.guide = 1; ui_toast("NEW SONG");
     REQ.scene_req = ((REQ.scene_req >> 8) + 1) << 8 | 1u; return; }
   if (i >= ST_DEMO) {                                         /* a demo: it plays by itself until anything is touched */
     demo_song = i - ST_DEMO; demo_build(demo_song); song_fresh(1); SONG_SLOT = 0; UNSAVED = 0; SONG_CHANGED = 0; params_from_song(); page_set(PG_SOUND);
@@ -875,12 +898,13 @@ static const char *cap7(const char *s)
     { "DELAY REVERB", "DLY REV" }, { "DLY REV MORE", "REV DLY" }, { "RESPONSE", "RESPONS" }, { "SPECTRUM", "SPECTR" }, { "ON OSC A", "TO OSCA" }, { "ON OSC B", "TO OSCB" },
     { "NEW / DEMOS", "NEW" }, { "RECORD WAV", "REC WAV" }, { "REC SONG", "SONG" }, { "REC INPUT", "INPUT" }, { "ADD FOLDER", "FOLDER" }, { "SAVE SOUND", "SAVE" },
     { "CONTINUE", "GO ON" }, { "NEW SONG", "NEW" }, { "MY SONGS", "SONGS" }, { "ON / OFF", "ON OFF" }, { "ALL TRACKS", "ALL TRK" }, { "SOLO ROW", "SOLO" },
-    { "DRAWBARS", "DRAWBAR" }, { "ATTRACTOR", "ATTRACT" }, { "ENSEMBLE", "ENSMBLE" } };
+    { "DRAWBARS", "DRAWBAR" }, { "ATTRACTOR", "ATTRACT" }, { "ENSEMBLE", "ENSMBLE" }, { "ENGINE -", "ENGINE-" }, { "ENGINE +", "ENGINE+" }, { "RESAMPLE", "RESAMPL" } };
   for (unsigned i = 0; i < sizeof C / sizeof C[0]; i++) { const char *a = C[i][0], *b = s; while (*a && *a == *b) a++, b++; if (*a == *b) return C[i][1]; }
   return s;
 }
 /* HOME: the six buttons under the grid, SHIFT + F1-F6 too. What they work on is what the frame is round */
 static const char *const HTOOL[2][6] = { { "COPY", "CUT", "PASTE", "CLEAR", "DOUBLE", "STOP" }, { "COPY", "CUT", "PASTE", "CLEAR", "NEW", "CLONE" } };
+static char FCAP[6][8];                                  /* the captions again, for the display */
 static void labels(void)
 {
   sc_then_fill();
@@ -888,7 +912,7 @@ static void labels(void)
   int pg = UI.page, n = nbanks(pg);
   for (int i = 0; i < 6; i++) {
     const char *s = "";
-    if (UI.over == OV_FILE) { static const char *const FL[6] = { "SAVE", "OPEN", "NEW / DEMOS", "RECORD WAV", "NAME", "BACK" }; s = FL[i]; }
+    if (UI.over == OV_FILE) { static const char *const FL[6] = { "SAVE", "OPEN", "NEW / DEMOS", "NAME", "RECORD WAV", "BACK" }; s = FL[i]; }
     else if (UI.over == OV_NAME) { static const char *const NL[6] = { "DELETE", "SPACE", "CLEAR", "", "", "DONE" }; s = NL[i]; }
     else if (UI.over == OV_SAMP) { static const char *const SL[6] = { "REC SONG", "REC INPUT", "ADD FOLDER", "TAKE IT", "", "BACK" }; s = SL[i]; }
     else if (UI.over == OV_BROWSE) { static const char *const BL[6] = { "SAVE SOUND", "", "", "", "KEEP", "CANCEL" }; s = BL[i]; }
@@ -904,8 +928,10 @@ static void labels(void)
     if (!UI.over && !UI.start && !UI.mind && !UI.lab && !UI.clips && pg == PG_SOUND && i == 5 && n < 6 && samp_eng((int)SONG.trk[UI.track].engine)) s = "SAMPLE";
     if (UI.shift && !UI.over && !UI.start && !UI.mind && !UI.lab && !UI.clips) {              /* SHIFT held: what the F keys do with it */
       static const char *const SQ[6] = { "COPY", "PASTE", "DOUBLE", "DUP ROW", "SOLO ROW", "CLEAR" };
-      if (pg == PG_HOME) s = HTOOL[UI.whole != 0][i]; else if (pg == PG_SEQ) s = SQ[i]; }
+      if (pg == PG_HOME) s = HTOOL[UI.whole != 0][i]; else if (pg == PG_SEQ) s = SQ[i];
+      else if (pg == PG_SOUND) { static const char *const SS2[6] = { "ENGINE -", "ENGINE +", "", "UNROLL", "ROLL", "RESAMPLE" }; int en = (int)SONG.trk[UI.track].engine; s = i == 2 && en == E_WAVE ? "LAB" : i == 5 && samp_eng(en) ? "SAMPLE" : SS2[i]; } }
     if (!UI.over && !UI.start && !UI.mind && !UI.lab && !UI.clips && pg == PG_MIX && i >= 4) s = i == 4 ? "MUTE" : "SOLO";
+    { const char *c7 = cap7(s); int q = 0; for (; q < 7 && c7[q]; q++) FCAP[i][q] = c7[q]; FCAP[i][q] = 0; }
     vibe_label(VB_F1 + i, s[0] ? cap7(s) : " ");          /* an F key with nothing on this page: blank, not "F4" */
   }
 }
@@ -935,8 +961,6 @@ static void track_set(int t)
   UI.tool_live = 0;
   if (ov == OV_BROWSE || (ov == OV_NAME && !UI.browse_from)) over_open(ov);
   labels();
-  if ((UI.page == PG_HOME || UI.page == PG_SEQ) && !UI.over && !UI.mind) return;        /* walking a grid: the header says it, nothing over the cells */
-  char b[32]; char n[4]; scpy(b, "TRACK "); scat(b, vg_itoa(UI.track + 1, n)); scat(b, " "); scat(b, SONG.trk[UI.track].name[0] ? SONG.trk[UI.track].name : ENGINE_NAMES[SONG.trk[UI.track].engine]); ui_toast(b);
 }
 
 /* a note from the keys or the pads: FREEZE held plays the frozen sound instead; recording writes it into the clip */
@@ -1007,11 +1031,14 @@ void ui_wake(void) { demo_stop(); }
 /* a clip or a stop waits for the next bar: what each track was asked for (-1 nothing, 0 stop, clip + 1), so the grid can blink it */
 static int SEEN[NT] = { -1, -1, -1, -1, -1, -1, -1, -1 };        /* the clip each track played last, for the pages that follow it */
 static int WANT[NT] = { -1, -1, -1, -1, -1, -1, -1, -1 }, LASTC[NT] = { -1, -1, -1, -1, -1, -1, -1, -1 };
+static void roll_forget(int t);
+static int PRE_AT[NT] = { -1, -1, -1, -1, -1, -1, -1, -1 };
+static uint8_t FX_OUT[NT][3];                            /* PUSH on an insert: out, and back as it was */
 static void song_fresh(int how)
 {
   for (int t = 0; t < NT; t++) WANT[t] = LASTC[t] = SEEN[t] = -1;
   if (how == 1) { UI.sel_clip = UI.step_page = UI.cursor = UI.held_step = UI.row = UI.whole = 0; UI.track = 0; vibe_param_set(P_SELECT, 1); }      /* the frame on the first clip */
-  REQ.fresh = ((REQ.fresh >> 8) + 1) << 8 | (uint32_t)how; REQ.hold = 0; undo_clear();
+  REQ.fresh = ((REQ.fresh >> 8) + 1) << 8 | (uint32_t)how; REQ.hold = 0; UI.guide = 0; undo_clear(); for (int t = 0; t < NT; t++) { PRE_AT[t] = -1; roll_forget(t); for (int k = 0; k < 3; k++) FX_OUT[t][k] = 0; }
 }
 /* the clip track t is heard playing (or records into), -1: none. One that was emptied while it plays counts again with its first step */
 int ui_plays(int t) { int c = VZ.cur_clip[t]; return VZ.playing && c >= 0 && (SONG.clip[t][c].used || (UI.rec && t == UI.track)) ? c : -1; }
@@ -1028,7 +1055,8 @@ void ui_moved(const int *map)
 void ui_scene(int s)                                  /* a scene plays, also from a stop */
 {
   demo_stop(); REQ.scene_req = ((REQ.scene_req >> 8) + 1) << 8 | (uint32_t)(s + 1); if (!(REQ.play & 1)) REQ.play++; ui_toast(scene_name(s));
-  for (int t = 0; t < NT; t++) if (SONG.clip[t][s].used) WANT[t] = s + 1; else if (SONG.scene_follow[s] >> 16 & 1) WANT[t] = 0;
+  int any = 0; for (int t = 0; t < NT; t++) if (SONG.clip[t][s].used) { WANT[t] = s + 1; any = 1; } else if (SONG.scene_follow[s] >> 16 & 1) WANT[t] = 0;
+  if (!any) { char b[48]; scpy(b, scene_name(s)); scat(b, " IS EMPTY. K6: WRITE ITS STEPS"); ui_toast(b); }
 }
 static void track_say(int t, const char *what) { char b[32], n[4]; scpy(b, SONG.trk[t].name[0] ? SONG.trk[t].name : vg_itoa(t + 1, n)); scat(b, ": "); scat(b, what); ui_toast(b); }
 static int song_runs(void) { return (REQ.play & 1) || VZ.playing; }
@@ -1193,18 +1221,18 @@ const char *mac_target(const track_t *tr, int m)
   if (d == D_CUT && tr->p[SL_MAMT0 + k - 1] < 0.5f) return "CUTOFF -";
   return MDST_NAMES[d];
 }
-static int PRE_AT[NT] = { -1, -1, -1, -1, -1, -1, -1, -1 }, PRE_ENG[NT];   /* the preset DATA last put on each track */
+static int PRE_ENG[NT];   /* the preset DATA last put on each track */
 static int PRE_CUR[NT];
 /* an instrument comes with its first preset: its name is on the screen, its loudness is the measured one */
 static void engine_pick(int t, int e)
 {
-  track_engine(t, e); PRE_CUR[t] = 0; if (e == E_DRUM || !preset_count(e)) return;
+  track_engine(t, e); PRE_CUR[t] = 0; roll_forget(t); if (e == E_DRUM || !preset_count(e)) return;
   preset_apply(t, 0); PRE_AT[t] = 0; PRE_ENG[t] = e;
 }
 static void preset_turn(int d)
 {
   track_t *tr = &SONG.trk[UI.track];
-  undo_track(UI.track, 1, (uint32_t)UI.frame);      /* SHIFT + RETURN: back to the sound before you browsed */
+  undo_track(UI.track, 1, (uint32_t)UI.frame);      /* undo: back to the sound before you browsed */
   if (d == 99 || d == -99) {                        /* SHIFT + F1 / F2: the engine */
     d = d > 0 ? 1 : -1;
     int e = ((int)tr->engine + d + E_COUNT) % E_COUNT;
@@ -1212,13 +1240,101 @@ static void preset_turn(int d)
     int i = 0; for (; ENGINE_NAMES[e][i] && i < 11; i++) tr->name[i] = ENGINE_NAMES[e][i]; tr->name[i] = 0;
     labels(); ui_toast(ENGINE_NAMES[e]); return;
   }
-  int *cur = PRE_CUR;
+  int *cur = PRE_CUR; roll_forget(UI.track);
   if (tr->engine == E_DRUM) { cur[UI.track] = (cur[UI.track] + d + NKIT) % NKIT; kit_apply(UI.track, cur[UI.track]); PRE_AT[UI.track] = cur[UI.track]; PRE_ENG[UI.track] = E_DRUM; char b[24] = "KIT "; scat(b, KIT_NAMES[cur[UI.track]]); ui_toast(b); return; }
   int n = preset_count((int)tr->engine); if (!n) return;
   cur[UI.track] = (cur[UI.track] + d + n) % n;
   preset_apply(UI.track, cur[UI.track]);
   PRE_AT[UI.track] = cur[UI.track]; PRE_ENG[UI.track] = (int)tr->engine;
-  ui_toast(preset_name((int)tr->engine, cur[UI.track]));
+  if (!VZ.playing) hear(tr->engine == E_BASS ? 48 : 60, 100, 20);        /* stopped: you hear it, also without keys */
+}
+
+/* ROLL: a sound nobody made. SHIFT + B to the right (SHIFT + DATA is the SDK's, it walks F1-F6): another one, to the left: the ones before it, back to the sound you
+   had. Each is two presets of the same instrument crossed: the source of one, the filter with its envelopes from either,
+   the movement from either, then every free knob nudged a little. On a drum track: the sound in the frame, crossed from the
+   kits' sounds of its kind. What you turn on a rolled sound stays with it */
+#define NROLL 8
+static struct { int n, at, eng, row; uint8_t even[NROLL + 1]; float p[NROLL + 1][NP]; } ROLL[NT];      /* even: its loudness is already set */
+static void roll_forget(int t) { ROLL[t].n = ROLL[t].at = 0; EVEN_ACK[t] = EVEN_REQ[t]; }
+static void roll_back(int t)                       /* undo brought an older sound: the roll it was, if it is one of them */
+{
+  for (int k = 0; k < ROLL[t].n; k++) { int i = 0; while (i < NP && ROLL[t].p[k][i] == SONG.trk[t].p[i]) i++; if (i == NP) { ROLL[t].at = k; return; } }
+  roll_forget(t);
+}
+static uint32_t roll_s;
+static float roll_r(void) { if (!roll_s) roll_s = (uint32_t)vibe_frames() * 2654435761u ^ (uint32_t)UI.frame * 40503u ^ 0x5EED5u; roll_s ^= roll_s << 13; roll_s ^= roll_s >> 17; roll_s ^= roll_s << 5; return (float)(roll_s >> 8) / 16777216.0f; }
+static int roll_i(int n) { int i = (int)(roll_r() * (float)n); return i < 0 ? 0 : i >= n ? n - 1 : i; }
+static int roll_on(int t) { return ROLL[t].at > 0 && ROLL[t].eng == (int)SONG.trk[t].engine && (ROLL[t].eng != E_DRUM || ROLL[t].row == UI.row); }
+static void roll_scan(const bank *b, int n, uint8_t *ch) { for (int k = 0; k < n; k++) for (int i = 0; i < 4; i++) { const ctl *c = &b[k].c[i]; if (c->kind == K_TP && c->slot >= 0 && c->slot < NP && (c->fmt == F_CH || c->fmt == F_SEMI)) ch[c->slot] = (uint8_t)c->n; } }
+static void roll_make(const track_t *tr, float *o)
+{
+  static float a[NP], b[NP]; int e = (int)tr->engine;
+  for (int i = 0; i < NP; i++) o[i] = tr->p[i];
+  if (e == E_DRUM) {
+    float *q = o + UI.row * DSLOTS; int ty = choice8(q[DK_TYPE], NDTYPE), nk = 0; const float *c[NKIT * NROW];
+    for (int k = 0; k < NKIT; k++) for (int r = 0; r < NROW; r++) if (choice8(KITS[k][r * DSLOTS + DK_TYPE], NDTYPE) == ty) c[nk++] = &KITS[k][r * DSLOTS];
+    float was = drum_even(q[DK_TYPE], q[DK_MODEL]); q[DK_MODEL] = choice_v(roll_i(NDMODEL), NDMODEL); q[DK_LEVEL] = clampf(q[DK_LEVEL] * drum_even(q[DK_TYPE], q[DK_MODEL]) / was, 0, 1);
+    if (nk) { const float *x = c[roll_i(nk)], *y = c[roll_i(nk)]; for (int k = DK_TUNE; k <= DK_SNAP; k++) q[k] = roll_r() < 0.5f ? x[k] : y[k]; }
+    q[DK_TUNE] = clampf(q[DK_TUNE] + (roll_r() - 0.5f) * 0.3f, 0.15f, 0.85f); q[DK_DECAY] = clampf(q[DK_DECAY] + (roll_r() - 0.5f) * 0.4f, 0.06f, 0.9f);
+    q[DK_COLOR] = clampf(q[DK_COLOR] + (roll_r() - 0.5f) * 0.5f, 0, 1); q[DK_SNAP] = clampf(q[DK_SNAP] + (roll_r() - 0.5f) * 0.5f, 0, 1);
+    return; }
+  int n = preset_count(e); if (n < 1) return;
+  int ka = roll_i(n), kb = n > 1 ? (ka + 1 + roll_i(n - 1)) % n : ka;
+  preset_into(e, ka, a); preset_into(e, kb, b);
+  uint8_t ch[NP] = { 0 }; roll_scan(synth_banks(e), nbanks(PG_SOUND), ch);
+  if (e == E_OBJ) { roll_scan(B_OBJ, 4, ch); for (int i = 0; i < NP; i++) o[i] = roll_r() < 0.5f ? a[i] : b[i]; }
+  else {
+    roll_scan(B_ENV, 3, ch); roll_scan(B_MOD, 2, ch);
+    const float *filt = roll_r() < 0.5f ? a : b, *move = roll_r() < 0.5f ? a : b;
+    for (int i = 0; i < NP; i++) o[i] = i >= SL_FTYPE && i <= SL_R2 ? filt[i] : i >= SL_L1SHAPE && i < SL_MAC0 ? move[i] : a[i];
+    for (int i = 0; i < SL_FTYPE; i++) if (!ch[i] && roll_r() < 0.3f) o[i] = lerpf(a[i], b[i], roll_r());             /* a little of the other one in the source */
+    if (e == E_WAVE || e == E_BASS || e == E_SAW7 || e == E_PAD) {                                                       /* another table: any of them is music */
+      if (roll_r() < 0.4f) o[SL_A_TAB] = choice_v(roll_i(T_LAB), NTAB);
+      if (o[SL_B_LVL] > 0.02f && roll_r() < 0.4f) o[SL_B_TAB] = choice_v(roll_i(T_LAB), NTAB); }
+    for (int m = 0; m < 4; m++) o[SL_MAC0 + m] = 0;
+    o[SL_LEVEL] = a[SL_LEVEL];
+  }
+  for (int i = 0; i < NP; i++) {                               /* the nudge: free knobs only, a choice is a choice */
+    int free = e == E_OBJ ? i < 11 : i < SL_L1SHAPE || i == SL_L1RATE || i == SL_L2RATE || (i >= SL_EA && i <= SL_ED);
+    if (!free || ch[i] || i == SL_B_FINE || i == SL_KEYTRK || o[i] <= 0.001f || o[i] >= 0.999f) continue;
+    o[i] = clampf(o[i] + (roll_r() + roll_r() - 1.0f) * 0.14f, 0.0f, 1.0f); }
+  if (samp_eng(e)) { int s = e == E_CHOP ? XQ_SRC : e == E_CANVAS ? XV_SET : G_SRC; o[s] = tr->p[s]; if (e == E_CHOP) o[XQ_VAR] = tr->p[XQ_VAR]; }     /* your sample, your source: it stays */
+  if (e != E_OBJ) {
+    int ft = choice(o[SL_FTYPE], NFTYPE); if (o[SL_CUT] < 0.2f && ft != 3) o[SL_CUT] = 0.2f;         /* never so closed or so short that there is nothing */
+    if (o[SL_S1] < 0.2f && o[SL_D1] < 0.22f) o[SL_D1] = 0.22f;
+    if (o[SL_A1] > 0.7f) o[SL_A1] = 0.7f;
+    preset_tone(o, e); }
+}
+/* as loud as the sound you had: while the song plays, as that one was in it; else as a preset is */
+#define ROLL_LOUD 0.21f
+static float roll_t[NT];
+static void roll_even(int t, int ask) { if (ask) { EVEN_T[t] = roll_t[t]; VIBE_RELEASE(); EVEN_REQ[t]++; } else EVEN_ACK[t] = EVEN_REQ[t]; }
+static void roll_tick(void)
+{
+  for (int t = 0; t < NT; t++) if (EVEN_DONE[t] == EVEN_REQ[t] && EVEN_ACK[t] != EVEN_REQ[t]) {
+    track_t *tr = &SONG.trk[t]; float db = vd_log2(EVEN_G[t]) / 8.0f;
+    if (roll_on(t) && vd_absf(db) > 0.02f) { float v = tr->p[SL_LEVEL]; if (v <= 0.001f) v = 0.5f; tr->p[SL_LEVEL] = clampf(v + db, 0.004f, 1); ROLL[t].p[ROLL[t].at][SL_LEVEL] = tr->p[SL_LEVEL]; }
+    if (roll_on(t)) ROLL[t].even[ROLL[t].at] = 1;
+    VIBE_RELEASE(); EVEN_ACK[t] = EVEN_REQ[t]; }
+}
+static void roll_turn(int d)
+{
+  int t = UI.track; track_t *tr = &SONG.trk[t]; int e = (int)tr->engine, dr = e == E_DRUM;
+  if (ROLL[t].eng != e || (dr && ROLL[t].row != UI.row) || !ROLL[t].n) { ROLL[t].n = 1; ROLL[t].at = 0; ROLL[t].eng = e; ROLL[t].row = UI.row; roll_t[t] = VZ.playing && EVEN_REF[t] > 0.02f ? EVEN_REF[t] : e == E_BASS ? 0.28f : ROLL_LOUD; }
+  float (*h)[NP] = ROLL[t].p; int lo = dr ? UI.row * DSLOTS : 0, hi = dr ? lo + DSLOTS : NP;
+  for (int i = 0; i < NP; i++) h[ROLL[t].at][i] = tr->p[i];                /* as it is now, with what you turned on it */
+  if (d < 0 && !ROLL[t].at) { ui_toast(ROLL[t].n > 1 ? "THIS IS THE SOUND YOU HAD" : "NOTHING ROLLED YET: TURN RIGHT"); return; }
+  undo_track(t, 7, (uint32_t)UI.frame);
+  if (d < 0) ROLL[t].at--;
+  else if (ROLL[t].at < ROLL[t].n - 1) ROLL[t].at++;
+  else {
+    if (ROLL[t].n > NROLL) { for (int k = 1; k < NROLL; k++) { ROLL[t].even[k] = ROLL[t].even[k + 1]; for (int i = 0; i < NP; i++) h[k][i] = h[k + 1][i]; } ROLL[t].n--; }      /* the last eight, and always the one you had */
+    ROLL[t].even[ROLL[t].n] = 0; roll_make(tr, h[ROLL[t].n]); ROLL[t].at = ROLL[t].n++; }
+  for (int i = lo; i < hi; i++) tr->p[i] = h[ROLL[t].at][i];
+  if (!dr && e != E_OBJ) roll_even(t, ROLL[t].at > 0 && !ROLL[t].even[ROLL[t].at]);
+  UI.dirty = 1; labels();
+  char b[32], n[6]; if (!ROLL[t].at) scpy(b, "THE SOUND YOU HAD"); else { scpy(b, "ROLL "); scat(b, vg_itoa(ROLL[t].at, n)); scat(b, " OF "); scat(b, vg_itoa(ROLL[t].n - 1, n)); } ui_toast(b);
+  if (!VZ.playing) hear(dr ? 60 + UI.row : e == E_BASS ? 48 : 60, 100, dr ? 6 : e == E_OBJ ? 20 : 24 + (int)(tr->p[SL_A1] * 50.0f));
 }
 
 /* THE HANDS, the same on every screen: DATA moves the frame in the middle (the thing the page is about), PUSH does it,
@@ -1237,7 +1353,7 @@ static void bank_walk(int d)
     int ne = e == E_OBJ ? 0 : e == E_DRUM ? 4 : 3, n = ne + 4, i = (pg == PG_ENV ? UI.bank[PG_ENV] % (ne ? ne : 1) : ne + (UI.bank[PG_MOD] & 3));
     i = (i + d + n) % n; UI.page = i < ne ? PG_ENV : PG_MOD; UI.bank[UI.page] = i < ne ? i : i - ne; }
   else { int n = nbanks(pg), b = UI.bank[pg]; if (b >= 6) b -= 6; UI.bank[pg] = (b + d + n) % n; }
-  labels(); ui_toast(cur_bank(0)->name);
+  labels();
 }
 static void data_turn(int d)
 {
@@ -1252,14 +1368,15 @@ static void data_turn(int d)
     int b = UI.bank[PG_FX];
     if (b < 3) { fxslot_t *fs = &SONG.trk[UI.track].fx[b]; fs->type = (uint32_t)(((int)fs->type + d + FX_COUNT) % FX_COUNT);
       for (int i = 0; i < 4; i++) fs->p[i] = FX_DEF[fs->type][i];
-      labels(); ui_toast(FX_NAMES[fs->type]); }
+      FX_OUT[UI.track][b] = 0; labels(); }
     else if (b == 3) UI.trsel = (UI.trsel + d + TR_COUNT) % TR_COUNT;
     else if (b == 5) GED = (GED + d + 4) % 4;
     else bank_walk(d);
     break; }
   case PG_SEQ: {
-    if (UI.bank[PG_SEQ] == 5) { UI.tool = (UI.tool + d + NTOOL) % NTOOL; UI.tool_live = 0; ui_toast(TOOLS[UI.tool].name); break; }
+    if (UI.bank[PG_SEQ] == 5) { UI.tool = (UI.tool + d + NTOOL) % NTOOL; UI.tool_live = 0; break; }
     track_set(UI.track + d); break; }
+  case PG_MIX: param_set(P_MIX0 + UI.track * 4, clampf(SONG.trk[UI.track].level + (float)d * 0.01f, 0, 1)); UI.dirty = 1; if (UI.bank[PG_MIX] < 2) { UI.bank[PG_MIX] = UI.track / 4; labels(); } break;
   default: track_set(UI.track + d);
   }
 }
@@ -1295,14 +1412,14 @@ static void home_tool(int k)
       scpy(b, scene_name(s));
       if (scene_blank(s)) { scat(b, " IS EMPTY"); ui_toast(b); return; }
       if (k < 2) scene_copy(s); if (k) scene_clear(s);
-      scat(b, k == 0 ? " COPIED" : k == 1 ? " CUT" : " CLEARED. SHIFT + RETURN: UNDO"); ui_toast(b); if (!k) return; break;
+      scat(b, k == 0 ? " COPIED" : k == 1 ? " CUT" : " CLEARED. HOLD RETURN: UNDO"); ui_toast(b); if (!k) return; break;
     case 2: if (!scene_paste(s)) { ui_toast("COPY A SCENE FIRST"); return; }
       scpy(b, "PASTED: "); scat(b, scene_name(s)); ui_toast(b); break;
     default: {
       if (k == 5 && scene_blank(s)) { scpy(b, scene_name(s)); scat(b, " IS EMPTY"); ui_toast(b); return; }
       int n = scene_new(s, k == 5);
       if (n < 0) { ui_toast("ALL 8 SCENES ARE USED: CLEAR ONE"); return; }
-      UI.sel_clip = n; scpy(b, k == 5 ? "CLONED: " : "NEW SCENE: "); scat(b, scene_name(n)); ui_toast(b); } }
+      UI.sel_clip = n; scpy(b, k == 5 ? "CLONED: " : "NEW SCENE: "); scat(b, scene_name(n)); if (k == 5) scat(b, ". PUSH PLAYS IT"); ui_toast(b); } }
   UI.step_page = 0; UI.cursor = 0; UI.held_step = 0; UI.tool_live = 0; UI.dirty = 1; labels();
 }
 static void seq_shift_f(int k)
@@ -1376,7 +1493,7 @@ static void browse_pick(int e)                           /* hear it at once; the
   track_t *tr = &SONG.trk[UI.track]; int old = (int)tr->engine;
   e = (e + E_COUNT + NSND) % (E_COUNT + NSND); UI.over_sel = e; UI.over_arm = 0;
   if (e >= E_COUNT) {                                     /* one of MY SOUNDS: hear it, or say how to fill it */
-    if (SNDU[e - E_COUNT]) { sound_load(e - E_COUNT, tr); samp_sound(e - E_COUNT, UI.track, 0); params_from_song(); UI.dirty = 1; ui_toast(SNDN[e - E_COUNT][0] ? SNDN[e - E_COUNT] : "MY SOUND"); }
+    if (SNDU[e - E_COUNT]) { sound_load(e - E_COUNT, tr); roll_forget(UI.track); samp_sound(e - E_COUNT, UI.track, 0); params_from_song(); UI.dirty = 1; ui_toast(SNDN[e - E_COUNT][0] ? SNDN[e - E_COUNT] : "MY SOUND"); }
     else ui_toast("EMPTY: F1 SAVES THIS SOUND HERE");
     return; }
   if (e == old) return;
@@ -1402,6 +1519,14 @@ static void song_open(int s)
   SONG_SLOT = (uint32_t)s + 1; SONG_CHANGED = 0; params_from_song(); UI.slot = s; over_close(); song_save(-1); UNSAVED = 0; UI.dirty = 0; UI.sel_clip = 0; UI.cursor = 0; UI.step_page = 0;
   scpy(t, "OPEN: "); scat(t, SONG_NAME[0] ? SONG_NAME : vg_itoa(s + 1, n)); ui_toast(t);
 }
+static void name_follow(void)
+{
+  track_t *tr = &SONG.trk[UI.track]; if (tr->engine == BROWSE_BAK.engine) return;
+  static const char *const NEWN[] = { "DRUMS", "BASS", "LEAD", "VOICE", "SITAR", "PAD", "FX", "PERC" };
+  int own = 0; for (int i = 0; i < 8; i++) own |= streq_(tr->name, NEWN[i]);
+  for (int i = 0; i < E_COUNT; i++) own |= streq_(tr->name, ENGINE_NAMES[i]);
+  if (own) { const char *n = ENGINE_NAMES[tr->engine]; int i = 0; for (; n[i] && i < 11; i++) tr->name[i] = n[i]; tr->name[i] = 0; }
+}
 static void over_f(int k)
 {
   if (UI.over == OV_FILE) {
@@ -1415,8 +1540,8 @@ static void over_f(int k)
       if (UNSAVED && UI.over_arm != 2) { UI.over_arm = 2; ui_toast("THE SONG NOW IS NOT SAVED: AGAIN TO OPEN"); return; }
       song_open(s); return; }
     if (k == 2) { over_close(); start_open(); return; }
-    if (k == 3) { if (io_recording()) { io_record(0); ui_toast("SAVED: MANTRIS TAKE.WAV"); } else ui_toast(io_record(1) ? "RECORDING THE MIX" : "NO CARD TO RECORD TO"); return; }
-    if (k == 4) { UI.browse_from = 1; over_open(OV_NAME); return; }
+    if (k == 4) { if (io_recording()) { io_record(0); ui_toast("SAVED: MANTRIS TAKE.WAV"); } else ui_toast(io_record(1) ? "RECORDING THE MIX" : "NO CARD TO RECORD TO"); return; }
+    if (k == 3) { UI.browse_from = 1; over_open(OV_NAME); return; }
     over_close(); return;
   }
   if (UI.over == OV_SAMP) { if (k == 0 || k == 1) { if (SMP_N < 2 || SMP_ROW[0].kind != SM_REC_SONG) { while (SMP_N && SMP_ROW[0].kind == SM_UP) samp_enter(0); } samp_go(k); }
@@ -1433,7 +1558,7 @@ static void over_f(int k)
       if (SNDU[s] && UI.over_arm != 3) { UI.over_arm = 3; UI.over_sel = E_COUNT + s; ui_toast("F1 AGAIN: WRITE OVER IT"); return; }
       sound_save(s, &SONG.trk[UI.track]); samp_sound(s, UI.track, 1); SNDU[s] = sound_peek(s, SNDN[s], 12); UI.over_arm = 0; UI.over_sel = E_COUNT + s;
       BROWSE_BAK = SONG.trk[UI.track]; ui_toast("SAVED TO MY SOUNDS"); return; }
-    if (k == 4) { over_close(); ui_toast(ENGINE_NAMES[SONG.trk[UI.track].engine]); }
+    if (k == 4) { name_follow(); over_close(); ui_toast(ENGINE_NAMES[SONG.trk[UI.track].engine]); }
     else if (k == 5) { SONG.trk[UI.track] = BROWSE_BAK; over_close(); ui_toast("AS IT WAS"); }
   }
 }
@@ -1463,14 +1588,14 @@ static void over_push(void)
 #define FS_Y 98
 #define FS_H 28
 #define FB_Y 214
-static const short FB_X[5] = { 8, 112, 216, 312, 382 }, FB_W[5] = { 98, 98, 90, 64, 90 }; static const signed char FB_K[5] = { 0, 1, 2, 4, 3 };
+static const short FB_X[5] = { 8, 112, 216, 312, 382 }, FB_W[5] = { 98, 98, 90, 64, 90 }; static const signed char FB_K[5] = { 0, 1, 2, 3, 4 };
 static int smp_top(void) { return clampi(UI.over_sel - 3, 0, SMP_N > 6 ? SMP_N - 6 : 0); }
 static void over_touch(int x, int y)
 {
-  if (UI.over == OV_SAMP) { if (y >= 112 && y < 112 + 6 * 24) { int i = smp_top() + (y - 112) / 24; if (i < SMP_N) { if (i == UI.over_sel || SMP_ROW[i].kind != SM_FILE) samp_go(i); else UI.over_sel = i; } } return; }
+  if (UI.over == OV_SAMP) { if (y >= 110 && y < 110 + 6 * 22) { int i = smp_top() + (y - 110) / 22; if (i < SMP_N) { if (i == UI.over_sel || SMP_ROW[i].kind != SM_FILE) samp_go(i); else UI.over_sel = i; } } return; }
   if (UI.over == OV_FILE) { if (y >= FB_Y - 2 && y < FB_Y + 28) { for (int k = 0; k < 5; k++) if (x >= FB_X[k] - 2 && x < FB_X[k] + FB_W[k] + 2) over_f(FB_K[k]); return; }
     if (y >= FS_Y && y < FS_Y + 4 * FS_H) { int s = (y - FS_Y) / FS_H + (x >= 240 ? 4 : 0); if (s == UI.over_sel) over_push(); else { UI.over_arm = 0; UI.over_sel = s; } } return; }
-  if (UI.over == OV_NAME) { if (y >= 116 && y < 116 + 4 * 32 && x >= 10 && x < 470) { int c = (y - 116) / 32 * 10 + (x - 10) / 46; if (c >= 0 && c < 40) { UI.over_sel = c; name_type(NCH[c]); } } return; }
+  if (UI.over == OV_NAME) { if (y >= 114 && y < 114 + 4 * 32 && x >= 10 && x < 470) { int c = (y - 114) / 32 * 10 + (x - 10) / 46; if (c >= 0 && c < 40) { UI.over_sel = c; name_type(NCH[c]); } } return; }
   if (UI.over == OV_BROWSE) {
     int e = -1;
     if (y >= BR_Y && y < BR_Y + 6 * BR_H) e = (y - BR_Y) / BR_H * 5 + clampi(x / 96, 0, 4);
@@ -1497,19 +1622,27 @@ static void touch_move(int x, int y)
   if (th_trick >= 0 && !UI.shift) { int k = trick_at(x, y); if (k >= 0 && k != th_trick) { trick_pad(th_trick, 0); th_trick = k; th_was = UI.latched[k]; th_t = 0; trick_pad(k, 1); } }
   if (th_fad >= 0 && y != th_y) { float v = clampf(SONG.trk[th_fad].level + (float)(th_y - y) / 110.0f, 0, 1); th_y = y; undo_track(th_fad, PG_MIX << 8 | 0xF0, (uint32_t)UI.frame); param_set(P_MIX0 + th_fad * 4, v); UI.dirty = 1; }
 }
-static void col_start(int x, int y) { if (x >= 10 && x < 470 && y >= 70 && y < 258) { th_col = clampi((x - 10) / 115, 0, 3); th_y = y; } }   /* a drag over a picture turns the knob of that column */
+static void col_start(int x, int y) { if (x >= 10 && x < 470 && y >= 70 && y < 246) { th_col = clampi((x - 10) / 115, 0, 3); th_y = y; } }   /* a drag over a picture turns the knob of that column */
 static void mute_flip(int t) { param_set(P_MIX0 + t * 4 + 2, SONG.trk[t].mute ? 0.0f : 1.0f); UI.dirty = 1; ui_toast(SONG.trk[t].mute ? "MUTED" : "ON AGAIN"); }
 static void solo_flip(int t) { param_set(P_MIX0 + t * 4 + 3, SONG.trk[t].solo ? 0.0f : 1.0f); UI.dirty = 1; ui_toast(SONG.trk[t].solo ? "SOLO" : "SOLO OFF"); }
 static void trick_flip(int k) { int s = UI.shift; if (!UI.latched[k] && (REQ.trick >> k & 1)) { param_set(P_TR0 + k, 0); return; } UI.shift = 1; trick_pad(k, 1); UI.shift = s; }   /* on till it is picked again */
+static void fx_flip(int k)
+{
+  fxslot_t *fs = &SONG.trk[UI.track].fx[k]; char b[40];
+  if (fs->type) { FX_OUT[UI.track][k] = (uint8_t)fs->type; scpy(b, FX_NAMES[fs->type]); scat(b, " IS OUT. PUSH: BACK"); fs->type = 0; }
+  else if (FX_OUT[UI.track][k]) { fs->type = FX_OUT[UI.track][k]; scpy(b, FX_NAMES[fs->type]); scat(b, " IS BACK"); }
+  else scpy(b, "EMPTY. DATA PICKS AN EFFECT");
+  UI.dirty = 1; labels(); ui_toast(b);
+}
 static void f_press(int k) { vibe_event e = { VIBE_EV_BUTTON, (uint16_t)(VB_F1 + k), 1, { 0, 0, 0 }, 0 }; ui_button(&e); }
 static void mind_touch(int x, int y)
 {
   if (y >= 40 && y < 68) { if (x < 140) f_press(0); else if (x >= 150 && x < 330) f_press(4); return; }
-  if (y >= 70 && y < 214) { int i = clampi((x - 8) / 117, 0, 3) + (y >= 146 ? 4 : 0); if (i >= MIND_N) return;
+  if (y >= 70 && y < 210) { int i = clampi((x - 8) / 117, 0, 3) + (y >= 141 ? 4 : 0); if (i >= MIND_N) return;
     if (i == UI.mind_sel) { MIND_LIVE = MIND_LIVE == i ? -1 : i; ui_toast(MIND_LIVE < 0 ? "THE CHORDS GO ON" : "HOLDING THIS CHORD"); }
     else { UI.mind_sel = i; if (MIND_LIVE >= 0) MIND_LIVE = i; }
     return; }
-  if (y >= 224 && y < 256) { int t = clampi((x - 8) / 58, 0, NT - 1); if (SONG.trk[t].engine != E_DRUM && SONG.trk[t].engine != E_OBJ) { pad_event(8 + t, 1, 0.8f); pad_event(8 + t, 0, 0); } }
+  if (y >= 213 && y < 246) { int t = clampi((x - 8) / 58, 0, NT - 1); if (SONG.trk[t].engine != E_DRUM && SONG.trk[t].engine != E_OBJ) { pad_event(8 + t, 1, 0.8f); pad_event(8 + t, 0, 0); } }
 }
 static void page_touch(int x, int y)
 {
@@ -1525,10 +1658,10 @@ static void page_touch(int x, int y)
     return; }
   if (UI.page == PG_MOD && cur_bank(0) == &B_MOD[2] && y >= PY0 + 4 && y < PY0 + 148) { UI.mslot = clampi((y - PY0 - 8) / 35, 0, 3) * 2 + (x >= PX0 + 226); return; }
   if (UI.page == PG_ENV && !is_drum() && y >= PY0 && y < PY0 + 146 && UI.bank[PG_ENV] < 2 && UI.bank[PG_ENV] != (x >= 240)) f_press(x >= 240);
-  if ((UI.page == PG_SOUND && !is_drum() && !(y < 92 && x > 210)) || UI.page == PG_ENV || UI.page == PG_MOD) col_start(x, y);
+  if ((UI.page == PG_SOUND && !is_drum() && !(y < 92 && x > 158)) || UI.page == PG_ENV || UI.page == PG_MOD) col_start(x, y);
   if (UI.page == PG_HOME) {
-    if (y >= 72 && y < 100 && x < HT_X) { UI.whole = !UI.whole; labels(); return; }
-    if (y >= 72 && y < 100 && x >= HT_X) { int t = (x - HT_X) / HT_W; if (t >= NT) return;
+    if (y >= 69 && y < 92 && x < HT_X) { UI.whole = !UI.whole; labels(); return; }
+    if (y >= 69 && y < 92 && x >= HT_X) { int t = (x - HT_X) / HT_W; if (t >= NT) return;
       if (UI.whole) { UI.whole = 0; track_set(t); return; }
       if (t == UI.track) { UI.browse_from = 0; over_open(OV_NAME); } else track_set(t); return; }
     if (y >= HS_Y && y < HS_Y + NCLIP * HS_H) { int r = (y - HS_Y) / HS_H;
@@ -1552,10 +1685,12 @@ static void page_touch(int x, int y)
   }
   if (UI.page == PG_SOUND && is_drum()) {
     if (y < 92 && x > 300) { over_open(OV_BROWSE); return; }
+    if (y < 92 && x > 240) { roll_turn(1); return; }
     if (y >= 95 && y < 95 + 2 * 77) { int r = (y - 95) / 77 * 4 + clampi((x - 4) / 119, 0, 3); if (r < NROW) { UI.row = r; hear(60 + r, 110, 6); } }
     return;
   }
   if (UI.page == PG_SOUND && y < 92 && x > 300) { over_open(OV_BROWSE); return; }
+  if (UI.page == PG_SOUND && y < 92 && (samp_eng((int)SONG.trk[UI.track].engine) ? x > 158 && x < 213 : x > 240)) { roll_turn(1); return; }
   if (UI.page == PG_SOUND && y < 92 && x > 210 && samp_eng((int)SONG.trk[UI.track].engine)) { over_open(OV_SAMP); return; }
   if (UI.page == PG_SOUND && SONG.trk[UI.track].engine == E_CHOP && y >= PY0 && y < PY0 + 104 && !UI.held_step) {      /* a slice: hear it, the SLICE knob goes there */
     track_t *tr = &SONG.trk[UI.track]; int md = choice(tr->p[XQ_MODE], 3), ns = (int[]){ 4, 8, 16 }[choice(tr->p[XQ_SLICES], 3)], k = clampi((x - PX0 - 10) * ns / (PW - 20), 0, ns - 1);
@@ -1582,36 +1717,46 @@ static void play_hold(void)
 {
   if ((play_w == 1 || play_w == 3) && !UI.start && vibe_frames() - PLAY_T > (uint64_t)(SR_IO * 0.6f)) { hold_set(play_w == 3 || !REQ.hold); play_w = 2; }
 }
+/* RETURN held: undo, on every page, and on while it is held. (SHIFT + RETURN does it too where it arrives: on a VIBE Box the host keeps it for its PLAY KEYS) */
+static void undo_say(void);
+static int ret_w; static uint64_t RET_T;               /* 0 up, 1 down, 2 has undone */
+static void return_hold(void)
+{
+  if (!ret_w || UI.start || UI.over || UI.help) return;
+  if (vibe_frames() - RET_T > (uint64_t)(SR_IO * (ret_w == 1 ? 0.5f : 0.7f))) { ret_w = 2; RET_T = vibe_frames(); undo_say(); }
+}
 static int SH_ARM, sh_was, sh_used, sh_tap, sh_once; static uint64_t sh_t;
 static int shift_tap(const vibe_event *e)
 {
   if (e->type == VIBE_EV_BUTTON && e->id == VB_SHIFT) {
     if (e->down) { sh_was = SH_ARM || (sh_tap && !sh_used); SH_ARM = sh_used = sh_tap = 0; sh_t = vibe_frames(); UI.shift = 1; }
-    else { sh_tap = !sh_was && !sh_used && vibe_frames() - sh_t < (uint64_t)(SR_IO * 0.4f); SH_ARM = sh_tap && (UI.page == PG_HOME || UI.page == PG_SEQ) && !UI.over && !UI.mind && !UI.lab && !UI.clips && !UI.help; UI.shift = SH_ARM; }
+    else { sh_tap = !sh_was && !sh_used && vibe_frames() - sh_t < (uint64_t)(SR_IO * 0.4f); SH_ARM = sh_tap && (UI.page == PG_HOME || UI.page == PG_SEQ || UI.page == PG_SOUND) && !UI.over && !UI.mind && !UI.lab && !UI.clips && !UI.help; UI.shift = SH_ARM; }
     labels(); return 1; }
   if (e->type == VIBE_EV_PARAM || e->type == VIBE_EV_TRANSPORT || (!e->down && e->type != VIBE_EV_ENCODER)) return 0;
   if (e->type == VIBE_EV_BUTTON && e->id == VB_RETURN && sh_tap && !sh_used && !UI.shift && vibe_frames() - sh_t < (uint64_t)(SR_IO * 4.0f)) UI.shift = sh_once = 1;      /* SHIFT tapped, then RETURN: undo, on every page */
   sh_used = 1; if (!SH_ARM) return 0;
-  int keep = (e->type == VIBE_EV_BUTTON && e->id >= VB_F1 && e->id <= VB_F6 && e->value <= 0.5f) || (e->type == VIBE_EV_BUTTON && e->id == VB_RETURN) || e->type == VIBE_EV_PAD || (e->type == VIBE_EV_ENCODER && (e->id == VE_A || e->id == VE_B));
+  int keep = (e->type == VIBE_EV_BUTTON && e->id >= VB_F1 && e->id <= VB_F6 && e->value <= 0.5f) || (e->type == VIBE_EV_BUTTON && e->id == VB_RETURN) || e->type == VIBE_EV_PAD || (e->type == VIBE_EV_ENCODER && (e->id == VE_B || (e->id == VE_A && UI.page != PG_SOUND)));
   if (!keep) { SH_ARM = UI.shift = 0; labels(); }
   return 0;
 }
 void ui_event(const vibe_event *e)
 {
   UI.last_touch = UI.frame;
+  if (e->type == VIBE_EV_BUTTON && e->down && e->id != VB_SHIFT && !UI.start) UI.toast_until = 0;      /* a message goes with the next button: it never covers another page */
   if (e->type == VIBE_EV_TOUCH && (e->id == VIBE_TOUCH_UP || e->id == VIBE_TOUCH_DOWN)) touch_end();
   if (UI.start && e->type != VIBE_EV_PARAM) { start_event(e); return; }
   kp_check();
   if (e->type == VIBE_EV_TOUCH && !UI.help) {               /* the values at the bottom: a tap picks one for DATA, a drag up or down turns it */
     int x = VIBE_TOUCH_X(e), y = VIBE_TOUCH_Y(e);
     if (e->id == VIBE_TOUCH_DOWN) { kp_drag = -1;
-      if (y >= 258 && !UI.over) { int i = clampi((x - 4) / 118, 0, 3); demo_stop(); if (!kp_ok(i)) { KP = -1; return; } if (KP == i) KP = -1; else kp_pick(i); kp_drag = i; kp_y = y; return; }
+      if (y >= 282) return;                                 /* the hint and the captions: those are the F keys */
+      if (y >= 246 && !UI.over) { int i = clampi((x - 4) / 118, 0, 3); demo_stop(); if (!kp_ok(i)) { KP = -1; return; } if (KP == i) KP = -1; else kp_pick(i); kp_drag = i; kp_y = y; return; }
       KP = -1; }
     else if (kp_drag >= 0) { if (e->id == VIBE_TOUCH_UP) { kp_drag = -1; return; }
       const ctl *c = &cur_bank(0)->c[kp_drag]; int px = c->fmt == F_CH || c->kind == K_STEP || c->kind == K_ROW || c->kind == K_MIND || c->kind == K_TOOL ? 14 : 2, d = (kp_y - y) / px;
       if (d) { kp_y -= d * px; KP = kp_drag; kp_turn((float)d); } return; } }
   if (KP >= 0 && e->type == VIBE_EV_ENCODER && e->id == VE_DATA) { kp_turn(e->value); return; }
-  if (KP >= 0 && e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN && !UI.shift) { KP = -1; return; }
+  if (KP >= 0 && e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN && !UI.shift) { KP = -1; ret_w = 0; return; }
   if (e->type == VIBE_EV_BUTTON && (e->id == VB_ENTER || e->id == VB_DATA_PUSH) && !UI.over && !UI.help) {     /* PUSH acts when it is let go; held, it picks the knobs one after another */
     if (e->value >= 0 && e->down) { if (!push_w) { push_w = 1; PUSH_T = vibe_frames(); } return; }
     if (!push_w) return;
@@ -1623,6 +1768,11 @@ void ui_event(const vibe_event *e)
     if (e->down) { demo_stop(); if (play_w == 1) play_again(); play_w = REQ.play & 1 ? 1 : 3; PLAY_T = vibe_frames(); if (play_w == 3) ui_button(e); return; }
     if (play_w == 1) play_again();
     play_w = 0; return; }
+  if (e->type == VIBE_EV_BUTTON && e->id == VB_RETURN && !UI.shift && !UI.over && !UI.help && !UI.held_step) {      /* RETURN goes back when it is let go, because held it undoes */
+    if (e->down) { ret_w = 1; RET_T = vibe_frames(); return; }
+    int was = ret_w; ret_w = 0; if (was != 1) return;
+    vibe_event k = *e; k.down = 1; ui_button(&k); return; }
+  if (e->type == VIBE_EV_BUTTON && e->id == VB_RETURN && !e->down) ret_w = 0;
   ui_button(e);
   if (sh_once || (SH_ARM && e->down && (e->type == VIBE_EV_PAD || (e->type == VIBE_EV_BUTTON && (e->id == VB_RETURN || (e->id >= VB_F1 && e->id <= VB_F6)))))) { sh_once = SH_ARM = UI.shift = 0; labels(); }
 }
@@ -1660,7 +1810,7 @@ static void knob_push(int k, int down)
   }
   as_pad[k] = 1; pad_event(k, 1, 0.8f);
 }
-/* ---- undo: SHIFT + RETURN. Every event is looked at from outside (main.c): what it changed in the song goes into the list */
+/* ---- undo. Every event is looked at from outside (main.c): what it changed in the song goes into the list */
 static int UND_ON, UND_TAKE, UND_HOLD, UND_TAG;
 static int und_take(void) { return UI.rec && VZ.playing && VZ.cur_clip[UI.track] >= 0; }
 static int und_over(void) { return UI.start || UI.over == OV_FILE || UI.over == OV_BROWSE || UI.over == OV_SAMP; }      /* their own: a browsed sound is one change, another song none */
@@ -1696,7 +1846,7 @@ static void undo_say(void)
   if (k == 3) scat(b, "THE SCENE IS BACK");
   else { char n[4]; const char *w = UNDO_WHAT[0] ? UNDO_WHAT : "SOUND";
     if (k == 2 && UNDO_T < 0) scat(b, w);
-    else { const track_t *tr = &SONG.trk[UNDO_T]; scat(b, tr->name[0] ? tr->name : vg_itoa(UNDO_T + 1, n));
+    else { const track_t *tr = &SONG.trk[UNDO_T]; if (k == 2) { PRE_AT[UNDO_T] = -1; roll_back(UNDO_T); } scat(b, tr->name[0] ? tr->name : vg_itoa(UNDO_T + 1, n));
       if (k == 2) { scat(b, " "); scat(b, w); } else { scat(b, ", "); scat(b, scene_name(UNDO_C)); } } }
   ui_toast(b);
   if (UI.mind_sel >= MIND_N) UI.mind_sel = MIND_N - 1;
@@ -1710,7 +1860,7 @@ static void ui_button(const vibe_event *e)
     if (e->type == VIBE_EV_ENCODER && (e->id == VE_DATA || e->id == VE_B || (e->id == VE_A && UI.over != OV_BROWSE))) { over_data(e->value > 0 ? 1 : -1); return; }
     if (e->type == VIBE_EV_BUTTON && e->down && (e->id == VB_ENTER || e->id == VB_DATA_PUSH)) { over_push(); return; }
     if (e->type == VIBE_EV_BUTTON && e->down && e->id == VB_RETURN) { if (UI.over == OV_BROWSE) over_f(5); else over_close(); return; }
-    if (e->type == VIBE_EV_TOUCH && e->id == VIBE_TOUCH_DOWN) { int x = VIBE_TOUCH_X(e), y = VIBE_TOUCH_Y(e); if (y >= 70 && y < 258) { over_touch(x, y); return; } }
+    if (e->type == VIBE_EV_TOUCH && e->id == VIBE_TOUCH_DOWN) { int x = VIBE_TOUCH_X(e), y = VIBE_TOUCH_Y(e); if (y >= 70 && y < 246) { over_touch(x, y); return; } }
   }
   if (e->type == VIBE_EV_PAD) { if (e->down) demo_stop(); pad_event(e->id, e->down, e->value); return; }
   if (e->type == VIBE_EV_KEY) {
@@ -1754,11 +1904,12 @@ static void ui_button(const vibe_event *e)
       return;
     }
     if (e->id == VE_A) { if (UI.page == PG_SEQ && !UI.mind && !UI.lab && !UI.clips) step_walk(id2);
-      else if (UI.page == PG_HOME && !UI.mind && !UI.lab && !UI.clips) {          /* the whole scene is one more place, left of track 1 */
-        int p = (((UI.whole ? 0 : UI.track + 1) + id2) % (NT + 1) + NT + 1) % (NT + 1); UI.whole = !p; if (p && p - 1 != UI.track) track_set(p - 1); }
+      else if (UI.page == PG_HOME && !UI.mind && !UI.lab && !UI.clips) {          /* the whole scene is one more place, left of track 1; turned too far, it stays there */
+        int p = clampi((UI.whole ? 0 : UI.track + 1) + id2, 0, NT); UI.whole = !p; if (p && p - 1 != UI.track) track_set(p - 1); }
       else track_set(UI.track + id2);
       return; }
     if (e->id == VE_B) {
+      if (UI.page == PG_SOUND && UI.shift && !UI.mind && !UI.lab && !UI.clips) { roll_turn(id2); return; }
       if (UI.mind) { int st = (MIND_STYLE + id2 + NMSTYLE) % NMSTYLE; mind_style(st); UI.mind_sel = 0; UI.dirty = 1; ui_toast(MSTYLE_NAMES[st]); }
       else if (UI.lab) { UI.lab_bank = (UI.lab_bank + id2 + 3) % 3; labels(); }
       else if (UI.page == PG_SEQ) { UI.row = (UI.row + id2 + NROW) % NROW; UI.tool_live = 0; }
@@ -1773,14 +1924,6 @@ static void ui_button(const vibe_event *e)
   }
   if (e->type != VIBE_EV_BUTTON) return;
   int b = e->id;
-  /* the Web Player turns a click low on the display (y 282 and down) into an F key, 80 px each (value 0.9, a real key
-     sends 0). There our knobs' values and bars sit: a click there is meant for the knob above it, not the bank key */
-  if (b >= VB_F1 && b <= VB_F6 && e->value > 0.5f) {
-    if (e->down) { int col = clampi(((b - VB_F1) * 80 + 40 - 6) / 118, 0, 3);
-      vibe_event k = { VIBE_EV_TOUCH, VIBE_TOUCH_DOWN, 1, { 0, 0, 0 }, (float)(285 * 512 + 6 + col * 118 + 56) }; ui_event(&k);
-      k.id = VIBE_TOUCH_UP; k.down = 0; ui_event(&k); }
-    return;
-  }
   if (b == VB_SHIFT) { UI.shift = e->down; return; }
   if (b >= VB_X1) { knob_push(b - VB_X1, e->down); return; }
   if (!e->down) return;
@@ -1827,14 +1970,14 @@ static void ui_button(const vibe_event *e)
       if (k == 4) { over_open(OV_FILE); return; }
       if (k == 5) { UI.mind = 1; labels(); return; }
       UI.bank[PG_HOME] = UI.bank[PG_HOME] == k && alt_bank(k) ? 6 + k : k; labels();
-      if (k == 1) ui_toast(UI.bank[PG_HOME] == 1 ? "SCENE   F2 AGAIN: CLIP, NAME, AUTOMATION" : "CLIP");
-      if (k == 3) ui_toast(UI.bank[PG_HOME] == 3 ? "SETUP   F4 AGAIN: LIGHT SHOW, KEYS" : "SETUP 2"); return; }
+      return; }
     if (UI.page == PG_SOUND && UI.shift && k == 2 && SONG.trk[UI.track].engine == E_WAVE) {   /* LAB */
       UI.lab = 1; UI.lab_bank = 0; int ta = choice(SONG.trk[UI.track].p[SL_A_TAB], NTAB); if (ta >= T_LAB) UI.lab_u = ta - T_LAB;
       labels(); return;
     }
     if (UI.page == PG_SEQ && UI.shift) { seq_shift_f(k); return; }
     if (UI.page == PG_SOUND && UI.shift && k < 2) { preset_turn(k ? 99 : -99); return; }
+    if (UI.page == PG_SOUND && UI.shift && (k == 3 || k == 4)) { roll_turn(k == 4 ? 1 : -1); return; }
     if (UI.page == PG_SOUND && k == 5 && samp_eng((int)SONG.trk[UI.track].engine) && (UI.shift || nbanks(PG_SOUND) < 6)) { over_open(OV_SAMP); return; }   /* MY SAMPLE */
     if (UI.page == PG_SOUND && UI.shift && k == 5) {     /* RESAMPLE: four bars of the master into this track's grains */
       undo_track(UI.track, 2, (uint32_t)UI.frame); engine_pick(UI.track, E_GRAIN); labels(); samp_record(UI.track, 0); return;
@@ -1845,7 +1988,7 @@ static void ui_button(const vibe_event *e)
     if (k < nbanks(UI.page)) {                              /* the same F again: its second page, if it has one */
       int cur = UI.bank[UI.page];
       UI.bank[UI.page] = (cur == k && alt_bank(k)) ? 6 + k : k;
-      UI.tool_live = 0; labels(); ui_toast(cur_bank(0)->name); }
+      UI.tool_live = 0; labels(); }
     return;
   }
   switch (b) {
@@ -1867,7 +2010,7 @@ static void ui_button(const vibe_event *e)
     }
     UI.rec = !UI.rec;
     if (UI.rec && !(REQ.play & 1)) REQ.play++;
-    ui_toast(UI.rec ? "RECORDING" : "REC OFF");
+    if (UI.rec && IO[IO_SNAP]) { char t[40] = "RECORDING, SNAP "; if (IO[IO_SNAP] == 4) scpy(t, "RECORDING AS PLAYED"); else scat(t, IO_SNAP_NAMES[IO[IO_SNAP]]); ui_toast(t); } else ui_toast(UI.rec ? "RECORDING" : "REC OFF");
     break;
   case VB_OCT_DOWN: if (UI.shift) { io_set(IO_KEYS, IO[IO_KEYS] + 1); ui_toast(KEYS_FOLD ? "KEYS PLAY: IN SCALE" : "KEYS PLAY: ALL NOTES"); break; } UI.octave = clampi(UI.octave - 1, -3, 3); break;
   case VB_OCT_UP: UI.octave = clampi(UI.octave + 1, -3, 3); break;
@@ -1888,9 +2031,9 @@ static void ui_button(const vibe_event *e)
     if (tool_on() && UI.page == PG_SEQ && UI.bank[PG_SEQ] == 5) { undo_pop(); UI.tool_live = 0; UI.dirty = 1; ui_toast("AS IT WAS"); break; }      /* a tool being tried */
     { static int told; int mine = undo_top() > page_seq;
       while (back_n && tab_of(back_pg[back_n - 1]) == tab_of(UI.page)) back_n--;
-      if (!back_n) { ui_toast("NO PAGE BEFORE THIS. SHIFT + RETURN: UNDO"); break; }
+      if (!back_n) { ui_toast("NO PAGE BEFORE THIS. HOLD RETURN: UNDO"); break; }
       going_back = 1; UI.over = 0; page_set(back_pg[--back_n]); going_back = 0;
-      if (mine && told < 3) { told++; ui_toast("SHIFT + RETURN: UNDO"); } }      /* (it used to undo here: said the first times something was changed) */
+      if (mine && told < 3) { told++; ui_toast("HOLD RETURN: UNDO"); } }      /* (it used to undo here: said the first times something was changed) */
     break;
   case VB_ENTER: case VB_DATA_PUSH:
     if (UI.shift && !UI.clips) { quick_save(); break; }                       /* SHIFT + push: into the song's own slot, on every page */
@@ -1914,7 +2057,8 @@ static void ui_button(const vibe_event *e)
     if (UI.page == PG_MIX) { mute_flip(UI.track); break; }
     if (UI.page == PG_FX && UI.bank[PG_FX] == 5) { gate_put(); break; }
     if (UI.page == PG_FX && UI.bank[PG_FX] == 3) { trick_flip(UI.trsel); break; }
-    over_open(OV_FILE);
+    if (UI.page == PG_FX && UI.bank[PG_FX] < 3) { fx_flip(UI.bank[PG_FX]); break; }
+    hear(is_drum() ? 60 + UI.row : SONG.trk[UI.track].engine == E_BASS ? 48 : 60, 100, 20);        /* MOD, the delay and the reverb: hear the track */
     break;
   }
 }
@@ -1932,28 +2076,28 @@ static void ui_button(const vibe_event *e)
 static const uint32_t TCOL[NT] = { 0xFF2E88, 0xFFB020, 0xB8FF3C, 0x38E8FF, 0xA070FF, 0xFF6040, 0x40FFB0, 0xF0F0F0 };
 static const char *const HELP[PG_COUNT + 2][26] = {
   { "K1-K6", "HOME, SOUND, MOD, MIX, FX, SEQ (or tap the tabs)", "PUSH / TAP NAME", "pick the instrument, or one of MY SOUNDS",
-    "DATA", "the presets (drums: which sound; F5 F6: the kit)", "F1-F6 / ENC B", "banks of four knobs", "ENC 1-4", "the four values below",
+    "DATA", "the presets (drums: which sound; F5 F6: the kit)", "F1-F6 / ENC B", "banks of four knobs", "SHIFT + B", "ROLL a new sound (or tap ROLL); left: the last eight", "ENC 1-4", "the four values below",
     "DRUMS", "tap a sound or pads 1-8; F1 TYPE: any sound in any slot", "TAP A VALUE", "DATA turns it till you PUSH; or drag it",
     "SHIFT + F6", "CHOP GRAIN CANVAS: a sample; others: to grains", "SHIFT + F3", "WAVE: LAB, a table made of two",
-    "SHIFT + PUSH", "save the song (tap SONGS at the top: all eight)", "RETURN", "back. SHIFT + RETURN: undo, on every page", "SHIFT + REC / STOP", "build / drop" },
-  { "F1 / F2", "amp envelope / env 2 (again: response)", "F3 / F4", "LFO 1 / LFO 2", "F5", "matrix: DATA picks a row", "DATA / ENC B", "walk through them all",
+    "SHIFT + PUSH", "save the song (tap SONGS at the top: all eight)", "RETURN", "back. HELD: undo, on every page, step by step", "SHIFT + REC / STOP", "build / drop" },
+  { "F1 / F2", "amp envelope / env 2 (again: response)", "F3 / F4", "LFO 1 / LFO 2", "F5", "matrix: DATA picks a row", "ENC B / PUSH", "walk through them all / hear the sound",
     "F6", "four macros", "DRUMS", "F1-F4 decay, level, tune, pan: again for sounds 5-8", "SHIFT + F", "that bank back to the engine's own",
-    "STAGE > DRAW", "draw the LFO shapes", "RETURN", "back. SHIFT + RETURN: undo, on every page" },
-  { "F1 / F2", "amp envelope / env 2 (again: response)", "F3 / F4", "LFO 1 / LFO 2", "F5", "matrix: DATA picks a row", "DATA / ENC B", "walk through them all",
+    "STAGE > DRAW", "draw the LFO shapes", "RETURN", "back. HELD: undo, on every page, step by step" },
+  { "F1 / F2", "amp envelope / env 2 (again: response)", "F3 / F4", "LFO 1 / LFO 2", "F5", "matrix: DATA picks a row", "ENC B / PUSH", "walk through them all / hear the sound",
     "F6", "four macros", "DRUMS", "F1-F4 decay, level, tune, pan: again for sounds 5-8", "SHIFT + F", "that bank back to the engine's own",
-    "STAGE > DRAW", "draw the LFO shapes", "RETURN", "back. SHIFT + RETURN: undo, on every page" },
+    "STAGE > DRAW", "draw the LFO shapes", "RETURN", "back. HELD: undo, on every page, step by step" },
   { "F1 / F2", "levels of tracks 1-4 / 5-8", "F3", "this track: level, pan, delay, reverb", "F4", "master: width, punch, drive, level",
-    "F5 / F6", "mute / solo this track (or tap M, S)", "PADS 1-8 / 9-16", "mute / solo tracks", "DRAG A FADER", "the track's level", "DATA / PUSH", "track / mute it, or bring it back", "ENC B", "bank", "RETURN", "back. SHIFT + RETURN: undo" },
-  { "F1-F3", "the track's three inserts: DATA picks the effect", "F4", "tricks: DATA picks one, PUSH on / off", "F5", "delay and reverb (again: more)",
+    "F5 / F6", "mute / solo this track (or tap M, S)", "PADS 1-8 / 9-16", "mute / solo tracks", "DRAG A FADER", "the track's level", "DATA / PUSH", "this track's level / mute", "ENC A / B", "track / bank", "RETURN", "back. HELD: undo" },
+  { "F1-F3", "three inserts: DATA picks the effect, PUSH: in / out", "F4", "tricks: DATA picks one, PUSH on / off", "F5", "delay and reverb (again: more)",
     "F6 GATES", "draw the gates (DATA: which, PUSH: on this track)", "TRICKS", "hold one: a pad or the display (SHIFT: latch)",
     "REC + A TRICK", "record it into the clip", "SHIFT + REC / STOP", "build / drop", "ENC A / B", "track / bank" },
   { "ROWS ON THE LEFT", "tap one: the pads are its steps", "PADS / TAP A CELL", "a step on or off", "HOLD A STEP", "pad or cell; ENC edits it, on SOUND, MOD: a lock",
     "A B / PUSH / DATA", "walk to a step, a row / on or off / the track", "F1-F4", "step, row (length, rate), timing, logic", "F5 / F6", "row 2 / TOOLS (DATA picks, PUSH tries)",
     "PAGE BOXES", "tap to see steps 17-32 ...", "SHIFT + F1-F6", "copy, paste, double, dup row, solo row, clear", "SHIFT + MENU", "pads: steps, rows or slices",
-    "CHOP", "the rows are its slices: CUT 1, CUT 2 ...", "REC", "record keys and knobs", "SHIFT + PUSH", "save the song", "RETURN", "back. SHIFT + RETURN: undo" },
+    "CHOP", "the rows are its slices: CUT 1, CUT 2 ...", "REC", "record keys and knobs; how tight: HOME, F4 twice, REC SNAP", "SHIFT + PUSH", "save the song", "RETURN", "back. HELD: undo" },
   { "TAP A CELL", "edit that clip, K6: its steps; again: on or off", "TAP A SCENE", "play the whole row; the frame goes round it", "TAP A TRACK", "pick it; again: name it (or F2 twice, ENC 2)",
     "SHIFT, F1-F6", "copy, cut, paste, clear ... the clip in the frame", "A WHOLE SCENE", "A left of track 1 (or tap SCENE): the same for all of it", "F1", "tempo, swing, meter",
-    "F2", "the scene: length, what follows, name. Again: the clip", "F3 / F4", "key, scale, tuning / MIDI, CV (again: LIGHT SHOW, KEYS)",
+    "F2", "the scene: length, what follows, name. Again: the clip", "F3 / F4", "key, scale, tuning / MIDI, CV (again: more, REC SNAP)",
     "F5 SONGS", "save, open, new, name, record (or tap SONGS)", "F6 CHORDS", "the chord brain: chords for the song, who follows them", "A B / PUSH", "walk the grid / the scene. SHIFT + PAD 9-16: a clip",
     "PLAY HELD", "this scene stays while you work on it; again: go on",
     "KNOBS PRESSED", "A: track on / off, B: clip on / off (VIBE Box)" },
@@ -2011,11 +2155,12 @@ static void draw_header(void)
   if (REQ.hold) {                                         /* the scene stays: said here on every page, a tap lets it go */
     vg_round(322, 7, 44, 24, 5, C_AMBER); vg_text("HOLD", 344, 12, VG_SMALL, C_BG, 1);
     scpy(b, VZ.scene >= 0 ? scene_name(VZ.scene) : ""); int l = 0; while (b[l]) l++; while (l > 3 && vg_text_width(b, VG_SMALL) > 76) b[--l] = 0;
-    vg_text(b, 371, 12, VG_SMALL, C_AMBER, 0); }
+    if (!UI.rec) vg_text(b, 371, 12, VG_SMALL, C_AMBER, 0); }
   else {
   scpy(b, KEY_NAMES[SONG.key % 12]); scat(b, " "); scat(b, SCALE_NAMES[SONG.scale % NSCALE]);
-  vg_text(b, 326, 12, VG_SMALL, C_DIM, 0); }
+  { int l = 0; while (b[l]) l++; while (UI.rec && l > 2 && vg_text_width(b, VG_SMALL) > 48) b[--l] = 0; } vg_text(b, 326, 12, VG_SMALL, C_DIM, 0); }
   }
+  if (UI.rec) { vg_round(379, 7, 36, 24, 5, (VZ.beat16 & 3) < 2 ? 0xFF2A4A : 0x8A1A2A); vg_text("REC", 397, 12, VG_SMALL, C_INK, 1); }        /* the keys are being written */
   int pl = VZ.playing;
   if (pl) vg_tri(456, 10, 456, 28, 472, 19, C_LIME); else vg_rect(457, 11, 15, 15, C_DIM);
   if (pl) { int bt = VZ.beat16 / 4, nb = (bar16() + 3) / 4, w = nb > 4 ? 32 / nb : 8; for (int i = 0; i < nb; i++) vg_rect(418 + i * w, 26, w - 2, 4, i == bt ? C_LIME : 0x3A3448); }
@@ -2060,20 +2205,20 @@ static void draw_encoders(void)
   const bank *b = cur_bank(0);
   static const bank *lastb; static int bank_at, val_at[4] = { -99, -99, -99, -99 }, lastt; static float shown[4];
   if (b != lastb || UI.track != lastt) { lastb = b; lastt = UI.track; bank_at = UI.frame; for (int i = 0; i < 4; i++) val_at[i] = -99; }
-  int y = 262;
-  vg_rect(0, y - 4, 480, 62, 0x14121C);
+  int y = 248;
+  vg_rect(0, y - 3, 480, 75, 0x14121C);
   for (int i = 0; i < 4; i++) {
     const ctl *c = &b->c[i];
     int x = 6 + i * 118;
     const char *nm = c->kind == K_TOOL ? TOOLS[UI.tool].param[c->slot] : c->name;
     if (!nm || !nm[0]) continue;
-    if (i == KP) { vg_round(x - 2, y - 3, 116, 56, 5, 0x24301A); vg_frame(x - 2, y - 3, 116, 56, 2, C_LIME); }   /* DATA turns this one */
+    if (i == KP) { vg_round(x - 2, y - 2, 116, 36, 5, 0x24301A); vg_frame(x - 2, y - 2, 116, 36, 2, C_LIME); }   /* DATA turns this one */
     char v[24]; ctl_text(c, v);
     float lk; int locked = held_lock(c, &lk);
     float in = ease((float)(UI.frame - bank_at) / 8.0f); int dy = (int)((1.0f - in) * 10.0f);
     float hot = clampf(1.0f - (float)(UI.frame - val_at[i]) / 20.0f, 0, 1);     /* a value just turned glows */
     vg_text(nm, x + 4, y + dy, VG_SMALL, vg_mix(C_BG, locked ? C_AMBER : vg_mix(C_DIM, TCOL[UI.track], hot), in), 0);
-    vg_text(v, x + 4, y + 16 + dy, VG_MED, vg_mix(C_BG, locked ? C_AMBER : C_INK, in), 0);
+    vg_text(v, x + 4, y + 13 + dy, VG_MED, vg_mix(C_BG, locked ? C_AMBER : C_INK, in), 0);
     int al = (c->kind == K_TP || c->kind == K_DP) && !locked ? aut_lane(UI.track, ctl_aut_slot(c)) : -1;
     if (i == KP) vg_text("DATA", x + 108, y, VG_SMALL, C_LIME, 2);
     else if (locked) vg_text("LOCK", x + 108, y, VG_SMALL, C_AMBER, 2);
@@ -2083,24 +2228,21 @@ static void draw_encoders(void)
       if (al >= 0 && AUT_S[UI.track][al] == ctl_aut_slot(c)) f = AUT_V[UI.track][al];   /* the lane moves it: show where it is */
       if (vd_absf(f - shown[i]) > 0.001f && UI.frame - bank_at > 1) val_at[i] = UI.frame;
       shown[i] += (f - shown[i]) * (UI.frame - bank_at < 2 ? 1.0f : 0.35f);       /* the bar catches up, it does not jump */
-      vg_rect(x + 4, y + 44, 104, 4, 0x2A2436);
-      vg_rect(x + 4, y + 43 - (int)(hot * 1.5f), (int)(104 * clampf(shown[i], 0, 1)), 4 + (int)(hot * 3.0f), vg_mix(TCOL[UI.track], C_INK, hot * 0.5f));
+      vg_rect(x + 4, y + 30, 104, 3, 0x2A2436);
+      vg_rect(x + 4, y + 30 - (int)(hot * 1.5f), (int)(104 * clampf(shown[i], 0, 1)), 3 + (int)(hot * 2.0f), vg_mix(TCOL[UI.track], C_INK, hot * 0.5f));
       if (c->kind == K_TP && PLIVE_ON[UI.track]) {        /* where an LFO, an envelope or the matrix has it this moment */
         float lv = PLIVE[UI.track][tp_slot(c)]; if (vd_absf(lv - f) > 0.004f) { int a = x + 4 + (int)(104 * clampf(f, 0, 1)), z = x + 4 + (int)(104 * clampf(lv, 0, 1));
-          vg_rect(a < z ? a : z, y + 44, a < z ? z - a : a - z, 4, vg_mix(TCOL[UI.track], C_INK, 0.45f)); vg_rect(z - 1, y + 41, 3, 10, C_INK); } }
+          vg_rect(a < z ? a : z, y + 30, a < z ? z - a : a - z, 3, vg_mix(TCOL[UI.track], C_INK, 0.45f)); vg_rect(z - 1, y + 27, 3, 7, C_INK); } }
       vibe_led_ring(i, f, c->fmt == F_BIP);
     }
   }
-  /* the bank's name over the values */
-  if (!UI.mind && !UI.lab && !UI.clips && !UI.over && UI.page != PG_HOME && UI.page != PG_SEQ && UI.page != PG_SOUND && !(UI.page == PG_FX && UI.bank[PG_FX] == 5)) { int w = vg_text_width(b->name, VG_SMALL) + 12; vg_rect_a(480 - w, 68, w, 17, C_BG, 0.6f); vg_text(b->name, 474, 70, VG_SMALL, C_INK, 2); }
 }
 
-static int streq_(const char *a, const char *b) { while (*a && *a == *b) { a++; b++; } return *a == *b; }
 
 /* ================================================================================================================ */
 /* pictures of the sound: what the knobs under the finger do, drawn                                                  */
 /* ================================================================================================================ */
-static int PH = 150;     /* the picture's height: 104 on the SOUND page, where the sound-now strip takes the bottom */
+static int PH = 148;     /* the picture's height: 104 on the SOUND page, where the sound-now strip takes the bottom */
 static void pic_frame(const char *title)
 {
   vg_rect_a(PX0, PY0, PW, PH, 0x100E16, 0.72f); vg_frame(PX0, PY0, PW, PH, 1, 0x2E2838);
@@ -2977,7 +3119,7 @@ static void draw_pictures(void)
   else if (tr->engine >= E_SWARM) pic_xeng(tr, tr->engine);
   else if (tr->engine == E_BASS || tr->engine == E_SAW7 || tr->engine == E_PAD) pic_shape(tr, 1);
   else pic_wave(tr, IS("UNISON") || IS("ENSEMBLE"));
-  PH = 150;
+  PH = 148;
   { int t = UI.track, on = SIG.env[t] > 0.003f, ty = choice(tr->p[SL_FTYPE], NFTYPE);
     vg_rect(PX0, PY0 + PH - 46, PW, 46, C_BG);
     pic_scope(t, PX0, PY0 + PH - 44, 200, 44, "THE WAVE NOW");
@@ -2990,11 +3132,14 @@ static void draw_sound(void)
   track_t *tr = &SONG.trk[UI.track];
   { vg_round(300, 69, 174, 22, 6, 0x1E1A28); vg_frame(300, 69, 174, 22, 1, TCOL[UI.track]);   /* the instrument: tap to change it */
     char b[32]; scpy(b, ENGINE_NAMES[tr->engine]); scat(b, "  > CHANGE"); vg_text(b, 387, 73, VG_SMALL, C_INK, 1); }
+  { int rx = samp_eng((int)tr->engine) ? 162 : 246, on = roll_on(UI.track); vg_round(rx, 69, 48, 22, 6, on ? TCOL[UI.track] : 0x1E1A28); vg_frame(rx, 69, 48, 22, 1, TCOL[UI.track]); vg_text("ROLL", rx + 24, 73, VG_SMALL, on ? C_BG : C_INK, 1); }   /* another sound nobody made */
   if (samp_eng((int)tr->engine)) { vg_round(216, 69, 78, 22, 6, samp_on(UI.track) ? vg_mix(0x100E16, TCOL[UI.track], 0.5f) : 0x1E1A28); vg_frame(216, 69, 78, 22, 1, TCOL[UI.track]); vg_text("SAMPLE", 255, 73, VG_SMALL, C_INK, 1); }   /* record one or take a WAV */
   if (samp_on(UI.track)) vg_text("MY SAMPLE", 8, 73, VG_SMALL, TCOL[UI.track], 0);      /* your own in it: no longer that preset */
+  else if (tr->engine != E_DRUM && roll_on(UI.track)) { char b[32], n[6]; scpy(b, "ROLLED  "); scat(b, vg_itoa(ROLL[UI.track].at, n)); scat(b, "/"); scat(b, vg_itoa(ROLL[UI.track].n - 1, n)); vg_text(b, 8, 73, VG_SMALL, TCOL[UI.track], 0); }
   else if (tr->engine != E_DRUM && PRE_AT[UI.track] >= 0 && PRE_ENG[UI.track] == (int)tr->engine) {   /* which preset DATA is on */
     char b[48], n[6]; scpy(b, vg_itoa(PRE_AT[UI.track] + 1, n)); scat(b, "/"); scat(b, vg_itoa(preset_count((int)tr->engine), n)); scat(b, "  ");
     scat(b, preset_name((int)tr->engine, PRE_AT[UI.track])); vg_text(b, 8, 73, VG_SMALL, TCOL[UI.track], 0); }
+  else if (tr->engine != E_DRUM) vg_text("OWN SOUND", 8, 73, VG_SMALL, C_DIM, 0);
   if (tr->engine == E_DRUM) {
     vg_text(DTYPE_NAMES[drum_type(UI.track, UI.row)], 6, 72, VG_BOLD, TCOL[UI.track], 0);
     for (int r = 0; r < NROW; r++) {
@@ -3005,7 +3150,7 @@ static void draw_sound(void)
       if (sel) vg_frame(x, y, 113, 72, 2, TCOL[UI.track]);
       int t = drum_type(UI.track, r);
       vg_text(DTYPE_NAMES[t], x + 8, y + 8, VG_BOLD, C_INK, 0);
-      vg_text(DMODEL_NAMES[t][choice(tr->p[r * DSLOTS + DK_MODEL], 3)], x + 8, y + 28, VG_SMALL, C_DIM, 0);
+      vg_text(DMODEL_NAMES[t][choice(tr->p[r * DSLOTS + DK_MODEL], NDMODEL)], x + 8, y + 28, VG_SMALL, C_DIM, 0);
       float lv = tr->p[r * DSLOTS + DK_LEVEL], dc = tr->p[r * DSLOTS + DK_DECAY];
       /* the sound's envelope as a shape */
       float px = (float)x + 8, py = (float)y + 66;
@@ -3016,7 +3161,7 @@ static void draw_sound(void)
     return;
   }
   if (tr->engine == E_OBJ) {                              /* the box and what bounces in it */
-    int bx = 60, by = 96, bw = 360, bh = 150, t = UI.track, mat = choice(tr->p[O_MAT], NMAT); uint32_t col = TCOL[t];
+    int bx = 60, by = 96, bw = 360, bh = 148, t = UI.track, mat = choice(tr->p[O_MAT], NMAT); uint32_t col = TCOL[t];
     vg_rect_a(bx - 46, by, bw + 92, bh, 0x100E16, 0.75f); vg_frame(bx, by, bw, bh, 2, 0x3A3448);
     float tl = (tr->p[O_TILT] - 0.5f) * 30.0f;
     vg_line((float)bx, (float)(by + bh) + tl, (float)(bx + bw), (float)(by + bh) - tl, 3, col);
@@ -3068,7 +3213,7 @@ static void draw_seq(void)
     float fl = SIG.row[UI.track][r & 7]; (void)hit;
     vg_round(2, y + 1, SQ_X - 5, SQ_H - 3, 4, sel ? TCOL[UI.track] : vg_mix(0x17141F, TCOL[UI.track], fl * 0.7f));
     if (drum) { int ty = drum_type(UI.track, r), k = 1; for (int q = 0; q < r; q++) if (drum_type(UI.track, q) == ty) k++;
-      scpy(b, DTYPE_NAMES[ty]); if (k > 1) { scat(b, " "); scat(b, vg_itoa(k, n)); } vg_text(b, 6, y + 2, VG_SMALL, sel ? C_BG : C_INK, 0); }
+      scpy(b, DTYPE_NAMES[ty]); if (k > 1) { scat(b, " "); scat(b, vg_itoa(k, n)); } { int l = 0; while (b[l]) l++; while (l > 3 && vg_text_width(b, VG_SMALL) > SQ_X - 10) b[--l] = 0; } vg_text(b, 6, y + 2, VG_SMALL, sel ? C_BG : C_INK, 0); }
     else { int nt = R_NOTE(*rw), sq = slice_of(UI.track, nt); if (sq >= 0) { scpy(b, "CUT "); scat(b, vg_itoa(sq + 1, n)); } else { scpy(b, KEY_NAMES[nt % 12]); scat(b, vg_itoa(nt / 12 - 1, n)); } vg_text(b, 6, y + 2, VG_SMALL, sel ? C_BG : C_INK, 0); }
     for (int k = 0; k < 16; k++) {
       int stp = UI.step_page * 16 + k, x = SQ_X + k * SQ_W;
@@ -3143,9 +3288,9 @@ static void draw_clips(void)
 {
   vg_rect_a(0, 40, 480, 220, C_BG, 0.85f);
   for (int c = 0; c < NCLIP; c++)                  /* the scenes by name, the one playing lit */
-    vg_text(scene_name(c), 6, 50 + c * 26, VG_SMALL, c == VZ.scene ? C_INK : c == UI.sel_clip ? C_AMBER : C_DIM, 0);
+    vg_text(scene_name(c), 6, 49 + c * 25, VG_SMALL, c == VZ.scene ? C_INK : c == UI.sel_clip ? C_AMBER : C_DIM, 0);
   for (int t = 0; t < NT; t++) for (int c = 0; c < NCLIP; c++) {
-    int x = 72 + t * 51, y = 46 + c * 26;
+    int x = 72 + t * 51, y = 45 + c * 25;
     const clip_t *cl = &SONG.clip[t][c];
     int playing = ui_plays(t) == c;
     uint32_t col = cl->used ? vg_mix(0x1E1A28, TCOL[t], playing ? 1.0f : 0.45f) : 0x14121A;
@@ -3165,17 +3310,17 @@ static void draw_mind(void)
   scpy(b, MLEN_NAMES[MIND_LEN]); scat(b, " EACH"); vg_text(b, 470, 47, VG_SMALL, C_DIM, 2);
   int n = MIND_N, now = MIND_ON ? MIND_NOW : -1;
   for (int i = 0; i < 8; i++) {
-    int x = 8 + (i % 4) * 117, y = 70 + (i / 4) * 76;
-    if (i >= n) { vg_round(x, y, 110, 68, 8, 0x100E16); continue; }
+    int x = 8 + (i % 4) * 117, y = 70 + (i / 4) * 72;
+    if (i >= n) { vg_round(x, y, 110, 66, 8, 0x100E16); continue; }
     int play = i == now, live = i == MIND_LIVE;
-    vg_round(x, y, 110, 68, 8, play ? vg_mix(0x1E1A28, C_MAG, 0.55f + 0.45f * (float)(VZ.beat16 % 4 == 0)) : 0x1E1A28);
-    if (i == UI.mind_sel) vg_frame(x, y, 110, 68, 2, C_INK);
-    if (live) vg_frame(x - 2, y - 2, 114, 72, 2, C_LIME);
+    vg_round(x, y, 110, 66, 8, play ? vg_mix(0x1E1A28, C_MAG, 0.55f + 0.45f * (float)(VZ.beat16 % 4 == 0)) : 0x1E1A28);
+    if (i == UI.mind_sel) vg_frame(x, y, 110, 66, 2, C_INK);
+    if (live) vg_frame(x - 2, y - 2, 114, 70, 2, C_LIME);
     mind_roman(i, b); vg_text(b, x + 55, y + 8, VG_BIG, play ? C_INK : C_AMBER, 1);
     mind_chord_name(i, b); vg_text(b, x + 55, y + 46, VG_SMALL, C_INK, 1);
   }
   for (int t = 0; t < NT; t++) {
-    int x = 8 + t * 58, y = 226, f = TRK_FOLLOW(t), can = SONG.trk[t].engine != E_DRUM && SONG.trk[t].engine != E_OBJ;
+    int x = 8 + t * 58, y = 215, f = TRK_FOLLOW(t), can = SONG.trk[t].engine != E_DRUM && SONG.trk[t].engine != E_OBJ;
     vg_round(x, y, 54, 28, 5, can && f ? vg_mix(0x1E1A28, TCOL[t], 0.75f) : 0x15131D);
     if (t == UI.track) vg_frame(x - 1, y - 1, 56, 30, 2, C_INK);
     scpy(b, vg_itoa(t + 1, n2)); scat(b, " "); scat(b, can ? MF_NAMES[f] : "-");
@@ -3211,7 +3356,7 @@ static void draw_lab(void)
   fft(re, im, TL, 0);
   float mx = 1e-6f, m[48];
   for (int k = 1; k <= 48; k++) { m[k - 1] = vd_sqrt(re[k] * re[k] + im[k] * im[k]); if (m[k - 1] > mx) mx = m[k - 1]; }
-  for (int k = 0; k < 48; k++) { float h = vd_sqrt(m[k] / mx) * 58.0f; vg_rect(330 + k * 3, 250 - (int)h, 2, (int)h + 1, k == 0 ? C_LIME : vg_mix(0x100E16, C_AMBER, 0.8f)); }
+  for (int k = 0; k < 48; k++) { float h = vd_sqrt(m[k] / mx) * 58.0f; vg_rect(330 + k * 3, 243 - (int)h, 2, (int)h + 1, k == 0 ? C_LIME : vg_mix(0x100E16, C_AMBER, 0.8f)); }
   vg_text("HARMONICS", 474, 176, VG_SMALL, C_DIM, 2);
 }
 
@@ -3254,10 +3399,10 @@ static void draw_start(void)
     static const char *const HOW[][2] = {
       { "K1-K6", "pages: HOME SOUND MOD MIX FX SEQ" }, { "DATA", "moves the choice in the middle of the screen" },
       { "PUSH", "does it: plays, picks, switches on or off" }, { "ENC A / B", "track / the bank (HOME, SEQ: walk the grid)" },
-      { "F1-F6", "the same banks, straight" }, { "KNOBS 1-4", "the four values below; tap one: DATA turns it" },
-      { "KEYS, PADS", "play the track, write steps on SEQ" }, { "PLAY STOP REC", "SHIFT: fill, drop, build. PLAY held: this scene stays" },
+      { "F1-F6", "the captions along the bottom; the lit one is open" }, { "KNOBS 1-4", "the four values below; tap one: DATA turns it" },
+      { "KEYS, PADS", "play, write steps on SEQ. VIBE Box: SHIFT + K1-K6 play" }, { "PLAY STOP REC", "SHIFT: fill, drop, build. PLAY held: this scene stays" },
       { "SAVE, OPEN", "tap SONGS at the top (the disk), or HOME F5" }, { "SHIFT + PUSH", "save this song at once" },
-      { "RETURN", "back. SHIFT + RETURN: undo" }, { "HOME", "what every control does on the page" } };
+      { "RETURN", "back. HELD: undo" }, { "HOME", "what every control does on the page" } };
     vg_text("HOW TO PLAY", 240, 10, VG_MED, C_LIME, 1);
     for (int i = 0; i < 12; i++) { vg_text(HOW[i][0], 30, 40 + i * 22, VG_SMALL, C_AMBER, 0); vg_text(HOW[i][1], 170, 40 + i * 22, VG_SMALL, C_INK, 0); }
     vg_text("ANY BUTTON: BACK", 240, 304, VG_SMALL, C_DIM, 1);
@@ -3290,7 +3435,7 @@ static void draw_start(void)
 /* ---- the gate editor: FX F6. Four gates, each a bar of 32 steps, drawn by finger ----------------------------------- */
 static int GED = 0;
 #define GE_Y 98
-#define GE_H 132
+#define GE_H 128
 static int gate_on_track(int t, int g) { for (int k = 0; k < NFX; k++) if (SONG.trk[t].fx[k].type == FX_GATE && (int)(SONG.trk[t].fx[k].p[0] * (NGATE - 1) + 0.5f) == g) return k + 1; return 0; }
 static void gate_put(void)                   /* the curve onto this track: a GATE insert in its first free slot, or off again */
 {
@@ -3333,26 +3478,28 @@ static void draw_gates(void)
 static void draw_home(void)
 {
   char n[8];
-  vg_round(2, 72, 58, 26, 5, UI.whole ? C_INK : 0x1E1A28); vg_text("SCENE", 31, 78, VG_SMALL, UI.whole ? C_BG : C_DIM, 1);      /* tapped: the frame goes round the whole scene */
+  vg_round(2, 69, 58, 21, 5, UI.whole ? C_INK : 0x1E1A28); vg_text("SCENE", 31, 72, VG_SMALL, UI.whole ? C_BG : C_DIM, 1);      /* tapped: the frame goes round the whole scene */
   for (int t = 0; t < NT; t++) {
     int x = 62 + t * 51; track_t *tr = &SONG.trk[t]; int sel = t == UI.track;
-    vg_round(x, 72, 47, 26, 5, sel ? TCOL[t] : vg_mix(0x1E1A28, TCOL[t], CALM ? 0 : SIG.hit[t] * 0.45f));
-    char nm[8]; int i = 0; for (; i < 5 && tr->name[i]; i++) nm[i] = tr->name[i]; nm[i] = 0;
-    vg_text(nm[0] ? nm : vg_itoa(t + 1, n), x + 23, 78, VG_SMALL, sel ? C_BG : tr->mute ? C_AMBER : TCOL[t], 1);
+    vg_round(x, 69, 47, 21, 5, sel ? TCOL[t] : vg_mix(0x1E1A28, TCOL[t], CALM ? 0 : SIG.hit[t] * 0.45f));
+    char nm[8]; int i = 0; for (; i < 7 && tr->name[i]; i++) nm[i] = tr->name[i]; nm[i] = 0; while (i > 3 && vg_text_width(nm, VG_SMALL) > 46) nm[--i] = 0;
+    vg_text(nm[0] ? nm : vg_itoa(t + 1, n), x + 23, 72, VG_SMALL, sel ? C_BG : tr->mute ? C_AMBER : TCOL[t], 1);
   }
   for (int s = 0; s < NCLIP; s++) {
     int y = HS_Y + s * HS_H, live = VZ.playing && ui_scene_on(s);
     vg_round(2, y, 58, HS_H - 2, 4, live ? REQ.hold ? 0xA06010 : 0x6A40A0 : s == UI.sel_clip ? 0x2A2238 : 0x17141F);
-    vg_text(scene_name(s), 6, y, VG_SMALL, live ? C_INK : C_DIM, 0);
+    if (live && VZ.sc_left > 0 && !REQ.hold) { int len = (int)(SONG.scene_follow[s] >> 8 & 0xFF);      /* how much of it is over */
+      if (len > 0 && VZ.sc_left <= len) vg_rect(6, y + HS_H - 4, 50 * (len - VZ.sc_left + 1) / len, 2, C_LIME); }
+    vg_text(scene_name(s), 6, y - 1, VG_SMALL, live ? C_INK : C_DIM, 0);
     for (int t = 0; t < NT; t++) {
       int x = 62 + t * 51; clip_t *c = &SONG.clip[t][s]; int pl = ui_plays(t) == s;
       uint32_t col = c->used ? vg_mix(0x241F30, TCOL[t], pl ? CALM ? 1.0f : 0.6f + 0.4f * SIG.env[t] : CALM ? 0.35f : 0.45f) : pl ? vg_mix(0x121018, TCOL[t], 0.25f) : 0x121018;
       if (pl && !CALM && SIG.hit[t] > 0.05f) col = vg_mix(col, 0xFFFFFF, SIG.hit[t] * 0.35f);
       vg_round(x, y, 47, HS_H - 2, 4, col);
-      if (pl && WANT[t] != 0) vg_tri(x + 5, y + 4, x + 5, y + 13, x + 12, y + 8, c->used ? C_BG : TCOL[t]);
+      if (pl && WANT[t] != 0) vg_tri(x + 5, y + 3, x + 5, y + 11, x + 12, y + 7, c->used ? C_BG : TCOL[t]);
       if (VZ.playing && (VZ.beat16 & 2)) {                 /* waits for the bar: blinks with the beat */
-        if (WANT[t] == s + 1) vg_tri(x + 5, y + 4, x + 5, y + 13, x + 12, y + 8, C_INK);
-        else if (pl && WANT[t] == 0) vg_rect(x + 5, y + 5, 8, 8, C_BG); }
+        if (WANT[t] == s + 1) vg_tri(x + 5, y + 3, x + 5, y + 11, x + 12, y + 7, C_INK);
+        else if (pl && WANT[t] == 0) vg_rect(x + 5, y + 4, 7, 7, C_BG); }
       if (t == UI.track && s == UI.sel_clip && !UI.whole) vg_frame(x - 1, y - 1, 49, HS_H, 2, C_INK);
     }
     if (UI.whole && s == UI.sel_clip) vg_frame(0, y - 1, 472, HS_H, 2, C_INK);
@@ -3364,7 +3511,7 @@ static void draw_home(void)
 /* ---- the screens over the page ------------------------------------------------------------------------------------- */
 static void draw_over(void)
 {
-  vg_rect(0, 68, 480, 190, 0x0E0C14);
+  vg_rect(0, 68, 480, 178, 0x0E0C14);
   char n[8];
   if (UI.over == OV_FILE) {
     char t[48]; scpy(t, "THIS SONG: "); scat(t, SONG_NAME[0] ? SONG_NAME : "NO NAME"); vg_text(t, 10, 76, VG_BOLD, C_INK, 0);
@@ -3393,14 +3540,14 @@ static void draw_over(void)
     if (samp_recording() == t + 1) { vg_circle(300, 80, 6, (UI.frame / 15) & 1 ? C_MAG : 0x4A2236); }
     vg_text(SMP_WHERE, 10, 94, VG_SMALL, C_DIM, 0);
     int top = smp_top();
-    for (int i = top; i < top + 6 && i < SMP_N; i++) { int y = 112 + (i - top) * 24, sel = i == UI.over_sel, k = SMP_ROW[i].kind; char nm[60]; const char *s = smp_text(i);
+    for (int i = top; i < top + 6 && i < SMP_N; i++) { int y = 110 + (i - top) * 22, sel = i == UI.over_sel, k = SMP_ROW[i].kind; char nm[60]; const char *s = smp_text(i);
       if (k == SM_DIR && SMP_ROW[0].kind == SM_REC_SONG) { while (*s) s++; s++; }                /* a source: its label after its key */
       int q = 0; for (; *s && q < 52; s++) { unsigned char c = (unsigned char)*s; if ((c & 0xC0) == 0x80) continue; nm[q++] = c >= 0x80 ? '?' : (char)(c >= 'a' && c <= 'z' ? c - 32 : c); } nm[q] = 0;
-      vg_round(8, y, 456, 22, 5, sel ? 0x2A2238 : 0x17141F); if (sel) vg_frame(8, y, 456, 22, 2, C_MAG);
+      vg_round(8, y, 456, 20, 5, sel ? 0x2A2238 : 0x17141F); if (sel) vg_frame(8, y, 456, 20, 2, C_MAG);
       int x = 18; if (k == SM_DIR) { vg_rect(16, y + 8, 14, 9, C_AMBER); vg_rect(16, y + 5, 7, 4, C_AMBER); x = 38; } else if (k == SM_REC_SONG || k == SM_REC_IN) { vg_circle(22, y + 11, 5, C_MAG); x = 38; } else if (k == SM_FILE) { for (int z = 0; z < 5; z++) { int hh = (int[]){ 3, 7, 5, 8, 3 }[z]; vg_rect(16 + z * 3, y + 11 - hh, 2, hh * 2, TCOL[t]); } x = 38; }
       vg_text(nm, x, y + 4, VG_SMALL, C_INK, 0);
       if (sel) vg_text(k == SM_FILE ? "PUSH: TAKE IT" : k == SM_DIR ? "PUSH: OPEN" : k <= SM_REC_IN ? "PUSH: RECORD" : "PUSH", 456, y + 4, VG_SMALL, C_LIME, 2); }
-    if (SMP_N > 6) { int hh = 144 * 6 / SMP_N; vg_rect(470, 112, 4, 144, 0x1A1722); vg_rect(470, 112 + (144 - hh) * top / (SMP_N - 6), 4, hh, C_DIM); }
+    if (SMP_N > 6) { int hh = 132 * 6 / SMP_N; vg_rect(470, 110, 4, 132, 0x1A1722); vg_rect(470, 110 + (132 - hh) * top / (SMP_N - 6), 4, hh, C_DIM); }
     return;
   }
   if (UI.over == OV_NAME) {
@@ -3408,7 +3555,7 @@ static void draw_over(void)
     vg_text(UI.browse_from ? "NAME THE SONG" : "NAME THE TRACK", 10, 70, VG_SMALL, C_DIM, 0);
     vg_round(10, 88, 300, 24, 5, 0x1E1A28); vg_text(s, 18, 92, VG_BOLD, C_INK, 0);
     if ((UI.frame / 15) & 1) vg_rect(20 + vg_text_width(s, VG_BOLD), 92, 2, 16, C_MAG);
-    for (int c = 0; c < 40; c++) { int x = 10 + (c % 10) * 46, y = 116 + (c / 10) * 32, sel = c == UI.over_sel;
+    for (int c = 0; c < 40; c++) { int x = 10 + (c % 10) * 46, y = 114 + (c / 10) * 32, sel = c == UI.over_sel;
       char t[2] = { NCH[c], 0 }; vg_round(x, y, 42, 28, 5, sel ? C_MAG : 0x1E1A28);
       vg_text(c == 36 ? "SPC" : t, x + 21, y + 6, VG_BOLD, sel ? C_BG : C_INK, 1); }
     return;
@@ -3428,44 +3575,95 @@ static void draw_over(void)
 }
 
 /* ---- one line under the page: what the hands do here ---------------------------------------------------------------- */
+static const char *tool_hint(void)
+{
+  static char b[80]; scpy(b, TOOLS[UI.tool].name); scat(b, tool_on() ? "   PUSH: KEEP IT   RETURN: TAKE IT BACK   DATA: ANOTHER" : ":  PUSH: TRY IT   DATA: ANOTHER TOOL   A B: STEP, ROW"); return b;
+}
+/* a song from NEW SONG: what usually comes next, on HOME, until it is saved */
+static const char *guide_next(void)
+{
+  if (!UI.guide) return 0;
+  if (SLOT_NOW >= 0) { UI.guide = 0; return 0; }
+  int ns = scenes_used(), nt = 0; for (int t = 0; t < NT; t++) for (int s = 0; s < NCLIP; s++) if (SONG.clip[t][s].used) { nt++; break; }
+  if (!ns) return "K6, AND WRITE THE FIRST STEPS";
+  if (nt < 2) return "A TO ANOTHER TRACK, K2: ITS SOUND, K6: ITS STEPS";
+  if (ns < 2) return UI.whole ? "SHIFT + F6 CLONES THIS SCENE, THEN CHANGE THE CLONE" : "A SECOND PART. TURN A LEFT TO THE WHOLE SCENE";
+  if (!song_goes() && !REQ.hold) return "TURN KNOB 4 TO THE SONG: THE SCENES PLAY IN A ROW";
+  return REQ.hold ? 0 : "F2: HOW LONG EACH SCENE IS.   F5: SAVE THE SONG";
+}
 static void draw_hint(void)
 {
   const char *h = 0;
   if (UI.over == OV_FILE) h = "TAP A SONG OR TURN DATA   THEN OPEN OR SAVE";
   else if (UI.over == OV_NAME) h = "TAP LETTERS OR DATA + PUSH   F6 DONE";
-  else if (UI.over == OV_BROWSE || UI.over == OV_SAMP) return;
+  else if (UI.over == OV_BROWSE) h = "DATA: HEAR ANOTHER   PUSH: KEEP IT   RETURN: AS IT WAS";
+  else if (UI.over == OV_SAMP) return;
   else if (KP >= 0) { static char b[64]; const ctl *c = &cur_bank(0)->c[KP]; scpy(b, "DATA TURNS "); scat(b, c->kind == K_TOOL ? TOOLS[UI.tool].param[c->slot] : c->name); scat(b, "   PUSH: DONE");
-    int w = vg_text_width(b, VG_SMALL) + 20, gates = UI.page == PG_FX && UI.bank[PG_FX] == 5 && !UI.mind && !UI.lab && !UI.clips, gy = gates ? GE_Y + GE_H + 1 : 239, gx = gates ? 472 - w / 2 : 240;
-    vg_round(gx - w / 2, gy, w, 18, 5, 0x1C2A12);                                                      /* over whatever the page has there (GATES: beside its button) */
-    vg_text(b, gx, gy + 2, VG_SMALL, C_LIME, 1); return; }
-  else if (UI.mind || UI.lab || UI.clips) return;
+    vg_text(b, 240, 283, VG_SMALL, C_LIME, 1); return; }
+  else if (UI.mind) h = "DATA: A CHORD   PUSH: HOLD IT   B: A STYLE   RETURN: BACK";
+  else if (UI.lab) h = "DATA: A TABLE   PUSH: ONTO OSC A   RETURN: BACK";
+  else if (UI.clips) return;
   else switch (UI.page) {
     case PG_HOME: return;                                  /* under the values: there is room there */
-    case PG_SEQ: h = UI.shift ? "NOW F1-F6: COPY  PASTE  DOUBLE  DUP ROW  SOLO ROW  CLEAR" : UI.bank[PG_SEQ] == 5 ? (tool_on() ? "PUSH: KEEP IT   RETURN: TAKE IT BACK   DATA: ANOTHER TOOL" : "DATA: A TOOL   PUSH: TRY IT   B: ROW   A: STEP") : "A: STEP   B: ROW   PUSH: ON / OFF   DATA: TRACK"; break;
-    case PG_SOUND: h = is_drum() ? "DATA: A SOUND   PUSH: INSTRUMENT   F5 F6: KIT" : "DATA: PRESETS   PUSH: INSTRUMENT   B: BANK"; break;
-    case PG_ENV: case PG_MOD: h = cur_bank(0) == &B_MOD[2] ? "DATA: A ROW   B: BANK   A: TRACK" : is_drum() ? "DATA OR B: BANK   F1-F4 AGAIN: SOUNDS 5-8" : "DATA OR B: BANK   A: TRACK"; break;
-    case PG_FX: h = UI.bank[PG_FX] == 5 ? 0 : UI.bank[PG_FX] < 3 ? "DATA: THE EFFECT   B: BANK   HOLD A TRICK" : UI.bank[PG_FX] == 3 ? "DATA: A TRICK   PUSH: ON / OFF   OR HOLD ONE" : "DATA OR B: BANK   HOLD A TRICK"; break;
-    case PG_MIX: h = "DATA: TRACK   F5: MUTE   F6: SOLO   DRAG A FADER"; break;
+    case PG_SEQ: h = UI.shift ? "NOW F1-F6: COPY  PASTE  DOUBLE  DUP ROW  SOLO ROW  CLEAR" : UI.bank[PG_SEQ] == 5 ? tool_hint() : "A: STEP   B: ROW   PUSH: ON / OFF   DATA: TRACK"; break;
+    case PG_SOUND: h = UI.shift ? "NOW B: ROLL A NEW SOUND   LEFT: THE LAST ONES" : is_drum() ? "DATA: A SOUND   SHIFT + B: ROLL IT   F5 F6: KIT" : "DATA: PRESETS   SHIFT + B: ROLL ONE   PUSH: INSTRUMENT"; break;
+    case PG_ENV: case PG_MOD: h = cur_bank(0) == &B_MOD[2] ? "DATA: A ROW   B: BANK   PUSH: HEAR IT" : is_drum() ? "B: BANK   F1-F4 AGAIN: SOUNDS 5-8   PUSH: HEAR IT" : "B: BANK   A: TRACK   PUSH: HEAR IT"; break;
+    case PG_FX: h = UI.bank[PG_FX] == 5 ? 0 : UI.bank[PG_FX] < 3 ? "DATA: THE EFFECT   PUSH: IN / OUT   HOLD A TRICK" : UI.bank[PG_FX] == 3 ? "DATA: A TRICK   PUSH: ON / OFF   OR HOLD ONE" : "B: BANK   PUSH: HEAR IT   HOLD A TRICK"; break;
+    case PG_MIX: h = "A: TRACK   DATA: ITS LEVEL   PUSH: MUTE   DRAG A FADER"; break;
   }
   uint32_t hc = 0x9A94A8; if (UI.demo && !UI.over && (UI.frame / 90) % 2) { h = "DEMO: TOUCH ANYTHING TO TAKE OVER"; hc = C_LIME; }
-  if (h) { int w = vg_text_width(h, VG_SMALL) + 16; vg_rect_a(240 - w / 2, 243, w, 15, C_BG, 0.6f); vg_text(h, 240, 245, VG_SMALL, hc, 1); }     /* readable over any picture */
+  if (h) vg_text(h, 240, 283, VG_SMALL, hc, 1);
 }
 
+/* the captions of F1-F6 along the bottom, each over its key: the bank you are on is lit. (The keys of a VIBE Box carry no print) */
+static int f_lit(int i)                                  /* 1: the bank shown, 2: a switch that is on */
+{
+  if (UI.mind) return i == 0 && MIND_ON ? 2 : 0;
+  if (UI.lab) return i == UI.lab_bank;
+  if (UI.clips) return i == UI.sel_clip;
+  if (UI.over || UI.shift) return 0;
+  int pg = UI.page, b = UI.bank[pg], e = (int)SONG.trk[UI.track].engine;
+  if (pg == PG_ENV || pg == PG_MOD) {
+    if (e == E_OBJ) return pg == PG_MOD && b == i;
+    if (e == E_DRUM) return i < 4 && pg == (i < 2 ? PG_ENV : PG_MOD) && (b & 7) >> 1 == (i & 1);
+    return i < 2 ? pg == PG_ENV && ((b & 7) != 0) == i : pg == PG_MOD && b == i - 2; }
+  if (pg == PG_MIX && i >= 4) return (i == 4 ? SONG.trk[UI.track].mute : SONG.trk[UI.track].solo) ? 2 : 0;
+  if (pg == PG_SOUND && is_drum() && i >= 4) return 0;
+  return FCAP[i][0] && (b == i || b == 6 + i);
+}
+static void draw_fkeys(void)
+{
+  for (int i = 0; i < 6; i++) { int x = 2 + i * 80, on = f_lit(i), sh = UI.shift && FCAP[i][0] && !UI.over && !UI.mind && !UI.lab && !UI.clips && (UI.page == PG_HOME || UI.page == PG_SEQ || UI.page == PG_SOUND);
+    vg_round(x, 299, 76, 19, 4, on == 2 || sh ? C_AMBER : on ? TCOL[UI.track] : FCAP[i][0] ? 0x2A2436 : 0x17151F);
+    if (FCAP[i][0]) vg_text(FCAP[i], x + 38, 301, VG_SMALL, on || sh ? C_BG : 0xC8C0D4, 1); }
+}
+
+/* no keys on the VIBE Box: there SHIFT + K1-K6 play notes, the host's PLAY KEYS. It is told the song's key and the scale it knows that is nearest; on a drum track its six keys are the first six sounds */
+static void play_keys_scale(void)
+{
+  static int was = -1; int dr = is_drum(), now = dr ? 9999 : (int)SONG.key << 8 | (int)SONG.scale; if (now == was) return; was = now;
+  if (dr) { vibe_scale_set(0, VIBE_SCALE_CHROMATIC, 0); return; }
+  static const uint16_t SC[10] = { 0xAB5, 0x5AD, 0x6AD, 0x5AB, 0x6B5, 0x9AD, 0x295, 0x4A9, 0x4E9, 0xFFF };       /* bit n: n semitones over the key */
+  const uint8_t *t = scale_tab((int)SONG.scale); uint32_t m = 0; for (int i = 0; i < t[0]; i++) m |= 1u << (t[1 + i] % 12);
+  int best = 0, bd = 99; for (int i = 0; i < 10; i++) { uint32_t x = m ^ SC[i]; int c = 0; for (; x; x &= x - 1) c++; if (c < bd) bd = c, best = i; }
+  vibe_scale_set((int)SONG.key % 12, best, 0);
+}
 void vibe_on_draw(uint16_t *fb)
 {
-  UI.frame++; want_tick(); rec_arm(); stage_tick(); kp_check(); push_hold(); play_hold(); rows_fit();
+  UI.frame++; want_tick(); rec_arm(); stage_tick(); kp_check(); push_hold(); play_hold(); return_hold(); rows_fit();
   { static int last, still; int now = (int)(vibe_frames() / 1600u);      /* 30 a second of sound, however often the host draws: the toasts */
     if (now != last) { UI.tick += clampi(now - last, 0, 60); last = now; still = 0; }
     else if (++still > 10) UI.tick++; }              /* the sound is not running (yet): by the pictures */
   if (hear_n >= 0 && UI.tick >= hear_t) hear_end();
   draw_target(fb, VIBE_SCREEN_W, VIBE_SCREEN_H);
   if (UI.frame % 4 == 0) labels();
+  if (!UI.start) play_keys_scale();
   if (WAVE_DIRTY && UI.frame % 3 == 0) wave_rebuild();
   lab_step();
   io_draw();
   demo_tick();
   cat_tick();
-  samp_tick(); sources_follow();
+  samp_tick(); sources_follow(); roll_tick();
   { static uint32_t dr; if (VZ.drops != dr) { dr = VZ.drops; UI.builds = 0; } }   /* a drop forgives every build */
   if (UI.dirty && !UI.demo) { UNSAVED = 1; SONG_CHANGED = 1; }
   if (UI.dirty && UI.frame % 600 == 0) { song_save(-1); UI.dirty = 0; }
@@ -3502,15 +3700,16 @@ void vibe_on_draw(uint16_t *fb)
   }
   draw_wipe();
   { int mx = cat_mantis_x(); if (mx > 0) mantis_draw((float)mx, 37.0f, 0.75f, VZ.beat16); }       /* the mantis runs along the top, over everything there */
-  draw_hint();
-  draw_encoders();
+  draw_encoders(); draw_hint(); draw_fkeys();
   if (UI.page == PG_HOME && !UI.over && !UI.mind && !UI.lab && KP < 0) {
     const char *a = UI.shift ? UI.whole ? "NOW F1-F6: THIS SCENE" : "NOW F1-F6: THIS CLIP" : UI.whole ? "SHIFT, F1-F6: THIS SCENE" : "SHIFT, F1-F6: THIS CLIP",
-      *b = UI.shift ? "PADS 9-16: A CLIP ON / OFF" : UI.whole ? "K6: STEPS   PUSH: PLAY IT   A: BACK TO CLIPS" : KNOBS_PUSH == 2 ? "PUSH A: TRACK   B: CLIP   DATA: SCENE" : KNOBS_PUSH ? "PUSH 1: TRACK  2: CLIP  3: SCENE  4: MUTE" : "A B: MOVE   K6: STEPS   PUSH: PLAY SCENE";
-    vg_text(a, 10, 301, VG_SMALL, C_AMBER, 0); vg_text(b, 470, 301, VG_SMALL, 0x8A8498, 2); }
+      *b = UI.shift ? "PADS 9-16: A CLIP ON / OFF" : UI.bank[PG_HOME] == 1 ? "F2 AGAIN: THE CLIP, ITS NAME, AUTOMATION" : UI.bank[PG_HOME] == 3 ? "F4 AGAIN: LIGHT SHOW, KEYS, REC SNAP" : UI.whole ? "K6: STEPS   PUSH: PLAY IT   A: BACK TO CLIPS" : KNOBS_PUSH == 2 ? "PUSH A: TRACK   B: CLIP   DATA: SCENE" : KNOBS_PUSH ? "PUSH 1: TRACK  2: CLIP  3: SCENE  4: MUTE" : "A B: MOVE   K6: STEPS   PUSH: PLAY SCENE";
+    const char *g = UI.shift || UI.bank[PG_HOME] ? 0 : guide_next();
+    if (g) { vg_text("NEXT:", 10, 283, VG_SMALL, C_LIME, 0); vg_text(g, 48, 283, VG_SMALL, C_INK, 0); }
+    else { vg_text(a, 10, 283, VG_SMALL, C_AMBER, 0); vg_text(b, 470, 283, VG_SMALL, 0x9A94A8, 2); } }
   if (UI.tick < UI.toast_until) {                     /* the toast pops up, settles, and fades: the box to half its light, its letters stay dark, so it reads to the end */
     int age = 50 - (UI.toast_until - UI.tick); float in = ease((float)age / 7.0f), out = clampf((float)(UI.toast_until - UI.tick) / 14.0f, 0, 1);
-    int w = (int)((float)(vg_text_width(UI.toast, VG_BOLD) + 24) * (0.7f + 0.3f * in)), y = (UI.over == OV_FILE ? 274 : UI.page == PG_HOME && !UI.over && !UI.mind ? 291 : 208) + (int)((1.0f - in) * 10.0f);   /* (not over the songs' buttons, nor the clips) */
+    int w = (int)((float)(vg_text_width(UI.toast, VG_BOLD) + 24) * (0.7f + 0.3f * in)), y = (UI.over == OV_FILE || (UI.page == PG_HOME && !UI.over && !UI.mind) ? 247 : 208) + (int)((1.0f - in) * 10.0f);   /* (not over the songs' buttons, nor the clips) */
     vg_round(240 - w / 2, y, w, 28, 8, vg_mix(C_BG, C_INK, 0.5f + 0.5f * out));
     if (in > 0.6f) vg_text(UI.toast, 240, y + 6, VG_BOLD, C_BG, 1);
   }

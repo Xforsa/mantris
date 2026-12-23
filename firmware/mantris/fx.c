@@ -7,14 +7,14 @@
 
 const char *const FX_NAMES[FX_COUNT] = { "-", "DIST", "CRUSH", "EQ", "CHORUS", "PHASER", "FLANGER", "FREQ SHIFT", "COMP",
   "DELAY", "FREEZE", "PITCH", "GATE", "WIDTH", "PUNCH", "REVERB", "PUMP", "RESONATE", "FILTER", "BIG HALL",
-  "TRANSIENT", "TAPE", "LOSSY", "SPIRAL", "GRIND", "GRAINS", "VOWEL", "TREMOLO", "AMP", "BLUR", "LOOPER" };
+  "TRANSIENT", "TAPE", "LOSSY", "SPIRAL", "GRIND", "GRAINS", "VOWEL", "TREMOLO", "AMP", "BLUR", "LOOPER", "RUMBLE", "SPRING" };
 const float FX_DEF[FX_COUNT][4] = { { 0 }, { 0.3f, 0, 0.7f, 0.6f }, { 0.4f, 0.2f, 1, 0 }, { 0.5f, 0.5f, 0.5f, 0.5f }, { 0.3f, 0.5f, 0.5f, 0.5f },
   { 0.3f, 0.6f, 0.5f, 0.5f }, { 0.2f, 0.6f, 0.5f, 0.6f }, { 0.55f, 0.5f, 0.2f, 0 }, { 0.5f, 0.3f, 0.4f, 1 }, { 0.4f, 0.4f, 0.3f, 0.5f },
   { 0, 0.4f, 0.5f, 1 }, { 0.5f, 1.0f / 6.0f, 0.3f, 0 }, { 0, 0.8f, 0.33f, 0 }, { 0.5f, 0.3f, 0, 0 }, { 0.4f, 0.3f, 0.4f, 0.3f }, { 0.5f, 0.5f, 0.3f, 0.2f }, { 0.8f, 0.4f, 0.5f, 0 },
   { 0.0f, 0.6f, 0.5f, 0.4f }, { 0.5f, 0.5f, 0.4f, 0.0f }, { 0.6f, 0.7f, 0.4f, 0.35f },
   { 0.75f, 0.5f, 0.0f, 1.0f }, { 0.35f, 0.4f, 0.4f, 0.3f }, { 0.5f, 0.3f, 0.3f, 1.0f }, { 0.4f, 0.65f, 0.6f, 0.4f }, { 0.5f, 0.5f, 0.4f, 0.8f },
   { 0.4f, 0.75f, 0.4f, 0.4f }, { 0.3f, 0.4f, 0.5f, 0.8f }, { 0.45f, 0.6f, 0.0f, 0.3f }, { 0.5f, 0.5f, 0.5f, 0.3f }, { 0.5f, 0.5f, 0.4f, 0.5f },
-  { 0.0f, 0.67f, 0.5f, 1.0f } };
+  { 0.0f, 0.67f, 0.5f, 1.0f }, { 0.6f, 0.5f, 0.35f, 0.8f }, { 0.5f, 0.65f, 0.6f, 0.4f } };
 const char *const DIST_NAMES[6] = { "WARM", "HARD", "FOLD", "TUBE", "RECTIFY", "SINE" };
 
 static float SR = 48000.0f, ISR = 1.0f / 48000.0f;
@@ -617,6 +617,59 @@ static void insert_run(int t, int k, float *L, float *R, int n)
       z->gage[0] += vd_absf(sp); if (z->gage[0] >= len) z->gage[0] -= len;
       float m = z->env * mix;
       L[i] = lerpf(L[i], yl, m); R[i] = lerpf(R[i], yr, m);
+    } break; }
+  case FX_RUMBLE: {                        /* the low roar between the kicks, made of the kick itself: a dark hall, driven, only its bottom kept,
+                                              and it steps aside for each kick. On a track with no kicks: of what the track plays */
+    static const int LN[8] = { 2503, 3301, 4201, 5101, 6203, 7307, 8501, 9601 };
+    float amt = p[0] * p[0] * 3.4f, rt = 0.3f * vd_exp2(p[1] * 3.4f), fc = 62.0f * vd_exp2(p[2] * 3.0f), duck = p[3], dr = 5.0f + p[2] * 9.0f, sc = SR / 44100.0f < 1.13f ? SR / 44100.0f : 1.13f;
+    float dmp = 1.0f - vd_coef(1.0f / (6.2832f * 900.0f), SR), hpk = 1.0f - vd_coef(1.0f / (6.2832f * 24.0f), SR);
+    float g8[8]; for (int q = 0; q < 8; q++) g8[q] = vd_exp2(-9.97f * (float)LN[q] / 44100.0f / rt);     /* each line loses 60 dB in rt */
+    if (z->cnt < 0) z->cnt = 0;
+    if ((z->cnt++ & 7) == 0) { vd_svf_set(&z->c[0], fc * 1.3f, 0.7f, SR); vd_svf_set(&z->c[1], fc, 0.62f, SR); vd_svf_set(&z->c[2], 30.0f + p[2] * 40.0f, 0.7f, SR); }
+    float atk = 1.0f - vd_coef(0.002f, SR), rel = 1.0f - vd_coef(0.045f + 0.05f * clampf(140.0f / (SEQ.bpm > 40 ? SEQ.bpm : 120.0f), 0.5f, 2.0f), SR);
+    int own = SONG.trk[t].engine == E_DRUM; const float *kd = kick_dry(t);
+    for (int i = 0; i < n; i++) {
+      float src = own ? kd[i] : (L[i] + R[i]) * 0.5f, in = src * 0.5f, o[8], hs = 0;
+      for (int q = 0; q < 8; q++) {
+        float *b = q < 4 ? z->bufL + q * 11000 : z->bufR + (q - 4) * 11000;
+        o[q] = ring_read(b, 10900, (float)z->anchor - (float)LN[q] * sc);
+        z->s[q] = flushf(z->s[q] + (o[q] - z->s[q]) * dmp); hs += z->s[q] * g8[q];
+      }
+      hs *= 0.25f;
+      for (int q = 0; q < 8; q++) { float *b = q < 4 ? z->bufL + q * 11000 : z->bufR + (q - 4) * 11000; b[z->anchor] = z->s[q] * g8[q] - hs + ((q & 1) ? -in : in); }
+      z->anchor = (z->anchor + 1) % 10900;
+      float m = (o[0] - o[1] + o[2] - o[3] + o[4] - o[5] + o[6] - o[7]) * 0.35f, sd = (o[0] + o[1] - o[4] - o[5]) * 0.35f;
+      m = vd_svf_tick(&z->f[2], &z->c[2], m).hp;
+      m = vd_tanh(vd_svf_tick(&z->f[0], &z->c[0], m).lp * dr) * 0.45f;     /* its bottom, driven, and the drive's own fizz off again */
+      m = vd_svf_tick(&z->f[1], &z->c[1], m).lp;
+      z->smp[0] = flushf(z->smp[0] + (sd - z->smp[0]) * dmp * 0.25f); z->smp[1] = flushf(z->smp[1] + (z->smp[0] - z->smp[1]) * hpk * 6.0f);
+      sd = (z->smp[0] - z->smp[1]) * 0.12f;                              /* the very bottom stays in the middle */
+      float a = vd_absf(src) * 2.2f; if (a > 1) a = 1;
+      z->env += (a - z->env) * (a > z->env ? atk : rel);
+      float gd = clampf(1.0f - duck * z->env * 1.15f, 0, 1); gd *= gd;
+      L[i] += (m + sd) * amt * gd; R[i] += (m - sd) * amt * gd;
+    } break; }
+  case FX_SPRING: {                        /* two springs in a box: every trip down the coil smears the lows behind the highs, the "drip" */
+    float tens = p[0], g = 0.72f + p[1] * 0.24f, a = 0.45f + p[2] * 0.3f, mix = p[3];
+    enum { NA = 44, ST = 4 };                                            /* allpasses in a row, each four samples long: they chirp up to 6 kHz */
+    float D[2]; for (int c = 0; c < 2; c++) D[c] = (0.062f - tens * 0.034f) * (c ? 1.13f : 1.0f) * SR;
+    float lk = 1.0f - vd_coef(1.0f / (6.2832f * 6500.0f), SR), hk = 1.0f - vd_coef(1.0f / (6.2832f * 240.0f), SR);
+    float lin = 1.0f - vd_coef(1.0f / (6.2832f * 12000.0f), SR), hin = 1.0f - vd_coef(1.0f / (6.2832f * 90.0f), SR);      /* a trip costs little: the tone is taken on the way out */
+    for (int i = 0; i < n; i++) {
+      float x = (L[i] + R[i]) * 0.5f, w[2]; z->s[12] = flushf(z->s[12] + (x - z->s[12]) * hk); x -= z->s[12]; z->ph += 0.7f * ISR; if (z->ph >= 1) z->ph -= 1;
+      for (int c = 0; c < 2; c++) {
+        float *b = c ? z->bufR : z->bufL, *s = z->s + c * 6;
+        float bk = ring_read(b, 9000, (float)z->anchor - D[c] * (1.0f + 0.0015f * vd_sin(z->ph + (float)c * 0.4f)));
+        float y = x * 1.4f - bk * g;
+        float *ap = b + 10000; int k0 = z->w;                          /* a chain of stretched allpasses, one ring of four samples each */
+        for (int q = 0; q < NA; q++) { float *m = ap + q * ST + k0, v = y + a * *m; float out = *m - a * v; *m = v; y = out; }
+        s[0] += (y - s[0]) * lin; s[2] += (s[0] - s[2]) * hin;
+        y = s[0] - s[2]; b[z->anchor] = flushf(vd_tanh(y)); s[1] += (y - s[1]) * lk; z->smp[c] += (s[1] - z->smp[c]) * lk; w[c] = z->smp[c];
+      }
+      for (int c = 0; c < 2; c++) for (int q = 0; q < 3; q++) z->s[c * 6 + q] = flushf(z->s[c * 6 + q]);
+      z->anchor = (z->anchor + 1) % 9000; z->w = (z->w + 1) & (ST - 1);
+      float wl = w[0] + w[1] * 0.35f, wr = w[1] + w[0] * 0.35f;
+      L[i] = L[i] * (1.0f - mix * 0.5f) + wl * mix * 2.6f; R[i] = R[i] * (1.0f - mix * 0.5f) + wr * mix * 2.6f;
     } break; }
   }
 }

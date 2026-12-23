@@ -121,7 +121,7 @@ static uint32_t join_seen[NT], clip_seen[NT], scene_seen, play_seen, aud_seen;
 static int playing;
 static double tick;                 /* now */
 static double horizon;              /* everything before it is scheduled */
-static int scene_cur = -1, scene_bars = 0;
+static int scene_cur = -1, scene_bars = 0; static uint32_t scene_f;      /* the scene, the bars it has left, and the length and THEN they were counted from */
 static int scene_wait;              /* a scene was picked while playing: it starts at the next bar, and its bars count from there */
 static double scene_bar_next = 0, scene_t0 = 0;      /* the scene's next bar, and the tick it began at */
 static uint32_t rng = 0x1234567u;
@@ -147,6 +147,7 @@ void seq_init(float sr)
   for (int t = 0; t < NT; t++) { VZ.cur_clip[t] = -1; AUT_S[t][0] = AUT_S[t][1] = -1; }
 }
 
+volatile float REC_SKIP[NT][NROW]; volatile uint32_t REC_SKIPN[NT][NROW]; static uint32_t skip_seen[NT][NROW];
 static void push(int t, double when, int on, int note, int row, float vel, uint32_t lock, int legato)
 {
   if (PQN[t] >= NPEND) return;
@@ -167,6 +168,7 @@ static void clip_start(int t, int c, double t0)
     PQN[t] = k;
   }
   cur_clip[t] = c; clip_t0[t] = t0; VZ.clip_start[t] = (float)t0; AUT_LAUNCH[t]++;
+  for (int r = 0; r < NROW; r++) skip_seen[t][r] = REC_SKIPN[t][r];
   if (c < 0) return;
   const clip_t *cl = &SONG.clip[t][c];
   for (int r = 0; r < NROW; r++) {
@@ -230,6 +232,7 @@ static void row_step(int t, int r, const clip_t *cl, double g, int any_solo)
   rp->pos = np;
   rp->next = g + tps;
 
+  { uint32_t (*seen)[NROW] = skip_seen; if (seen[t][r] != REC_SKIPN[t][r]) { double d = g - (double)REC_SKIP[t][r]; if (d > -0.5 * tps) seen[t][r] = REC_SKIPN[t][r]; if (d > -0.5 * tps && d < 0.5 * tps) return; } }
   int vel = S_VEL(s);
   if (!vel || R_MUTE(rw) || (any_solo && !R_SOLO(rw))) return;
   int c = S_COND(s);
@@ -306,8 +309,8 @@ static void sched(double h)
 static void scene_set(int s)
 {
   scene_cur = s; VZ.scene = s;
-  uint32_t f = SONG.scene_follow[s];
-  scene_bars = (f & 0xFF) ? (int)(f >> 8 & 0xFF) : 0;
+  uint32_t f = SONG.scene_follow[s]; scene_f = f & 0xFFFF;
+  scene_bars = (f & 0xFF) ? (int)(f >> 8 & 0xFF) : 0; VZ.sc_left = scene_bars;
 }
 /* the clips of a scene are next; one that stops the tracks it has no clip for stops them */
 static uint8_t by_hand[NT];               /* clips started or stopped one by one: the song playing itself leaves them, until a scene is played */
@@ -366,7 +369,7 @@ static void fresh_song(int opened)
     VZ.cur_clip[t] = cur_clip[t]; any |= cur_clip[t] >= 0; }
   scene_wait = 0; seq_all_off();
   if (any) return;
-  scene_cur = -1; VZ.scene = -1; scene_bars = 0;
+  scene_cur = -1; VZ.scene = -1; scene_bars = 0; VZ.sc_left = 0;
   if (opened && playing) for (int s = 0; s < NCLIP; s++) if (!scene_blank(s)) { scene_next(s); scene_wait = 1; break; }
 }
 
@@ -462,6 +465,10 @@ void seq_block(int n)
     if (scene_wait) { scene_wait = 0; scene_bar_next = nb + BAR; scene_t0 = nb; }        /* the picked scene's first bar */
     else if (nb >= scene_bar_next) {
       scene_bar_next = nb + BAR;
+      uint32_t f = scene_cur >= 0 ? SONG.scene_follow[scene_cur] & 0xFFFF : 0;
+      if (f != scene_f) {                    /* its length was changed while it plays: counted anew from where the scene began */
+        int len = f & 0xFF ? (int)(f >> 8) : 0, e = (int)((nb - scene_t0) / BAR + 0.5); if (e < 1) e = 1;
+        scene_f = f; scene_bars = len ? len - (e - 1) % len : 0; }
       int over = scene_bars > 0 && --scene_bars == 0;
       if (over && REQ.hold) scene_bars = (int)(SONG.scene_follow[scene_cur >= 0 ? scene_cur : 0] >> 8 & 0xFF);      /* held: its bars again; let go, the song goes on at their end */
       else if (over) {
@@ -470,6 +477,7 @@ void seq_block(int n)
         int own = 0; for (int t = 0; t < NT; t++) own += by_hand[t];
         if (s >= 0 && s < NCLIP && own < NT) { scene_next(s); scene_t0 = nb; }            /* (every track picked by hand: no scene to go on from) */
       }
+      VZ.sc_left = scene_bars;
     }
     for (int t = 0; t < NT; t++) if (next_clip[t] != -2) {
       /* the old clip may already have steps scheduled at or after the bar: drop those note-ons */

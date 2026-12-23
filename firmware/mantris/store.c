@@ -1,6 +1,7 @@
 /* MANTRIS - saving and loading the song: the words of song_t, runs packed (most of a song is empty steps). MIT License. */
 #include "mantris.h"
 #include "store.h"
+#include "drum.h"
 #include "samp.h"
 
 #define WORDS ((int)(sizeof(song_t) / 4))
@@ -52,6 +53,19 @@ int song_save(int slot)
   return 0;
 }
 
+/* a value of KIT B from when there were sixteen kits: the same kit among twenty */
+static float kitb_7(float v) { return (float)(int)(v * 15.0f + 0.5f) / (float)(NKIT - 1); }
+static void kits_7(track_t *tr, clip_t *cl)
+{
+  if (tr->engine != E_DRUM) return;
+  tr->p[DK_KITB] = kitb_7(tr->p[DK_KITB]);
+  for (int c = 0; cl && c < NCLIP; c++) {
+    for (int k = 0; k < 2; k++) if (cl[c].aut_slot[k] == DK_KITB + 1) for (int i = 0; i < NSTEP; i++) if (cl[c].aut[k][i]) cl[c].aut[k][i] = (uint8_t)(1.5f + kitb_7((float)(cl[c].aut[k][i] - 1) / 254.0f) * 254.0f);
+    for (int r = 0; r < NROW; r++) for (int i = 0; i < NSTEP; i++) { step_t *s = &cl[c].st[r][i]; if (S_LOCKP(*s) == DK_KITB + 1) s->c = (uint32_t)(DK_KITB + 1) | (uint32_t)(kitb_7(S_LOCKV(*s)) * 65535.0f) << 16; }
+    for (int i = 0; i < NXL; i++) { uint32_t x = cl[c].xl[i]; if (x && (x >> 15 & 0x7F) == DK_KITB) cl[c].xl[i] = (x & 0xFFFF8000u) | ((uint32_t)(kitb_7((float)((x & 0x7FFF) - 1) / 32766.0f) * 32766.0f) + 1); }
+  }
+}
+
 int song_load(int slot)
 {
   char f[16]; slot_file(slot, f);
@@ -71,6 +85,7 @@ int song_load(int slot)
       if (f->type == FX_TWIST) f->p[1] = (float)(int)(f->p[1] * 4.0f + 0.5f) / 6.0f;
       if (f->type == FX_GATE) { f->p[2] = (float)(int)(f->p[2] * 3.0f + 0.5f) / 4.0f; f->p[3] = (float)(int)(f->p[3] * 2.0f + 0.5f) / 3.0f; } }
   if (TMP.version < 6) for (int t = 0; t < NT; t++) macros_renew(&TMP.trk[t], TMP.clip[t]);
+  if (TMP.version < 7) for (int t = 0; t < NT; t++) kits_7(&TMP.trk[t], TMP.clip[t]);
   TMP.version = SONG_VERSION;
   SONG = TMP;
   if (slot >= 0) samp_song(slot, 0);
@@ -94,6 +109,7 @@ int sound_load(int slot, track_t *t)
   if (b < 16 || SF.magic != 0x314E534Du) return 0;
   float lv = t->level, pn = t->pan, sd = t->send_dly, sr = t->send_rev; uint32_t mu = t->mute, so = t->solo;
   if (SF.version < 6) macros_renew(&SF.t, 0);
+  if (SF.version < 7) kits_7(&SF.t, 0);
   *t = SF.t; t->level = lv; t->pan = pn; t->send_dly = sd; t->send_rev = sr; t->mute = mu; t->solo = so;
   return 1;
 }

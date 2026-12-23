@@ -99,7 +99,7 @@ typedef struct {
 /* ---- a track --------------------------------------------------------------------------------------------------- */
 enum { FX_OFF, FX_DIST, FX_CRUSH, FX_EQ, FX_CHORUS, FX_PHASER, FX_FLANGER, FX_SHIFT, FX_COMP, FX_DELAY, FX_FREEZE,
        FX_TWIST, FX_GATE, FX_WIDE, FX_PUSH, FX_SPACE, FX_PUMP, FX_RESONATE, FX_MOTION, FX_COSMOS,
-       FX_TRANSIENT, FX_TAPE, FX_LOSSY, FX_SPIRAL, FX_GRIND, FX_GRAINS, FX_VOWEL, FX_TREMOLO, FX_AMP, FX_BLUR, FX_CATCH, FX_COUNT };
+       FX_TRANSIENT, FX_TAPE, FX_LOSSY, FX_SPIRAL, FX_GRIND, FX_GRAINS, FX_VOWEL, FX_TREMOLO, FX_AMP, FX_BLUR, FX_CATCH, FX_RUMBLE, FX_SPRING, FX_COUNT };
 extern const char *const FX_NAMES[FX_COUNT];
 typedef struct { uint32_t type; float p[4]; } fxslot_t;
 
@@ -116,7 +116,7 @@ typedef struct {
 
 /* ---- the song --------------------------------------------------------------------------------------------------- */
 #define SONG_MAGIC 0x3354524Du  /* "MRT3" */
-#define SONG_VERSION 6         /* 4: 29 wave tables (were 25); 5: TWIST, GATE, MOTION choices; 6: the macros' own targets */
+#define SONG_VERSION 7         /* 4: 29 wave tables (were 25); 5: TWIST, GATE, MOTION choices; 6: the macros' own targets; 7: twenty kits (were 16) */
 typedef struct {
   uint32_t magic, version;
   float bpm, swing;
@@ -226,7 +226,7 @@ typedef struct {
   volatile float gate, build;
   volatile int build_on;
   volatile uint32_t drops;
-  volatile int scene;
+  volatile int scene, sc_left;     /* the scene, and the bars it has left (0: it has no end) */
   volatile float cpu;              /* 0..1 of the block's time (estimate) */
   volatile float clip_start[NT];   /* the tick the playing clip started at */
   volatile float tickf;            /* the tick now, as a float (no tearing) */
@@ -274,11 +274,14 @@ typedef struct { const char *name; uint8_t engine; void (*make)(float *p); } pre
 int preset_count(int engine);
 const char *preset_name(int engine, int i);
 void preset_apply(int t, int i);
+extern volatile uint32_t EVEN_REQ[NT], EVEN_DONE[NT], EVEN_ACK[NT]; extern volatile float EVEN_T[NT], EVEN_G[NT], EVEN_REF[NT];     /* audio.c: a rolled sound as loud as the last */
+int preset_into(int engine, int i, float *p);      /* the preset's knobs alone, no track touched */
+void preset_tone(float *p, int engine);
 void macros_renew(track_t *tr, const clip_t *cl);   /* a sound from before 0.22: its untouched macros get today's targets */
 void sources_follow(void);                /* control flow: GRAIN and CHOP sources follow their SOURCE choice */
 
 /* drum kits */
-#define NKIT 16
+#define NKIT 20
 extern const char *const KIT_NAMES[NKIT];
 void kit_apply(int t, int k);
 void kits_init(void);                    /* the kits as numbers, for the morph (control flow, at start) */

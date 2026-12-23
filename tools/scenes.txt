@@ -32,11 +32,11 @@ SHIFT F 6
 SHOT scenes-clone
 X 6
 WAIT 4
-TAP 80 127
+TAP 80 117
 SHIFT F 2
 WAIT 3
 # an empty one after it, and the first pasted there
-TAP 30 85
+TAP 30 80
 SHIFT F 5
 SHOT scenes-new
 B -2

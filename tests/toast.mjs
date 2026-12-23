@@ -18,7 +18,7 @@ btn(22);                                                                        
 const frames = [];
 for (let k = 0; k < 80; k++) {
   step(); const p = pic(), n = new Map();
-  for (let y = 295; y < 315; y++) for (let x = 190; x < 290; x++) { const c = p[y * W + x]; n.set(c, (n.get(c) ?? 0) + 1); }
+  for (let y = 251; y < 271; y++) for (let x = 190; x < 290; x++) { const c = p[y * W + x]; n.set(c, (n.get(c) ?? 0) + 1); }
   frames.push([...n].sort((a, b) => b[1] - a[1]).map(x => x[0]));                   // the commonest colour is the box, the next the letters
 }
 const rest = frames.at(-1)[0];

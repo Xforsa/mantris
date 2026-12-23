@@ -13,7 +13,7 @@ const ev = (a, b, c, d = 0) => e.vibe_wasm_event(a, b, c, d, 0), run = n => { wh
 const btn = i => { ev(3, i, 1); run(6); ev(3, i, 0); run(6); }, turn = (i, d) => { for (let j = Math.abs(d); j--;) { ev(4, i, 0, Math.sign(d)); run(3); } }, pad = p => { ev(1, p, 1, 0.8); run(6); ev(1, p, 0); run(6); };
 const say = (ok, what) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); };
 // a cell of the grid: its colour, read between the frame and the play mark
-const cell = (t, s) => { run(240); const p = new Uint16Array(M(), e.vibe_wasm_draw(), 480 * 320), v = p[(102 + s * 17 + 11) * 480 + 62 + t * 51 + 30]; return (v >> 11) * 8 + (v >> 5 & 63) * 4 + (v & 31) * 8; };
+const cell = (t, s) => { run(240); const p = new Uint16Array(M(), e.vibe_wasm_draw(), 480 * 320), v = p[(93 + s * 16 + 11) * 480 + 62 + t * 51 + 30]; return (v >> 11) * 8 + (v >> 5 & 63) * 4 + (v & 31) * 8; };
 const lit = (t, s) => cell(t, s) > 130;
 const cap = i => Buffer.from(new Uint8Array(M(), e.vibe_wasm_labels() + i * 8, 8)).toString('latin1').split('\0')[0].trim();
 // the saved song, for its scenes
@@ -29,4 +29,13 @@ btn(F1); say(cap(F1) === 'SONG', 'after one of them they are back'); turn(B, 2);
 btn(SHIFT); btn(SHIFT); say(cap(F1) === 'SONG', 'SHIFT twice: nothing'); btn(SHIFT); btn(K1); say(cap(F1) === 'SONG', 'SHIFT, then another key: off');
 turn(B, -2); btn(F2); let f = follow()(0); say(f[0] === 0, 'a scene has no end'); turn(0, 3); f = follow()(0); say(f[0] === 3 && f[1] === 4, `LENGTH 4 bars, then the next one with clips (${f})`); turn(0, -3); f = follow()(0); say(f[0] === 0, 'and back to NO END');
 btn(F2); say(cap(F2) === 'CLIP', 'F2 again: CLIP'); turn(1, 1); say(cap(5) === 'DONE', 'TRACK NAME opens the letters'); turn(1, 2); btn(PUSH); btn(5); say(cap(F1) === 'SONG', 'F6: done');
+const VZlive = s => { run(12); const p = new Uint16Array(M(), e.vibe_wasm_draw(), 480 * 320), v = p[(93 + s * 16 + 2) * 480 + 56]; return (v >> 11) > 9; };      // the scene's name is lit
+// PLAYS: the scenes one after another; a length changed while the scene plays counts at once
+const bars = n => run(Math.ceil(n * 4 * 60 / 145 * 48000 / 256));
+btn(F5); btn(F3); run(30); btn(F2); run(60); btn(K1); btn(15); pad(0); btn(K1); btn(F1); turn(3, 1); say(follow()(0)[0] === 0, 'PLAYS with one scene: nothing to go on to');
+turn(A, -2); btn(SHIFT); say(cap(5) === 'CLONE', 'A turned left too far stays on SCENE'); btn(5); btn(PLAY); bars(3); say(lit(0, 0) && VZlive(0), 'cloned: the first scene plays on');
+turn(3, 1); f = follow(); say(f(0).join() === '2,8' && f(1).join() === '1,8', `PLAYS THE SONG: 8 bars each, in a row (${f(0)} ${f(1)})`);
+bars(7); say(VZlive(1), 'the second scene plays after 8 bars'); turn(3, -1); bars(9); say(VZlive(1), 'PLAYS ONE SCENE: it stays');
+turn(3, 1); bars(8.5); say(VZlive(0), 'and goes on again');
+btn(F2); turn(0, -3); say(follow()(0)[1] === 1, 'its length: 1 bar (the frame goes with the scene that plays)'); bars(2.2); say(VZlive(1), 'counted at once, while it plays');
 console.log(bad ? `flow: ${bad} wrong` : 'flow: ok'); process.exit(bad ? 1 : 0);

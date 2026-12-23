@@ -3,6 +3,7 @@
 #include "mantris.h"
 #include "tools.h"
 #include "seq.h"
+#include "io.h"
 #include "tables.h"
 static void clip_wipe(int t, int c);
 
@@ -311,15 +312,6 @@ int scene_new(int s, int clone)
 }
 
 /* ---- recording: a note from the keys into the clip, at the step the row is on now ------------------------------ */
-static int row_now(int t, int r)
-{
-  const clip_t *cl = &SONG.clip[t][VZ.cur_clip[t] < 0 ? 0 : VZ.cur_clip[t]];
-  int rate = RATE_TICKS[R_RATE(cl->row[r])], len = R_LEN(cl->row[r]);
-  float d = VZ.tickf - VZ.clip_start[t];
-  int pos = (int)(d / (float)rate + 0.5f);           /* to the nearest step */
-  if (pos < 0) pos = 0;
-  return pos % len;
-}
 int rec_note(int t, int note, int vel, int fold, int scale, int key)
 {
   int c = VZ.cur_clip[t]; if (c < 0) return -1;
@@ -335,8 +327,19 @@ int rec_note(int t, int note, int vel, int fold, int scale, int key)
     }
     if (r < 0) return -1;
   }
-  int pos = row_now(t, r);
-  st_set(&cl->st[r][pos], vel, 0);
+  /* REC SNAP and REC GRID: where the note was played, pulled towards the nearest place of the grid (with its swing), as far as SNAP says;
+     what is left goes into the step's own offset. At FULL it is the step itself */
+  int rate = RATE_TICKS[R_RATE(cl->row[r])], len = R_LEN(cl->row[r]), sw = R_SWING(cl->row[r]) ? R_SWING(cl->row[r]) : (int)(SONG.swing * 100.0f);
+  float x = (VZ.tickf - VZ.clip_start[t]) / (float)rate; if (x < 0) x = 0;
+  int gs = IO[IO_GRID] ? (PPQ / (IO[IO_GRID] == 1 ? 2 : 1) + rate / 2) / rate : 1; if (gs < 1) gs = 1;
+#define SWUNG(k) ((float)(k) + (((k) % len) & 1 ? (float)sw * 0.005f : 0.0f))
+  int k = (int)(x / (float)gs) * gs; if (vd_absf(x - SWUNG(k + gs)) < vd_absf(x - SWUNG(k))) k += gs;
+  float y = x + (SWUNG(k) - x) * REC_SNAP; int off = 0;
+  if (REC_SNAP < 0.99f) { int j = (int)y; if (vd_absf(y - SWUNG(j + 1)) < vd_absf(y - SWUNG(j))) j++; k = j; off = clampi((int)((y - SWUNG(k)) * 64.0f + (y > SWUNG(k) ? 0.5f : -0.5f)), -40, 40); }
+#undef SWUNG
+  int pos = k % len;
+  if ((float)k + (float)off / 64.0f > x - 0.02f) { REC_SKIP[t][r] = VZ.clip_start[t] + (float)k * (float)rate; VIBE_RELEASE(); REC_SKIPN[t][r]++; }      /* played a little early: you have heard it, its step does not play it again this time */
+  cl->st[r][pos].a = s_pack_a(vel, 0, off, 1, 0); cl->st[r][pos].b = s_pack_b(0, 100, C_ALWAYS, 0); cl->st[r][pos].c = 0;
   cl->used = 1;
   return pos;
 }

@@ -1,6 +1,6 @@
 # MANTRIS
 
-A groovebox firmware for the VIBE FM (SDK 29, wasm). Eight tracks, twenty-six sound engines, thirty effects, a chord brain, a clip and scene sequencer, live tricks on the pads and a second screen full of visuals that move with the music. It opens on a start screen: continue your song, start a new one, or let a demo play until you touch anything.
+A groovebox firmware for the VIBE FM (SDK 29, wasm). Eight tracks, twenty-six sound engines, thirty-two effects, a chord brain, a clip and scene sequencer, live tricks on the pads and a second screen full of visuals that move with the music. It opens on a start screen: continue your song, start a new one, or let a demo play until you touch anything.
 
 **Play it in the browser:** https://play.thefirmwarehub.com/?fw=mantris-vibe  
 **Site, manual and cheat sheet:** https://xforsa.github.io/mantris/ ([manual](https://xforsa.github.io/mantris/manual/en.html), [cheat sheet](https://xforsa.github.io/mantris/#cheat))  
@@ -12,7 +12,7 @@ A groovebox firmware for the VIBE FM (SDK 29, wasm). Eight tracks, twenty-six so
 sh tools/build.sh
 ```
 
-Needs a checkout of the VIBE FM SDK next to this folder (`../mantris-sdk`, or set `SDK=`) and Zig 0.13. The result is `build/mantris.wasm`. `node tests/scenes.mjs` listens to how long scenes play, `node tests/flow.mjs` walks the song page without touch, `node tests/macros.mjs` that every track answers the macros, `node tests/toast.mjs` checks that messages stay readable while they fade.
+Needs a checkout of the VIBE FM SDK next to this folder (`../mantris-sdk`, or set `SDK=`) and Zig 0.13. The result is `build/mantris.wasm`. `node tests/scenes.mjs` listens to how long scenes play, `node tests/flow.mjs` walks the song page without touch, `node tests/macros.mjs` that every track answers the macros, `node tests/roll.mjs` rolls sounds and records notes off the grid, `node tests/toast.mjs` checks that messages stay readable while they fade.
 
 ## Sound
 
@@ -49,13 +49,13 @@ Twenty-six engines, any engine on any track:
 
 LAB (SHIFT + F3 on a WAVE track) builds a wavetable out of two others. Layer them in eight ways (stack, morph, spectral blend, ring, FM, vocode, splice, max), then fold and crush, then shape the spectrum (tilt, odd against even, smooth, shift, phase), and sweep any one step across the 16 frames. The recipes live in the song; four LAB tables per song.
 
-Every synth track has eleven filter types, two envelopes, two LFOs (with a shape you draw and a fade in), an eight-slot mod matrix and four macros. 276 sounds come built in, at least eight per engine.
+Every synth track has eleven filter types, two envelopes, two LFOs (with a shape you draw and a fade in), an eight-slot mod matrix and four macros. 292 sounds come built in, at least eight per engine. ROLL (SHIFT + ENC B on SOUND, or the button at the top) makes a sound nobody made out of two of them, as loud as a preset; turned left it goes back through the last eight, down to the one you had.
 
 CHORDS, the chord brain (HOME page, F6; off in a new song): up to eight chords walk under the song, picked by hand or rolled in one of eight styles. Each track follows its own way: MOVE shifts the melody along the scale, CHORD pulls notes to the nearest chord tone, BASS plays the root. Hold pads 1-8 to jump to a chord live.
 
-Drums: any of the eight slots can be any drum sound, and 16 kits are there to start from. Each drum track can morph toward a second kit B, by a fixed amount, by how hard you hit, or wandering a little on every hit.
+Drums: any of the eight slots can be any of nine drum sounds in five models each, and 20 kits are there to start from. Each drum track can morph toward a second kit B, by a fixed amount, by how hard you hit, or wandering a little on every hit.
 
-Three inserts per track from 30 effects (distortion, crush, EQ, chorus, phaser, flanger, frequency shift, compressor, delay, freeze, pitch, gate, width, punch, reverb, pump, resonate: six strings tuned to the key, filter: one that sweeps with the tempo and morphs low / band / high / notch, big hall: a long drifting hall, transient, tape, lossy, spiral, grind, grains, vowel, tremolo, amp, blur, and looper: it loops the moment you just heard), plus delay and reverb sends, four gates you draw and put on any track, filters and gates that glide in and out in time, and a master chain.
+Three inserts per track from 32 effects (distortion, crush, EQ, chorus, phaser, flanger, frequency shift, compressor, delay, freeze, pitch, gate, width, punch, reverb, pump, resonate: six strings tuned to the key, filter: one that sweeps with the tempo and morphs low / band / high / notch, big hall: a long drifting hall, transient, tape, lossy, spiral, grind, grains, vowel, tremolo, amp, blur, looper: it loops the moment you just heard, rumble: a low hall made of the track's own kick, ducked by it, and spring: two springs in a box, with the drip), plus delay and reverb sends, four gates you draw and put on any track, filters and gates that glide in and out in time, and a master chain.
 
 Eight tunings around the song's key: equal, just, Pythagorean, meantone, quarter tones on the third and seventh, slendro, pelog, stretched, plus a global offset in cents.
 
@@ -69,7 +69,7 @@ Eight tunings around the song's key: equal, just, Pythagorean, meantone, quarter
 - Draw a curve over the steps on the stage: each playing step gets a lock for the last knob you turned.
 - 26 tools that rewrite a row, previewed live, kept with PUSH. Generators: rhythm, seed, shape, stacks, euclid, roller (a bass between the kicks), acid (a line with accents and slides). Transformations: arpeggiate, chop, connect, glissando, LFO, ornament, quantize, recombine, span, strum, time warp, velocity, echo, octaves, fill (roll, rise, stutter or gap), kotekan (an interlocking second part), fold to scale, reverse, humanize.
 - Copy and paste pages, double the clip, duplicate or solo a row. On HOME (SHIFT, then F1-F6): copy, cut, paste and clear a clip or a whole scene, double a clip, add an empty scene or clone one, while the song plays.
-- Undo on every page with SHIFT + RETURN: up to the last 40 changes, of steps, sounds, mix, chords, tempo, scenes or a whole recorded take, and it says what came back. RETURN alone only goes back.
+- Undo on every page: hold RETURN, and on for one change after another. Up to the last 40 changes, of steps, sounds, mix, chords, tempo, scenes or a whole recorded take, and it says what came back. RETURN tapped only goes back.
 - Record from the keys and knobs while playing, fold to scale (24 scales).
 - Scenes with follow actions, so a song can play itself; a scene can stop the tracks it holds no clip for. An empty scene is passed by. PLAY held keeps the scene that plays for as long as you work on it.
 - A clip goes on or off alone, from the grid, a pressed knob or SHIFT + a pad, and the song playing itself leaves it as you set it.
@@ -88,9 +88,9 @@ On the HOME page (K1), F4 (SETUP):
 - PEDAL: the switch starts and stops, builds and drops, stutters or fills; the expression pedal is the track's first macro.
 - OUTPUTS: on a host with more outputs, every track also on its own pair (OUT 3/4 track 1, OUT 5/6 track 2 ...).
 
-F4 once more (SETUP 2): KEYS PLAY, in the scale or all notes, and LIGHT SHOW: in the demos only (as it comes), off or on. Without it there are no moving pictures behind the pages and no flashes, and PERFORM shows the clip grid.
+F4 once more (SETUP 2): KEYS PLAY, in the scale or all notes; REC SNAP, how far a recorded note is pulled to the grid (full, 75%, 50%, 25%, as played), with REC GRID (the steps, 1/8, 1/4); and LIGHT SHOW: in the demos only (as it comes), off or on. Without it there are no moving pictures behind the pages and no flashes, and PERFORM shows the clip grid.
 
-K1 HOME > F5 SONGS > F4 records the master into `mantris take.wav` on the card; again stops it.
+K1 HOME > F5 SONGS > F5 records the master into `mantris take.wav` on the card; again stops it.
 
 ## Stage (832 x 468)
 
@@ -115,7 +115,7 @@ SHIFT + PUSH saves the song. The SONGS button at the top (a disk with the song's
 
 ## Controls
 
-Six pages on K1-K6: HOME (the song: clips, scenes, names, files, CHORDS), SOUND, MOD (envelopes, LFOs, matrix, macros), MIX, FX, SEQ. DATA moves the one choice in the middle of the screen, ENC A the track, ENC B the bank. On the two grids they walk: A and B go along the tracks and scenes of HOME and the steps and rows of SEQ, where DATA changes the track. Knobs you can press (the VIBE Box) launch: A stops and starts the track, B plays the clip in the frame. Tap a value at the bottom and DATA turns it. PUSH (a click on DATA) does the page's main thing: on SOUND it opens every instrument in one grid, where you hear one with the song before you keep it, and MY SOUNDS, eight slots for your own sounds and kits that load on any track of any song. Taps work on most of the display. HOME shows what every control does on the current page. Everything is in the [manual](https://xforsa.github.io/mantris/manual/en.html) and on one page in the [cheat sheet](https://xforsa.github.io/mantris/#cheat).
+Six pages on K1-K6: HOME (the song: clips, scenes, names, files, CHORDS), SOUND, MOD (envelopes, LFOs, matrix, macros), MIX, FX, SEQ. DATA moves the one choice in the middle of the screen, ENC A the track, ENC B the bank. On the two grids they walk: A and B go along the tracks and scenes of HOME and the steps and rows of SEQ, where DATA changes the track. Knobs you can press (the VIBE Box) launch: A stops and starts the track, B plays the clip in the frame. Tap a value at the bottom and DATA turns it. PUSH (a click on DATA) does the page's main thing: on SOUND it opens every instrument in one grid, where you hear one with the song before you keep it, and MY SOUNDS, eight slots for your own sounds and kits that load on any track of any song. On MIX DATA is the level of the track, on FX PUSH takes an insert out and back. The captions of F1-F6 stand along the bottom of the display. On a VIBE Box, which has no keys, SHIFT + K1-K6 play the song's key. Taps work on most of the display. HOME shows what every control does on the current page. Everything is in the [manual](https://xforsa.github.io/mantris/manual/en.html) and on one page in the [cheat sheet](https://xforsa.github.io/mantris/#cheat).
 
 ## Site
 
