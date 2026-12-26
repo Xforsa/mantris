@@ -1,6 +1,6 @@
 # MANTRIS
 
-A groovebox firmware for the VIBE FM (SDK 29, wasm). Eight tracks, twenty-six sound engines, thirty-two effects, a chord brain, a clip and scene sequencer, live tricks on the pads and a second screen full of visuals that move with the music. It opens on a start screen: continue your song, start a new one, or let a demo play until you touch anything.
+A groovebox firmware for the VIBE FM (SDK 29, wasm). Eight tracks, twenty-six sound engines, thirty-two effects, a chord brain, a clip and scene sequencer, live tricks on the pads, a living picture for each engine and a second screen full of visuals that move with the music. It opens on a start screen: continue your song, start a new one, or let a demo play until you touch anything.
 
 **Play it in the browser:** https://play.thefirmwarehub.com/?fw=mantris-vibe  
 **Site, manual and cheat sheet:** https://xforsa.github.io/mantris/ ([manual](https://xforsa.github.io/mantris/manual/en.html), [cheat sheet](https://xforsa.github.io/mantris/#cheat))  
@@ -12,7 +12,7 @@ A groovebox firmware for the VIBE FM (SDK 29, wasm). Eight tracks, twenty-six so
 sh tools/build.sh
 ```
 
-Needs a checkout of the VIBE FM SDK next to this folder (`../mantris-sdk`, or set `SDK=`) and Zig 0.13. The result is `build/mantris.wasm`. `node tests/scenes.mjs` listens to how long scenes play, `node tests/flow.mjs` walks the song page without touch, `node tests/macros.mjs` that every track answers the macros, `node tests/roll.mjs` rolls sounds and records notes off the grid, `node tests/toast.mjs` checks that messages stay readable while they fade.
+Needs a checkout of the VIBE FM SDK next to this folder (`../mantris-sdk`, or set `SDK=`) and Zig 0.13. The result is `build/mantris.wasm`. `node tests/scenes.mjs` listens to how long scenes play, `node tests/flow.mjs` walks the song page without touch, `node tests/macros.mjs` that every track answers the macros, `node tests/roll.mjs` rolls sounds and records notes off the grid, `node tests/pictures.mjs` that every picture moves with the sound and sleeps in silence, `node tests/toast.mjs` checks that messages stay readable while they fade.
 
 ## Sound
 
@@ -101,7 +101,40 @@ Tap the title to switch views; everything works by touch. The wheel changes the 
 - DRAW: draw the wavetable, the two LFO shapes and the curve over the steps.
 - SHOW: a show for a projector. A visual, a look over it (mirror, quad, kaleido, tunnel, split, mosaic) and a shape in lines in front (tunnel, stars, horizon, solids, orbits, scope, ridges, mandala, rain). The music changes one layer every eight bars and cuts with a flash on drops and new scenes; the bar at the bottom picks the shape, the look and the colours, or gives it back to AUTO.
 
-Eleven visuals, each a small simulation driven by the tracks: WARP, SKIN, SMOKE, SWARM, SILK, JULIA, MIRROR, SCOPE, TERRAIN, CELLS, VINE. The display shows the same visual dimmed behind the controls, and every sound page draws what its knobs do.
+Eleven visuals, each a small simulation driven by the tracks: WARP, SKIN, SMOKE, SWARM, SILK, JULIA, MIRROR, SCOPE, TERRAIN, CELLS, VINE. The display shows the same visual dimmed behind the controls, and every engine has a picture of its own on the SOUND page.
+
+## Pictures
+
+Twenty-six pictures, one for each engine, computed from the sound of the track and nothing else (line drawings with a light buffer that is fed back, superformulas, Chladni figures, attractors). They wake with the sound, sleep in silence and run on the clock of the sound, so they move the same on any host. Each knob has its colour, and a dot of that colour marks the part it moves. Under the picture: the wave now and its spectrum with the filter over it.
+
+| Engine | The picture |
+|---|---|
+| DRUM | eight masks, one for each sound: a mask opens its eyes on its hit. TUNE is its size, SNAP its spikes, COLOUR its turn, DECAY the tail at the bottom left |
+| BASS | a maw: the upper teeth are oscillator A, the lower ones OSC B: a saw is sharp, a square is square. The filter opens the jaws, SUB is the belly, what burns between them is the wave |
+| WAVE | the cat and the moon over a sea: the hills are the frames of the table and the near one is what you hear; the moon wanes with POSITION, its rays are the spectrum |
+| SAW7 | a mantis: as many arms as there are voices, apart by SPREAD and DETUNE; the edge of an arm is the shape of the wave |
+| FM4 | four seals and a sun: a seal has as many petals as its ratio, the arc round it is its level; what bends flows along the threads of the ALGORITHM, and the sun is what comes out |
+| VOICE | a monk: the mouth stands in the vowel that sounds, A and B at the sides, the beads between them are MORPH; what leaves the mouth is the wave |
+| PLUCK | a spider on its web: it pulls the string where POSITION stands, the string swings in its real shape; on the modal models six bars hang under it, each as bright as its partial |
+| PAD | a jellyfish: the bell breathes with PWM, as many arms as voices, ENSEMBLE waves them; the two behind are OSC B |
+| GRAIN | the dust and the eye: the dust is the sample, the eye looks where POSITION stands and is as wide as SPRAY; every spark is a grain you hear |
+| OBJECTS | the cat on its shelf: it pushes things off: their shape is the MATERIAL, HEIGHT lifts the shelf, TILT leans the floor, rings where they land |
+| SWARM | a flock: a bird is a partial at its own height, the lines are the notes of TARGET, near birds hold on to each other |
+| ORBIT | a planetarium: the number at an orbit is its ratio, a planet rings as it crosses the beam at the top and leaves its way behind it |
+| RAIN | a pond and a mantis under its leaf: a drop lands where you hear it in stereo, the low ones are wide; the ground is the SURFACE, WIND slants the rain |
+| INSECT | a choir: the soloist opens its wings when it calls, CROWD sings behind it, DISTANCE takes it away; the CALL strip shows one chirp |
+| BOW | a mantis with a fiddle: the bow lies where POSITION stands, PRESSURE bends the string into a corner, the lines round the BODY are the sound in the wood |
+| BLOW | a pipe and a cobra: the snake stands as high as the note and sways with VIBRATO, the stream is BREATH, the specks AIR, the lit holes are the fingering |
+| CHAOS | a moth: its wings are the loop of the attractor, which is the wave; the paler ones are the loops next to it, the dots count the sixteen |
+| BYTE | a ghost in the number: each cell is the formula at one moment, left to right and down, the bright one sounds now; a cat looks out of it |
+| KEYS | a peacock: a feather is a note and rings while it does, the eye on it is BELL, the shimmer from side to side TREMOLO |
+| ORGAN | a cathedral: the pipes stand as the drawbars of the REGISTER are pulled, the rose window turns with the ROTOR and throws light left and right |
+| STRINGS | a seraph: the feathers are the players and breathe apart with ENSEMBLE, the upper wings are OCTAVES; what they hold is the SECTION |
+| CHIP | a cat in a platform game: the floor is laid from the wave tile by tile, the ledges are the notes of the arpeggio, the cat is on the one that sounds |
+| METAL | sand on a plate: it runs to the lines that stand still, as on a real plate: every note has its own figure, the MATERIAL gives the plate its shape |
+| CHOP | an eye and its ray: the sample lies there cut in SLICES, the ray stands where the sound is |
+| CANVAS | wanderers over four hills: the hills are the source, a wanderer takes grains where it hovers. Drag one with a finger |
+| COMPASS | a wind rose: the crowns in the corners are the four sounds, rays as long as their partials; the star travels between them |
 
 ## Demos
 
