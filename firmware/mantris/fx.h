@@ -10,4 +10,5 @@ extern double NOTE_TICK[NT];      /* the tick of each track's last note (GATE: N
 extern const float FX_DEF[FX_COUNT][4];
 void fx_track(int t, float *L, float *R, int n);
 void fx_master(float *kL, float *kR, float *dL, float *dR, float *mL, float *mR, float *sD, float *sR, float *outL, float *outR, int n);
+float fx_curve(int c, float x);
 #endif

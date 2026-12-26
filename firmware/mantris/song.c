@@ -829,7 +829,7 @@ void song_new(void)
     if (SONG.trk[t].engine != E_DRUM && SONG.trk[t].engine != E_OBJ) {        /* the rows: the scale's notes, low to high */
       int base = SONG.trk[t].engine == E_BASS ? 36 : 48;
       for (int r = 0; r < NROW; r++) cl->row[r].b = r_pack_b(scale_note((int)SONG.scale, (int)SONG.key, r, base), 0, 0, 0); } }
-  for (int s = 0; s < NCLIP; s++) SONG.scene_follow[s] = 0;
+  for (int s = 0; s < NCLIP; s++) SONG.scene_follow[s] = 1u << 16;             /* a scene sounds as its row looks: a track without a clip there stops */
   for (int i = 36; i <= 39; i++) SONG.spare[i] = 0;                            /* no name, no drawn gates, the scenes' own names */
   SONG.spare[51] = SONG.spare[52] = 0; SONG_DEMO = 0;
   mind_style(1); mind_set(0, 2, MIND_N);                                       /* the chord brain off: what you write plays as written. How the tracks would follow stays */

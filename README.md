@@ -12,7 +12,7 @@ A groovebox firmware for the VIBE FM (SDK 29, wasm). Eight tracks, twenty-six so
 sh tools/build.sh
 ```
 
-Needs a checkout of the VIBE FM SDK next to this folder (`../mantris-sdk`, or set `SDK=`) and Zig 0.13. The result is `build/mantris.wasm`. `node tests/scenes.mjs` listens to how long scenes play, `node tests/flow.mjs` walks the song page without touch, `node tests/macros.mjs` that every track answers the macros, `node tests/roll.mjs` rolls sounds and records notes off the grid, `node tests/pictures.mjs` that every picture moves with the sound and sleeps in silence, `node tests/toast.mjs` checks that messages stay readable while they fade.
+Needs a checkout of the VIBE FM SDK next to this folder (`../mantris-sdk`, or set `SDK=`) and Zig 0.13. The result is `build/mantris.wasm`. `node tests/scenes.mjs` listens to how long scenes play, `node tests/flow.mjs` walks the song page without touch, `node tests/macros.mjs` that every track answers the macros, `node tests/roll.mjs` rolls sounds and records notes off the grid, `node tests/pictures.mjs` that every picture moves with the sound and sleeps in silence, `node tests/knobs.mjs` that every knob of every engine, effect and page changes what is drawn, `node tests/tape.mjs` that nothing comes back when TAPE is let go after STOP, `node tests/toast.mjs` checks that messages stay readable while they fade.
 
 ## Sound
 
@@ -105,18 +105,18 @@ Eleven visuals, each a small simulation driven by the tracks: WARP, SKIN, SMOKE,
 
 ## Pictures
 
-Twenty-six pictures, one for each engine, computed from the sound of the track and nothing else (line drawings with a light buffer that is fed back, superformulas, Chladni figures, attractors). They wake with the sound, sleep in silence and run on the clock of the sound, so they move the same on any host. Each knob has its colour, and a dot of that colour marks the part it moves. Under the picture: the wave now and its spectrum with the filter over it.
+Twenty-six pictures, one for each engine, computed from the sound of the track and nothing else (line drawings with a light buffer that is fed back, superformulas, Chladni figures, attractors). They wake with the sound, sleep in silence and run on the clock of the sound, so they move the same on any host. Each knob has its colour, and a dot of that colour marks the part it moves. A small figure beside the dot shows what the knob is set to, in silence too (a glide, an envelope, how far apart, how rough), and a knob with no part in the picture has its figure above it. Under the picture: the wave now and its spectrum with the filter over it.
 
 | Engine | The picture |
 |---|---|
 | DRUM | eight masks, one for each sound: a mask opens its eyes on its hit. TUNE is its size, SNAP its spikes, COLOUR its turn, DECAY the tail at the bottom left |
 | BASS | a maw: the upper teeth are oscillator A, the lower ones OSC B: a saw is sharp, a square is square. The filter opens the jaws, SUB is the belly, what burns between them is the wave |
-| WAVE | the cat and the moon over a sea: the hills are the frames of the table and the near one is what you hear; the moon wanes with POSITION, its rays are the spectrum |
-| SAW7 | a mantis: as many arms as there are voices, apart by SPREAD and DETUNE; the edge of an arm is the shape of the wave |
+| WAVE | the cat and the moon over a sea: the hills in front are oscillator A, the blue ones behind OSC B: each the shape of its table with both warps, the next frames going back; the moon wanes with POSITION, its rays are the spectrum |
+| SAW7 | a mantis: as many arms as there are voices, apart by SPREAD and DETUNE; the edge of an arm is the shape of the wave, the hind legs are OSC B |
 | FM4 | four seals and a sun: a seal has as many petals as its ratio, the arc round it is its level; what bends flows along the threads of the ALGORITHM, and the sun is what comes out |
 | VOICE | a monk: the mouth stands in the vowel that sounds, A and B at the sides, the beads between them are MORPH; what leaves the mouth is the wave |
 | PLUCK | a spider on its web: it pulls the string where POSITION stands, the string swings in its real shape; on the modal models six bars hang under it, each as bright as its partial |
-| PAD | a jellyfish: the bell breathes with PWM, as many arms as voices, ENSEMBLE waves them; the two behind are OSC B |
+| PAD | a jellyfish: its hem is the shape of the wave, the bell breathes with PWM, as many arms as voices, ENSEMBLE waves them; the two blue ones are OSC B with a hem of their own |
 | GRAIN | the dust and the eye: the dust is the sample, the eye looks where POSITION stands and is as wide as SPRAY; every spark is a grain you hear |
 | OBJECTS | the cat on its shelf: it pushes things off: their shape is the MATERIAL, HEIGHT lifts the shelf, TILT leans the floor, rings where they land |
 | SWARM | a flock: a bird is a partial at its own height, the lines are the notes of TARGET, near birds hold on to each other |

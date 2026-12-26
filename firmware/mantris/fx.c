@@ -58,6 +58,7 @@ static inline float dist_curve(int c, float x)
   return x;
 }
 
+float fx_curve(int c, float x) { return dist_curve(c, x); }      /* the picture draws the same curve */
 static void hilbert(float *s, float x, float *re, float *im)   /* two allpass chains, 90 degrees apart */
 {
   static const float A[4] = { 0.6923878f, 0.9360654322959f, 0.9882295226860f, 0.9987488452737f };
@@ -867,7 +868,13 @@ void fx_master(float *kL, float *kR, float *dL, float *dR, float *mL, float *mR,
   int all = fza || dv || st;
   if (all && !oall) { if (st) freezer_start(&FA, step_sec * SR, step_sec * SR, 1); else freezer_start(&FA, glen, glen * 3.0f, 0); dive_on = dv; dive_t = 0; }
   if (!all) FA.active = 0;
-  if ((trick >> TR_TAPESTOP & 1) && !(last_trick >> TR_TAPESTOP & 1)) { ts_rate = 1; ts_pos = 0; }
+  /* TAPE let go after STOP: the tape stays where it stopped till the echoes under it are gone, or they would come back at full level.
+     PLAY or a note starts it again */
+  { static uint32_t seen; static int left; uint32_t h = 0; for (int t = 0; t < NT; t++) h += VZ.hits[t];
+    int was = last_trick >> TR_TAPESTOP & 1, on = trick >> TR_TAPESTOP & 1;
+    if (was && !on && !SEQ.playing && !left) { seen = h; left = (int)(6.0f * SR); }
+    if (left > 0) { left -= n; if (on || SEQ.playing || h != seen || left <= 0) left = 0; else trick |= 1u << TR_TAPESTOP; }
+    if (on && !was) { ts_rate = 1; ts_pos = 0; } }
   if ((trick >> TR_REVERSE & 1) && !(last_trick >> TR_REVERSE & 1)) rv_pos = 0;
   last_trick = trick;
 

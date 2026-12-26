@@ -1671,7 +1671,8 @@ static void page_touch(int x, int y)
         clip_flip(t, r); return; }
       UI.whole = 0; if (t != UI.track) track_set(t);
       UI.sel_clip = r; UI.step_page = 0; UI.cursor = 0; UI.held_step = 0;
-      char b[32]; scpy(b, "EDIT "); scat(b, SONG.trk[t].name[0] ? SONG.trk[t].name : ENGINE_NAMES[SONG.trk[t].engine]); scat(b, " / "); scat(b, scene_name(r)); ui_toast(b); return; }
+      char b[80]; scpy(b, SONG.trk[t].name[0] ? SONG.trk[t].name : ENGINE_NAMES[SONG.trk[t].engine]); scat(b, " / "); scat(b, scene_name(r));
+      scat(b, !SONG.clip[t][r].used ? " IS EMPTY. K6: ITS STEPS" : VZ.playing && VZ.cur_clip[t] == r ? ". TAP AGAIN: STOP" : ". TAP AGAIN: PLAY"); ui_toast(b); return; }
     if (y >= HB_Y - 1 && y < HB_Y + 17) {                /* what to do with the clip or the scene in the frame */
       home_tool(clampi((x - HB_X) / HB_W, 0, 5)); }
     return;
@@ -2256,10 +2257,12 @@ static float table_at(int tab, float pos, float x)
   return WT[tab][f0][0][i] * (1 - m) + WT[tab][f0 + 1][0][i] * m;
 }
 /* oscillator A's cycle with both its warps where they are now (as synth.c reads it; what needs oscillator B takes its wave) */
-static float WT_AS_HEARD(const track_t *tr, int ta, float ph)
+static float WT_OSC(const float *p, int osc, float pos, float ph)
 {
-  const float *p = tr->p; float g = 1, o2 = table_at(choice(p[SL_B_TAB], NTAB), p[SL_B_POS], ph);
-  for (int q = 1; q >= 0; q--) { int m = choice(p[q ? SL_A_W2 : SL_A_WMODE], NWARP); float w = p[q ? SL_A_W2A : SL_A_WARP]; if (!m || w < 0.001f) continue;
+  static const int8_t WM[2][2] = { { SL_A_WMODE, SL_A_W2 }, { SL_B_WMODE, SL_B_W2 } }, WA[2][2] = { { SL_A_WARP, SL_A_W2A }, { SL_B_WARP, SL_B_W2A } };
+  float g = 1, o2 = -9;
+  for (int q = 1; q >= 0; q--) { int m = choice(p[WM[osc][q]], NWARP); float w = p[WA[osc][q]]; if (!m || w < 0.001f) continue;
+    if ((m == 6 || m == 7) && o2 < -8) o2 = osc ? table_at(choice(p[SL_A_TAB], NTAB), p[SL_A_POS], ph) : table_at(choice(p[SL_B_TAB], NTAB), p[SL_B_POS], ph);
     switch (m) {
     case 1: ph *= 1 + w * 7; break;
     case 2: { float k = 0.5f - 0.49f * w; ph = ph < k ? 0.5f * ph / k : 0.5f + 0.5f * (ph - k) / (1 - k); break; }
@@ -2271,8 +2274,9 @@ static float WT_AS_HEARD(const track_t *tr, int ta, float ph)
     case 8: { float st = 2 + (1 - w) * 126; ph = (float)(int)(ph * st) / st; break; }
     case 9: if (ph >= 0.5f) g *= 1 - 2 * w; break; }
     ph -= (float)(int)ph; if (ph < 0) ph += 1; }
-  return table_at(ta, p[SL_A_POS], ph) * g;
+  return table_at(choice(p[osc ? SL_B_TAB : SL_A_TAB], NTAB), pos, ph) * g;
 }
+static float WT_AS_HEARD(const track_t *tr, int ta, float ph) { (void)ta; return WT_OSC(tr->p, 0, tr->p[SL_A_POS], ph); }
 /* ---- the sound now, for every instrument: the wave as it comes out (two periods of the note, held still) and its
    spectrum, 50 Hz .. 16 kHz, with the filter as it is right now (envelope, LFO, matrix and all) drawn over it ---------- */
 static float filt_h2(int ty, float f, float fc, float res)
@@ -2392,6 +2396,7 @@ static void pic_filter(const track_t *tr)
      envelope, the LFOs and the matrix in it, so you see it open and close on each note. Quiet: where the knobs put it */
   float fc = on ? VFCUT[t] : 20.0f * vd_exp2(tr->p[SL_CUT] * 10.0f), r = on ? VFRES[t] : tr->p[SL_RES];
   pic_spectrum(t, PX0 + 8, PY0 + 20, PW - 16, PH - 24, 1, on ? VFTYPE[t] : ty, fc, r);
+  if (ty != 10) { float gx = PX0 + 10 + clampf(vd_log2(fc / 50.0f) / SP_OCT, 0, 0.985f) * (float)(PW - 20), gy = PY0 + 36, gh = (float)(PH - 24 - 30), top = gy + (1 - r) * gh * 0.6f; vg_line(gx, gy + gh, gx, top, 1, vg_mix(0x100E16, 0xFF6FB5, 0.7f)); vg_circle(gx, top, 4, 0xFF6FB5); }      /* the stem stands at the cutoff, RESO lifts its head */
   vg_text(on ? "THE SOUND NOW, THE LINE: THE FILTER NOW" : "PLAY A NOTE: SEE WHAT THE FILTER TAKES AWAY", PX0 + PW / 2, PY0 + 3, VG_SMALL, C_DIM, 1);
 }
 static const float VOWEL_F[5][2] = { { 800, 1150 }, { 400, 1700 }, { 300, 2200 }, { 450, 800 }, { 325, 700 } };
@@ -2437,8 +2442,10 @@ static void pic_lfo(const track_t *tr)
     int shape = choice(tr->p[k ? SL_L2SHAPE : SL_L1SHAPE], NLFO); float x0 = PX0 + 20 + (float)k * 216, y0 = PY0 + 34, w = 196, h = PH - 54;
     uint32_t col = k ? C_CYAN : TCOL[UI.track];
     vg_text(k ? "LFO 2" : "LFO 1", (int)x0, (int)y0 - 18, VG_SMALL, C_DIM, 0); vg_text(LFO_NAMES[shape], (int)(x0 + w), (int)y0 - 18, VG_SMALL, col, 2);
-    float lx = 0, ly = 0; for (int i = 0; i <= 96; i++) { float x = (float)i / 96.0f * 2.0f, v = lfo_pic_v(tr, k, shape, x);
-      float px = x0 + (float)i / 96.0f * w, py = y0 + (1 - v) * h; if (i) vg_line(lx, ly, px, py, 2, col); lx = px; ly = py; }
+    /* two bars of it: RATE or SYNC says how many waves are in them, FADE IN how it grows from the note on */
+    int sy = choice(tr->p[SL_L1SYNC + k * 3], NLSYNC); static const float SQ[NLSYNC] = { 0, 32, 16, 8, 4, 2, 1, 0.5f, 0.25f, 2.0f / 3.0f, 1.0f / 3.0f, 1.0f / 6.0f }; float rt = tr->p[SL_L1RATE + k * 3], cy = clampf(sy ? 8.0f / SQ[sy] : 0.02f * vd_exp2(rt * 10.0f) * 480.0f / SONG.bpm, 0.25f, 32), fd = (float)(tr->spare[1] >> (8 * k) & 255) / 255.0f, fa = fd > 0 ? (0.05f + fd * fd * 8.0f) * SONG.bpm / 480.0f : 0; int N = cy > 6 ? 192 : 96;
+    float lx = 0, ly = 0; for (int i = 0; i <= N; i++) { float u = (float)i / (float)N, x = u * cy, v = lfo_pic_v(tr, k, shape, x), g = fa < 0.01f ? 1 : clampf(u / fa, 0, 1); v = 0.5f + (v - 0.5f) * g;
+      float px = x0 + u * w, py = y0 + (1 - v) * h; if (i) vg_line(lx, ly, px, py, 2, col); lx = px; ly = py; }
     float lv = LFOV[UI.track][k] * 0.5f + 0.5f; vg_rect((int)x0, (int)(y0 + (1 - lv) * h), (int)w, 1, vg_mix(0x100E16, col, 0.5f)); vg_circle(x0 + w + 8, y0 + (1 - lv) * h, 5, C_INK);
   }
 }
@@ -2526,11 +2533,11 @@ static void pic_voices(const track_t *tr)
   pic_frame("VOICES NOW");
   float lo = 1e9f, hi = -1e9f; for (int k = 0; k < 8; k++) if (VVOX[t][k][0] >= 0) { if (VVOX[t][k][0] < lo) lo = VVOX[t][k][0]; if (VVOX[t][k][0] > hi) hi = VVOX[t][k][0]; }
   static float c0 = 48; if (lo < 1e8f) { float want = (lo + hi) * 0.5f - 12.0f; c0 += (want - c0) * 0.1f; }
-  int kx = PX0 + 10, kw = PW - 20, ky = PY0 + PH - 22; float sw = (float)kw / 24.0f;
+  int kx = PX0 + 10, kw = PW - 20, ky = PY0 + PH - 20; float sw = (float)kw / 24.0f;
   for (int i = 0; i < 25; i++) { int nt = (int)(c0 + 0.5f) + i, blk = (0x54A >> ((nt % 12 + 12) % 12)) & 1; float x = (float)kx + (float)i * sw;
     vg_rect((int)x, ky, (int)sw - 1, 16, blk ? 0x1A1722 : 0x3A3448); if (nt % 12 == 0) { char b[8], nb[8]; scpy(b, "C"); scat(b, vg_itoa(nt / 12 - 1, nb)); vg_text(b, (int)x + 2, ky + 1, VG_SMALL, C_BG, 0); } }
   for (int k = 0; k < 8; k++) { float pch = VVOX[t][k][0]; if (pch < 0) continue; n++;
-    float x = (float)kx + (pch - (float)(int)(c0 + 0.5f)) * sw, a = clampf(VVOX[t][k][1], 0, 1), h = 8 + a * (float)(PH - 58);
+    float x = (float)kx + (pch - (float)(int)(c0 + 0.5f)) * sw, a = clampf(VVOX[t][k][1], 0, 1), h = PH < 80 ? 3 + a * (float)(PH - 45) : 8 + a * (float)(PH - 58);
     if (x < kx - 4 || x > kx + kw) continue;
     vg_rect((int)x, (int)((float)ky - 2 - h), (int)sw - 1, (int)h, vg_mix(0x1A1722, col, 0.3f + 0.7f * a));
     if (VVOX[t][k][2] > 0.5f) vg_rect((int)x, ky, (int)sw - 1, 16, col); }
@@ -2541,6 +2548,7 @@ static void pic_voices(const track_t *tr)
 /* the sound pages: a scene for every engine, drawn from the sound as it plays */
 #include "scenes_kit.inc"
 #include "scenes_light.inc"
+#include "scenes_mini.inc"
 #include "scenes_1.inc"
 #include "scenes_2.inc"
 #include "scenes_3.inc"
@@ -2553,13 +2561,13 @@ static void draw_pictures(void)
   if (tr->engine == E_DRUM || tr->engine == E_OBJ) return;
   const bank *b = cur_bank(0); const char *n = b->name;
   #define IS(s) (streq_(n, s))
-  if (UI.page == PG_ENV) { if (IS("AMP ENV") || IS("ENV 2") || IS("RESPONSE")) pic_env(tr); return; }
+  if (UI.page == PG_ENV) { if (IS("RESPONSE")) { PH = 104; pic_env(tr); PH = 148; mini_row(PY0 + 106, 42, 0); } else if (IS("AMP ENV") || IS("ENV 2")) pic_env(tr); return; }
   if (UI.page == PG_MOD) { if (IS("LFO 1") || IS("LFO 2")) pic_lfo(tr); else if (IS("MATRIX")) pic_matrix(tr); else if (IS("MACROS")) pic_macros(tr); return; }
   if (UI.page != PG_SOUND) return;
   if (scene_draw(tr)) return;
-  if (IS("FILTER")) { pic_filter(tr); return; }
+  if (IS("FILTER")) { pic_filter(tr); mini_row(PY0 + 38, 40, 3); return; }
   /* VOICE and PLAY: what each voice does on top, the sound itself under it */
-  PH = 104; pic_voices(tr); PH = 148;
+  PH = 62; pic_voices(tr); PH = 148; mini_row(PY0 + 64, 38, 0);
   { int t = UI.track, on = SIG.env[t] > 0.003f, ty = choice(tr->p[SL_FTYPE], NFTYPE);
     vg_rect(PX0, PY0 + PH - 46, PW, 46, C_BG);
     pic_scope(t, PX0, PY0 + PH - 44, 200, 44, "THE WAVE NOW");
@@ -2640,27 +2648,30 @@ static void draw_mix(void)
     float lv = tr->level, env = clampf(VZ.env[t] * 1.5f, 0, 1);
     vg_rect(x + 8, y + 30, 10, 110, 0x0E0C12); vg_rect(x + 8, y + 30 + (int)(110 * (1 - env)), 10, (int)(110 * env), TCOL[t]);
     vg_rect(x + 26, y + 30, 18, 110, 0x0E0C12); vg_rect(x + 26, y + 30 + (int)(110 * (1 - lv)), 18, 4, C_INK);
+    { int pc = x + 26, pw = (int)(tr->pan * 20); vg_rect(x + 6, y + 25, 40, 2, 0x2A2436); vg_rect(pw < 0 ? pc + pw : pc, y + 25, pw < 0 ? -pw : pw, 2, TCOL[t]); vg_circle((float)(pc + pw), (float)y + 26, 2.5f, C_INK);      /* where it sits, and what goes to the delay (blue) and the reverb (violet) */
+      int a = (int)(110 * tr->send_dly), c = (int)(110 * tr->send_rev); vg_rect(x + 20, y + 30, 2, 110, 0x0E0C12); vg_rect(x + 46, y + 30, 2, 110, 0x0E0C12); vg_rect(x + 20, y + 140 - a, 2, a, C_CYAN); vg_rect(x + 46, y + 140 - c, 2, c, 0xB79CFF); }
     { static float pk[NT]; pk[t] = env > pk[t] ? env : pk[t] * 0.985f; vg_rect(x + 6, y + 30 + (int)(110 * (1 - pk[t])), 14, 2, C_INK); }
     if (!CALM && SIG.hit[t] > 0.05f) vg_round(x + 12, y + 2, 28, 22, 5, vg_mix(t == UI.track ? 0x2A2238 : 0x17141F, TCOL[t], SIG.hit[t] * 0.6f));
     char n[4]; vg_text(vg_itoa(t + 1, n), x + 26, y + 6, VG_BOLD, TCOL[t], 1);
     vg_round(x + 3, y + 143, 22, 20, 4, tr->mute ? C_AMBER : 0x24202E); vg_text("M", x + 14, y + 145, VG_BOLD, tr->mute ? C_BG : C_DIM, 1);
     vg_round(x + 27, y + 143, 22, 20, 4, tr->solo ? C_LIME : 0x24202E); vg_text("S", x + 38, y + 145, VG_BOLD, tr->solo ? C_BG : C_DIM, 1);
   }
+  if (UI.bank[PG_MIX] == 3) mini_row(122, 56, 0);
 }
 
 static void draw_fx(void)
 {
   track_t *tr = &SONG.trk[UI.track];
+  int mst = (UI.bank[PG_FX] & 7) == 3 || (UI.bank[PG_FX] & 7) == 4 || cur_bank(0) == &B_SPACE2;      /* TRICKS, DELAY REVERB: the boxes give their lower half to what these knobs do */
+  if (mst) mini_row(106, 44, 0);
   for (int k = 0; k < NFX; k++) {
     int x = 10 + k * 156, y = 80, sel = UI.bank[PG_FX] == k;
+    if (mst) { vg_round(x, y, 148, 22, 6, 0x17141F); char n[4]; vg_text(vg_itoa(k + 1, n), x + 10, y + 4, VG_SMALL, C_DIM, 0); vg_text(tr->fx[k].type ? FX_NAMES[tr->fx[k].type] : "EMPTY", x + 74, y + 3, VG_BOLD, tr->fx[k].type ? C_INK : C_DIM, 1); continue; }
     vg_round(x, y, 148, 70, 8, sel ? 0x2A2238 : 0x17141F);
     if (sel) vg_frame(x, y, 148, 70, 2, TCOL[UI.track]);
-    char n[4]; vg_text(vg_itoa(k + 1, n), x + 10, y + 8, VG_SMALL, C_DIM, 0);
-    vg_text(tr->fx[k].type ? FX_NAMES[tr->fx[k].type] : "EMPTY", x + 74, y + 22, VG_BOLD, tr->fx[k].type ? C_INK : C_DIM, 1);
-    if (tr->fx[k].type) {                       /* the track's sound as it leaves the effects, live */
-      float lx = 0, ly = 0, cy = (float)y + 54; uint32_t st = VZ.ring_w - 64u - 1200u;
-      for (int i = 0; i <= 128; i += 2) { float v = clampf(TRING[UI.track][(st + (uint32_t)(i * 9)) & (TRN - 1)] * 3.0f, -1, 1), px = (float)(x + 10 + i), py = cy - v * 10.0f;
-        if (i) vg_line(lx, ly, px, py, 1, vg_mix(0x17141F, TCOL[UI.track], 0.3f + 0.7f * SIG.env[UI.track])); lx = px; ly = py; } }
+    char n[4]; vg_text(vg_itoa(k + 1, n), x + 10, y + 5, VG_SMALL, C_DIM, 0);
+    vg_text(tr->fx[k].type ? FX_NAMES[tr->fx[k].type] : "EMPTY", x + 74, y + (tr->fx[k].type ? 4 : 25), VG_BOLD, tr->fx[k].type ? C_INK : C_DIM, 1);
+    if (tr->fx[k].type) fx_pic((int)tr->fx[k].type, tr->fx[k].p, UI.track, (float)x + 10, (float)y + 25, 128, 39, sel ? vg_mix(TCOL[UI.track], 0xFFFFFF, 0.15f) : TCOL[UI.track]);      /* what it does, by its knobs; it moves with the sound */
   }
   static const char *const TN[16] = { "FREEZE", "FRZ ALL", "DIVE", "STUTTER", "OCT ALT", "OCT UP", "TALK", "OCT DN", "GATE 1", "GATE 2", "GATE 3", "GATE 4", "LOW P", "HIGH P", "REVERSE", "TAPE" };
   for (int i = 0; i < 16; i++) {
@@ -2750,6 +2761,7 @@ static void draw_lab(void)
 
 /* the start screen */
 #include "logo_lines.h"
+#include "version.h"
 static void logo_draw(float x0, float y0, float k)       /* the logo card, neon: a wide dim pass for the glow, then the line */
 {
   vg_round((int)x0, (int)y0, (int)(340 * k), (int)(422 * k), (int)(14 * k), 0x140C2A);
@@ -2782,7 +2794,7 @@ static void draw_start(void)
   vg_clear(C_BG);
   for (int i = 0; i < 40; i++) { uint32_t h = (uint32_t)i * 2654435761u; int x = (int)(h % 480), y = (int)(h / 480 % 320);   /* a few stars */
     float tw = CALM ? 0.4f : 0.4f + 0.6f * vd_sin(SIG.mt * 1.2f + (float)i * 0.26f) * (0.3f + SIG.band[i % 32] * 2.0f); vg_rect(x, y, 2, 2, vg_mix(C_BG, 0xB0A0E0, clampf(0.25f + 0.35f * tw, 0, 1))); }
-  if (UI.start != 2) logo_draw(4, 22, 0.58f);
+  if (UI.start != 2) { logo_draw(4, 22, 0.58f); vg_text("VERSION " MANTRIS_VERSION, 103, 273, VG_SMALL, C_INK, 1); }
   if (UI.start == 2) {
     static const char *const HOW[][2] = {
       { "K1-K6", "pages: HOME SOUND MOD MIX FX SEQ" }, { "DATA", "moves the choice in the middle of the screen" },

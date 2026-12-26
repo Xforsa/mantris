@@ -38,4 +38,9 @@ turn(3, 1); f = follow(); say(f(0).join() === '2,8' && f(1).join() === '1,8', `P
 bars(7); say(VZlive(1), 'the second scene plays after 8 bars'); turn(3, -1); bars(9); say(VZlive(1), 'PLAYS ONE SCENE: it stays');
 turn(3, 1); bars(8.5); say(VZlive(0), 'and goes on again');
 btn(F2); turn(0, -3); say(follow()(0)[1] === 1, 'its length: 1 bar (the frame goes with the scene that plays)'); bars(2.2); say(VZlive(1), 'counted at once, while it plays');
+// a scene sounds as its row looks: drums and bass in INTRO, cloned, the bass taken out of INTRO
+btn(F5); btn(F3); run(30); btn(F2); run(60); btn(K1); btn(15); pad(0); btn(K1); turn(A, 1); btn(15); pad(2); btn(K1); turn(A, -3); btn(SHIFT); btn(5); btn(PUSH); bars(2.2);
+const plays = (t, s) => cell(t, s) > 330;      // brighter than a clip that waits
+say(plays(0, 1) && plays(1, 1), 'the clone plays: drums and bass'); turn(A, 2); turn(B, -1); btn(SHIFT); btn(3); btn(PUSH); bars(2.2);
+say(plays(0, 0) && !plays(1, 1), 'back in INTRO without its bass: the bass is silent');
 console.log(bad ? `flow: ${bad} wrong` : 'flow: ok'); process.exit(bad ? 1 : 0);

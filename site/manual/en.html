@@ -58,7 +58,8 @@ sheet</a> has every control on one page, and on the device <kbd>HOME</kbd> lists
   <img class="screen" src="../shots/start.png" alt="The start screen" width="480" height="320" loading="lazy">
   <div>
 <p>It starts on the start screen, quiet until you pick something. <kbd>DATA</kbd> moves the choice, <kbd>PUSH</kbd>
-(or <kbd>PLAY</kbd>, or a tap) takes it.</p>
+(or <kbd>PLAY</kbd>, or a tap) takes it. Under the picture stands the version you have; the latest one is on
+<a href="https://github.com/Xforsa/mantris/releases">GitHub</a>.</p>
 <ul>
   <li><b>CONTINUE:</b> your last song as you left it, stopped. Lit when there is one.</li>
   <li><b>MY SONGS</b> (<kbd>F5</kbd>)<b>:</b> the songs you saved, by name. Pick one, <kbd>PUSH</kbd> or a tap opens it.</li>
@@ -195,7 +196,7 @@ the saved song.</p>
   <div>
 <p>HOME is the song: eight tracks across, eight scenes down. Each cell is a clip.</p>
 <ul>
-  <li><b>Tap a cell:</b> that clip is the one SEQ, the tools and the locks edit (a toast says which). Tap it again:
+  <li><b>Tap a cell:</b> that clip is the one SEQ, the tools and the locks edit (a message says which, and what the next tap does). Tap it again:
     it alone goes on or off at the next bar, and blinks until then. From a stop it plays alone.</li>
   <li><b>Without touch:</b> <kbd>ENC A</kbd> moves the frame along the tracks, <kbd>ENC B</kbd> (or <kbd>DATA</kbd>) up and down the scenes.
     <kbd>PUSH</kbd> plays the whole scene. With knobs you can press: <kbd>ENC A</kbd> the track on or off, <kbd>ENC B</kbd> the clip in the frame on or off.
@@ -245,7 +246,7 @@ one is part of the chain at once, and an empty one is passed by until it has cli
 <h3>The keys under the screen</h3>
 <div class="tw"><table>
 <tr><td>F1 SONG</td><td>tempo, swing, meter, and PLAYS: ONE SCENE goes round until you pick another, THE SONG plays the scenes one after another. Scenes without a length get 8 bars then. While it plays, the value says what is next: DROP IN 5</td></tr>
-<tr><td>F2 SCENE</td><td>for the picked scene: LENGTH (no end, or 1 to 64 bars, counted from the scene's first bar), THEN (which scene comes next), EMPTY TRACKS (play on, or stop tracks without a clip there, so a break really empties the room), its NAME. Scenes with a length play a song by themselves. Again: CLIP, the length of the clip in the frame, the track's name and AUTOMATION: how many lanes are recorded into the clip, turned left they go</td></tr>
+<tr><td>F2 SCENE</td><td>for the picked scene: LENGTH (no end, or 1 to 64 bars, counted from the scene's first bar), THEN (which scene comes next), EMPTY TRACKS (STOP: the scene sounds as its row looks, a track without a clip there stops; PLAY ON: such a track goes on with what it plays), its NAME. Scenes with a length play a song by themselves. Again: CLIP, the length of the clip in the frame, the track's name and AUTOMATION: how many lanes are recorded into the clip, turned left they go</td></tr>
 <tr><td>F3 KEY</td><td>key, scale, tuning, cents (see <a href="#outside">tuning</a>)</td></tr>
 <tr><td>F4 SETUP</td><td>MIDI out, CV and gate, pedal, outputs. Again: SETUP 2, the <a href="#light">LIGHT SHOW</a> (demos only, off, on) KEYS PLAY and REC SNAP</td></tr>
 <tr><td>F5 SONGS</td><td>save and open the eight songs, new song and demos, the song's name, recording. A tap on SONGS at the top opens the same from any page</td></tr>
@@ -338,7 +339,7 @@ To the left it goes back through the last eight, down to the sound you had befor
 sound in the frame is rolled and the rest of the kit is left alone.</p>
 <p>The middle is a living picture of the instrument, drawn from its sound and nothing else: it wakes when the track
 plays, moves with what you hear and sleeps in silence. Each of the four knobs has its own colour, and the part of the
-picture it moves carries a dot of that colour: turn the knob and its name and value stand at the spot. <a href="#pictures">What each
+picture it moves carries a dot of that colour: turn the knob and its name and value stand at the spot. A small figure beside the dot shows what the knob is set to, in silence too: a glide, an envelope, how far apart, how rough. A knob with no part in the picture has its figure above it. <a href="#pictures">What each
 picture shows</a> is below. Under it, on every
 instrument except DRUM, the sound itself as the instrument makes it, before the effects: THE WAVE NOW (two periods of the key, so a glide or an LFO on PITCH squeezes it) and its SPECTRUM in decibels, with
 the filter drawn over it the way it is at this moment, envelope and LFOs included, so every knob shows what it does to
@@ -360,12 +361,12 @@ the preset DATA put on (number and name; OWN SOUND: none of them). While the son
 <tr><th>Engine</th><th>The picture</th></tr>
 <tr><td>DRUM</td><td><b>Eight masks, one for each sound.</b> A mask opens its eyes on its hit. TUNE is its size, SNAP its spikes, COLOUR its turn, DECAY the tail at the bottom left</td></tr>
 <tr><td>BASS</td><td><b>A maw.</b> The upper teeth are oscillator A, the lower ones OSC B: a saw is sharp, a square is square. The filter opens the jaws, SUB is the belly, what burns between them is the wave</td></tr>
-<tr><td>WAVE</td><td><b>The cat and the moon over a sea.</b> The hills are the frames of the table and the near one is what you hear; the moon wanes with POSITION, its rays are the spectrum</td></tr>
-<tr><td>SAW7</td><td><b>A mantis.</b> As many arms as there are voices, apart by SPREAD and DETUNE; the edge of an arm is the shape of the wave</td></tr>
+<tr><td>WAVE</td><td><b>The cat and the moon over a sea.</b> The hills in front are oscillator A, the blue ones behind OSC B: each the shape of its table with both warps, the next frames going back; the moon wanes with POSITION, its rays are the spectrum</td></tr>
+<tr><td>SAW7</td><td><b>A mantis.</b> As many arms as there are voices, apart by SPREAD and DETUNE; the edge of an arm is the shape of the wave, the hind legs are OSC B</td></tr>
 <tr><td>FM4</td><td><b>Four seals and a sun.</b> A seal has as many petals as its ratio, the arc round it is its level; what bends flows along the threads of the ALGORITHM, and the sun is what comes out</td></tr>
 <tr><td>VOICE</td><td><b>A monk.</b> The mouth stands in the vowel that sounds, A and B at the sides, the beads between them are MORPH; what leaves the mouth is the wave</td></tr>
 <tr><td>PLUCK</td><td><b>A spider on its web.</b> It pulls the string where POSITION stands, the string swings in its real shape; on the modal models six bars hang under it, each as bright as its partial</td></tr>
-<tr><td>PAD</td><td><b>A jellyfish.</b> The bell breathes with PWM, as many arms as voices, ENSEMBLE waves them; the two behind are OSC B</td></tr>
+<tr><td>PAD</td><td><b>A jellyfish.</b> Its hem is the shape of the wave, the bell breathes with PWM, as many arms as voices, ENSEMBLE waves them; the two blue ones are OSC B with a hem of their own</td></tr>
 <tr><td>GRAIN</td><td><b>The dust and the eye.</b> The dust is the sample, the eye looks where POSITION stands and is as wide as SPRAY; every spark is a grain you hear</td></tr>
 <tr><td>OBJECTS</td><td><b>The cat on its shelf.</b> It pushes things off: their shape is the MATERIAL, HEIGHT lifts the shelf, TILT leans the floor, rings where they land</td></tr>
 <tr><td>SWARM</td><td><b>A flock.</b> A bird is a partial at its own height, the lines are the notes of TARGET, near birds hold on to each other</td></tr>
@@ -460,7 +461,7 @@ the preset DATA put on (number and name; OWN SOUND: none of them). While the son
   <li><kbd>F1</kbd> AMP ENV, <kbd>F2</kbd> ENV 2 (again: RESPONSE, how much ENV 2 opens the filter, velocity, accent
     and glide). Attack, decay, sustain, release, drawn.</li>
   <li><kbd>F3</kbd> / <kbd>F4</kbd> LFO 1 / LFO 2: shape (sine, triangle, saws, square, S&amp;H, smooth or the one you
-    draw on the stage), rate, sync from free to 8 bars down to 1/16T, and FADE IN after a rest.</li>
+    draw on the stage), rate, sync from free to 8 bars down to 1/16T, and FADE IN after a rest. The picture is two bars long: how often it turns and how it grows in.</li>
   <li><kbd>F5</kbd> MATRIX: eight slots, <kbd>DATA</kbd> picks one. Sources: ENV 1, ENV 2, both LFOs, velocity, note,
     random, the four macros, mod wheel, follow. Targets: pitch, cutoff, resonance, drive, amp, pan, the LFO rates, and
     any of the instrument's own values. The page lists all eight links with their amount; the dot on each moves with
@@ -487,7 +488,8 @@ the preset DATA put on (number and name; OWN SOUND: none of them). While the son
   <img class="screen" src="../shots/fx.png" alt="FX page" width="480" height="320" loading="lazy">
   <div>
 <p>Every track has three inserts. <kbd>F1</kbd>-<kbd>F3</kbd> pick the slot, <kbd>DATA</kbd> the effect, the
-encoders its four values. <kbd>PUSH</kbd> takes the effect out so you hear the difference, and again puts it back with its values.</p>
+encoders its four values. <kbd>PUSH</kbd> takes the effect out so you hear the difference, and again puts it back with its values. The box
+draws what the effect does to a sound with these four values: the clipped wave, the echoes, the notches, the tail.</p>
   </div>
 </div>
 <div>
@@ -546,7 +548,7 @@ On HOME, <kbd>F2</kbd> twice, <kbd>ENC 3</kbd> AUTOMATION turned left clears it.
       <tr><td>TALK</td><td>vowels over the mix, in time</td></tr>
       <tr><td>GATE 1-4</td><td>the four gates you draw on F6</td></tr>
       <tr><td>LOW P / HIGH P</td><td>the mix through a low or high pass</td></tr>
-      <tr><td>REVERSE / TAPE</td><td>backwards / a tape stop</td></tr>
+      <tr><td>REVERSE / TAPE</td><td>backwards / a tape stop. An ending: hold TAPE, press STOP, let go when you like</td></tr>
     </table></div>
 
 
@@ -644,7 +646,8 @@ encoders change it while you listen, <kbd>PUSH</kbd> again keeps it. <kbd>RETURN
 <p>Eight faders. <kbd>F1</kbd> / <kbd>F2</kbd> levels of tracks 1-4 and 5-8, <kbd>F3</kbd> the selected track's
 level, pan, delay and reverb sends, <kbd>F4</kbd> the master: width, punch, drive, level. <kbd>ENC A</kbd> picks the
 track, <kbd>DATA</kbd> turns its level, <kbd>PUSH</kbd> or <kbd>F5</kbd> mutes it, <kbd>F6</kbd> solos it. On the display: drag a fader, tap M or S. Pads 1-8
-mute, pads 9-16 solo.</p>
+mute, pads 9-16 solo. On each strip the dot at the top is its pan, the cyan bar its delay send, the violet one its reverb send;
+on <kbd>F4</kbd> each master knob draws what it does.</p>
   </div>
 </div>
 
