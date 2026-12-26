@@ -105,7 +105,7 @@ Eleven visuals, each a small simulation driven by the tracks: WARP, SKIN, SMOKE,
 
 ## Pictures
 
-Twenty-six pictures, one for each engine, computed from the sound of the track and nothing else (line drawings with a light buffer that is fed back, superformulas, Chladni figures, attractors). They wake with the sound, sleep in silence and run on the clock of the sound, so they move the same on any host. Each knob has its colour, and a dot of that colour marks the part it moves. A small figure beside the dot shows what the knob is set to, in silence too (a glide, an envelope, how far apart, how rough), and a knob with no part in the picture has its figure above it. Under the picture: the wave now and its spectrum with the filter over it.
+Twenty-six pictures, one for each engine, computed from the sound of the track and nothing else (line drawings with a light buffer that is fed back, superformulas, Chladni figures, attractors). They wake with the sound, sleep in silence and run on the clock of the sound, so they move the same on any host. Each knob has its colour, and a dot of that colour marks the part it moves. Every knob changes the drawing itself, in silence too. Where a knob goes from one wave to another (SHAPE on BASS, SAW7 and PAD, POSITION on WAVE, the corners of COMPASS) the real waves stand there, the one you hear lit. Under the picture: the wave now and its spectrum with the filter over it.
 
 | Engine | The picture |
 |---|---|
@@ -122,19 +122,19 @@ Twenty-six pictures, one for each engine, computed from the sound of the track a
 | SWARM | a flock: a bird is a partial at its own height, the lines are the notes of TARGET, near birds hold on to each other |
 | ORBIT | a planetarium: the number at an orbit is its ratio, a planet rings as it crosses the beam at the top and leaves its way behind it |
 | RAIN | a pond and a mantis under its leaf: a drop lands where you hear it in stereo, the low ones are wide; the ground is the SURFACE, WIND slants the rain |
-| INSECT | a choir: the soloist opens its wings when it calls, CROWD sings behind it, DISTANCE takes it away; the CALL strip shows one chirp |
+| INSECT | a choir: the soloist opens its wings when it calls, CROWD sings behind it, DISTANCE takes it away; the strip above is two beats: how often it calls and how many PULSES are in a call |
 | BOW | a mantis with a fiddle: the bow lies where POSITION stands, PRESSURE bends the string into a corner, the lines round the BODY are the sound in the wood |
 | BLOW | a pipe and a cobra: the snake stands as high as the note and sways with VIBRATO, the stream is BREATH, the specks AIR, the lit holes are the fingering |
 | CHAOS | a moth: its wings are the loop of the attractor, which is the wave; the paler ones are the loops next to it, the dots count the sixteen |
 | BYTE | a ghost in the number: each cell is the formula at one moment, left to right and down, the bright one sounds now; a cat looks out of it |
-| KEYS | a peacock: a feather is a note and rings while it does, the eye on it is BELL, the shimmer from side to side TREMOLO |
+| KEYS | a peacock: a feather is a note and rings while it does, the eye on it is BELL, the wave through the fan TREMOLO, DECAY its length |
 | ORGAN | a cathedral: the pipes stand as the drawbars of the REGISTER are pulled, the rose window turns with the ROTOR and throws light left and right |
-| STRINGS | a seraph: the feathers are the players and breathe apart with ENSEMBLE, the upper wings are OCTAVES; what they hold is the SECTION |
-| CHIP | a cat in a platform game: the floor is laid from the wave tile by tile, the ledges are the notes of the arpeggio, the cat is on the one that sounds |
+| STRINGS | a seraph: the feathers are the players and breathe apart with ENSEMBLE, the upper wings are OCTAVES, SWELL unfolds them; what they hold is the SECTION. BLOOM and BITE open the tips |
+| CHIP | a cat in a platform game: the floor is laid from the wave tile by tile, the ledges are the notes of the arpeggio, the cat is on the one that sounds; on ARP the line above is the pitch of one note over its first second |
 | METAL | sand on a plate: it runs to the lines that stand still, as on a real plate: every note has its own figure, the MATERIAL gives the plate its shape |
-| CHOP | an eye and its ray: the sample lies there cut in SLICES, the ray stands where the sound is |
-| CANVAS | wanderers over four hills: the hills are the source, a wanderer takes grains where it hovers. Drag one with a finger |
-| COMPASS | a wind rose: the crowns in the corners are the four sounds, rays as long as their partials; the star travels between them |
+| CHOP | an eye and its ray: the sample lies there cut in SLICES, each drawn as it will sound: SPEED squeezes the wave, REVERSE turns it round, STUTTER repeats its start, LENGTH cuts it. The ray stands where the sound is |
+| CANVAS | wanderers over four hills: the hills are the source, a wanderer takes grains where it hovers. Its grains stand round it: as many as DENSITY, as long as SIZE, as far as SPRAY, in their SHAPE. Drag one with a finger |
+| COMPASS | a wind rose: the corners show the real waves of the four sounds, with their partials behind; the star travels between them, and the ring round it is one turn of what comes out, BLEND included |
 
 ## Demos
 
