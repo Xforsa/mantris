@@ -728,7 +728,7 @@ static int drop_style; static float drop_sw; static vd_svf dsL, dsR; static vd_s
 static float gate_s = 1, lim_env, drop_s = 1, hp_s, riser_amp, boom_ph, boom_t = 99, lp_s, hpf_s;
 static vd_svf bhpL, bhpR, risF, plL, plR, phL, phR, wideF, pushF[2]; static vd_svf_c bhpC, risC, plC, phC, wideC, pushC;
 static vd_noise NZ2 = { 0x9E3779B9u };
-static uint32_t build_seen, drop_seen, cancel_seen;
+static uint32_t build_seen, drop_seen, cancel_seen, land_seen, bstop_seen, hand_seen;
 static int build_on, drop_state; static double build_start, build_len, drop_at;
 static uint32_t last_trick;
 static int dive_on; static float dive_t;
@@ -847,13 +847,17 @@ void fx_master(float *kL, float *kR, float *dL, float *dR, float *mL, float *mR,
   /* build, drop, cancel */
   uint32_t br = REQ.build_req + SEQ_BUILDN, dr = REQ.drop_req, cr = REQ.cancel_req;
   double tick = SEQ.tick0;
-  if (br != build_seen) { build_seen = br; double bar = (double)bar16() * (PPQ / 4); if (build_on) build_len += 4.0 * bar; else { build_on = 1; build_start = tick; build_len = 8.0 * bar; } }
+  if (br != build_seen) { build_seen = br; double bar = (double)bar16() * (PPQ / 4); if (build_on) build_len += 4.0 * bar; else { build_on = 1; build_start = REQ.build_req != hand_seen ? tick : SEQ_BUILD_AT;  /* a scene's own build is seen a little before its bar */ build_len = 8.0 * bar; } }
+  hand_seen = REQ.build_req;
   if (cr != cancel_seen) { cancel_seen = cr; build_on = 0; }
+  if (SEQ_BSTOPN != bstop_seen) { bstop_seen = SEQ_BSTOPN; build_on = 0; if (drop_state == 1) drop_state = 0; }
+  if (SEQ_LANDN != land_seen) { land_seen = SEQ_LANDN;      /* another clip came in before the build was over: the drop is on its first beat */
+    if (build_on && !(drop_state == 2 && drop_at <= SEQ_LAND_AT)) { drop_state = 2; drop_sw = 0; drop_at = SEQ_LAND_AT; drop_style = (int)(SONG_DROP % NDROP); } }
   if (dr != drop_seen) { drop_seen = dr; if (!drop_state) drop_state = 1; }
   if (!SEQ.playing) { build_on = 0; drop_state = 0; }
   if (build_on && tick >= build_start + build_len - (double)bar16() * (PPQ / 4) && !drop_state) drop_state = 1;
-  if (drop_state == 1) { drop_style = (int)(SONG_DROP % NDROP); double bar = 4.0 * PPQ; double b = (double)(long)(tick / bar) * bar;
-    double from = drop_style == 1 ? 3.5 * PPQ : drop_style == 2 ? 2.0 * PPQ : 3.0 * PPQ;    /* CUT: half a beat; SWEEP: two beats */
+  if (drop_state == 1) { drop_style = (int)(SONG_DROP % NDROP); double bar = (double)bar16() * (PPQ / 4); double b = (double)(long)(tick / bar) * bar;
+    double from = bar - (drop_style == 1 ? 0.5 : drop_style == 2 ? 2.0 : 1.0) * PPQ;    /* CUT: half a beat before the bar; SWEEP: two beats; the others one */
     if (tick - b >= from) { drop_state = 2; drop_at = b + bar; drop_sw = 0; } }
   if (drop_state == 2 && tick >= drop_at) { drop_state = 0; boom_t = 0; boom_ph = 0; build_on = 0; VZ.drops++; }
   float bp = build_on ? clampf((float)((tick - build_start) / build_len), 0, 1) : 0.0f;

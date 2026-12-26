@@ -103,7 +103,7 @@ void live_push(int track, int note, int vel, int on)
 static float SR = 48000.0f;
 bev BEV[NT][NBEV];
 int AUT_S[NT][2]; float AUT_V[NT][2];
-volatile uint32_t SEQ_TRICK, SEQ_BUILDN;
+volatile uint32_t SEQ_TRICK, SEQ_BUILDN, SEQ_LANDN, SEQ_BSTOPN; double SEQ_BUILD_AT, SEQ_LAND_AT;
 volatile uint32_t AUT_HOLD[NT], AUT_LAUNCH[NT];
 static int build_prev[NT];
 int BEVN[NT];
@@ -156,8 +156,10 @@ static void push(int t, double when, int on, int note, int row, float vel, uint3
   p->lock = lock; p->legato = (uint8_t)legato;
 }
 
+static int build_from[NT];                /* the clip (from 1) whose lane began a build */
 static void clip_start(int t, int c, double t0)
 {
+  if (build_from[t] && build_from[t] != c + 1) { build_from[t] = 0; if (c >= 0) { SEQ_LAND_AT = t0; SEQ_LANDN++; } else SEQ_BSTOPN++; }      /* you went on before its build was over: it lands here */
   if (cur_clip[t] >= 0) {               /* notes of the old clip still waiting: only their note-offs stay */
     int k = 0;
     for (int i = 0; i < PQN[t]; i++) if (!PQ[t][i].on) {
@@ -542,7 +544,7 @@ void seq_block(int n)
       int sl = (int)cl->aut_slot[k] - 1, q = cl->aut[k][i] - 1;
       if (sl == AUT_TRICKS) {
         if (q >= 1 && q <= TR_COUNT) trick |= 1u << (q - 1);
-        int b = q == TR_COUNT + 1; if (b && !build_prev[t]) SEQ_BUILDN++; build_prev[t] = b;
+        int b = q == TR_COUNT + 1; if (b && !build_prev[t]) { SEQ_BUILD_AT = clip_t0[t] + (double)pos * (PPQ / 4); SEQ_BUILDN++; build_from[t] = c + 1; } build_prev[t] = b;
         continue;
       }
       AUT_S[t][k] = sl; AUT_V[t][k] = (float)q / 254.0f;

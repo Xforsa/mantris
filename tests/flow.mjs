@@ -43,4 +43,7 @@ btn(F5); btn(F3); run(30); btn(F2); run(60); btn(K1); btn(15); pad(0); btn(K1); 
 const plays = (t, s) => cell(t, s) > 330;      // brighter than a clip that waits
 say(plays(0, 1) && plays(1, 1), 'the clone plays: drums and bass'); turn(A, 2); turn(B, -1); btn(SHIFT); btn(3); btn(PUSH); bars(2.2);
 say(plays(0, 0) && !plays(1, 1), 'back in INTRO without its bass: the bass is silent');
+// a tool writes into an empty clip while the song plays: heard at once, as a tapped step is
+btn(F5); btn(F3); run(30); btn(F2); run(60); btn(K1); turn(B, 3); btn(15); btn(PLAY); pad(0); pad(8); turn(6, 1); btn(5); btn(PUSH); btn(K1); bars(1.2);
+say(plays(0, 3) && plays(1, 3), 'a tool fills an empty clip while the song plays: it sounds at once');
 console.log(bad ? `flow: ${bad} wrong` : 'flow: ok'); process.exit(bad ? 1 : 0);

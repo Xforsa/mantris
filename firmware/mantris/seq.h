@@ -12,7 +12,7 @@ extern int AUT_S[NT][2];      /* this block's automation: slot or -1, and value 
 extern float AUT_V[NT][2];
 /* a lane whose slot is AUT_TRICKS plays the tricks: byte 1 none, 2..17 trick 0..15, 18 BUILD (rising) */
 #define AUT_TRICKS 0x100
-extern volatile uint32_t SEQ_TRICK, SEQ_BUILDN;
+extern volatile uint32_t SEQ_TRICK, SEQ_BUILDN, SEQ_LANDN, SEQ_BSTOPN; extern double SEQ_BUILD_AT, SEQ_LAND_AT;
 /* a knob turned (or a trick pad pressed) over a lane of the playing clip: that lane rests until the clip starts again.
    AUT_HOLD[t] = lanes (bits 0, 1) | AUT_LAUNCH[t] << 8 at the time (control writes, audio reads) */
 void seq_moved(const int *map);            /* the scenes changed places: what plays goes on from its new row */

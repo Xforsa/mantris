@@ -1106,6 +1106,13 @@ static void track_flip(int t)                         /* the track stops; stoppe
   clip_go(t, LASTC[t] >= 0 && SONG.clip[t][LASTC[t]].used ? LASTC[t] : UI.sel_clip);
 }
 
+/* the first notes of an empty clip, tapped or written by a tool, while the row it is in plays (or nothing does): you hear them at once */
+static void clip_first(uint32_t was)
+{
+  if (was || !SONG.clip[UI.track][UI.sel_clip].used || !VZ.playing || VZ.cur_clip[UI.track] >= 0 || WANT[UI.track] >= 0) return;
+  int on = 0, row = 0; for (int t = 0; t < NT; t++) { on += VZ.cur_clip[t] >= 0; row += VZ.cur_clip[t] == UI.sel_clip; }
+  if (row || !on) clip_join(UI.track, UI.sel_clip);
+}
 static void step_toggle(int st, float vel)
 {
   clip_t *cl = cur_clip(); step_t *s = &cl->st[UI.row][st];
@@ -1117,9 +1124,7 @@ static void step_toggle(int st, float vel)
     if (cl->length < (uint32_t)st + 1) cl->length = (uint32_t)st + 1;
   }
   uint32_t was = cl->used; clip_count(UI.track, UI.sel_clip); UI.dirty = 1;
-  if (!was && cl->used && VZ.playing && VZ.cur_clip[UI.track] < 0 && WANT[UI.track] < 0) {      /* its first step, while the row it is in plays (or nothing does): you hear it */
-    int on = 0, row = 0; for (int t = 0; t < NT; t++) { on += VZ.cur_clip[t] >= 0; row += VZ.cur_clip[t] == UI.sel_clip; }
-    if (row || !on) clip_join(UI.track, UI.sel_clip); }
+  clip_first(was);
 }
 
 static void mute_flip(int t);
@@ -2048,7 +2053,7 @@ static void ui_button(const vibe_event *e)
     if (UI.page == PG_SEQ) {
       if (UI.bank[PG_SEQ] == 5) {                    /* TOOLS: apply (or keep the preview) */
         if (tool_on()) { UI.tool_live = 0; ui_toast("KEPT"); break; }
-        if (tool_apply(UI.track, UI.sel_clip, UI.row, UI.tool, UI.tool_p[UI.tool])) { UI.tool_live = 1; tool_seq = undo_top(); ui_toast(TOOLS[UI.tool].name); } else ui_toast("NOT FOR DRUMS");
+        uint32_t was = SONG.clip[UI.track][UI.sel_clip].used; if (tool_apply(UI.track, UI.sel_clip, UI.row, UI.tool, UI.tool_p[UI.tool])) { clip_first(was); UI.tool_live = 1; tool_seq = undo_top(); ui_toast(TOOLS[UI.tool].name); } else ui_toast("NOT FOR DRUMS");
         UI.dirty = 1; break;
       }
       step_toggle(UI.cursor, 0.8f); break;
