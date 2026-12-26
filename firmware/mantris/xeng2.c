@@ -247,7 +247,7 @@ void xeng2_control(int t, xstate *x, int eng, const float *xp, float hz, int gat
     float bloom = 0.05f + xp[XS_BLOOM] * 1.5f;
     float target = gate ? 1.0f : 0.0f;
     s->fenv += (target - s->fenv) * (gate ? dt / bloom : dt / 0.4f);
-    if (sec == 3 || sec == 4) { float bite = xp[XS_BITE] * vd_exp2(-s->age * 14.0f); s->fenv = clampf(s->fenv + bite * 0.08f, 0, 1.6f); }
+    { float bite = xp[XS_BITE] * (sec == 3 || sec == 4 ? 1.0f : 0.55f) * vd_exp2(-s->age * 14.0f); s->fenv = clampf(s->fenv + bite * 0.08f, 0, 1.6f); }
     s->vph = wrap1(s->vph + dt * 5.3f);
     break; }
   case E_CHIP: { x_chip *s = &x->u.cp;
@@ -451,7 +451,7 @@ void xeng2_run(int t, xstate *x, int eng, const float *xp, float hz, int gate, f
     if (sec == 2 || sec == 4) {
       static const float FA[3] = { 750, 1150, 2800 }, FO[3] = { 400, 800, 2600 };
       for (int i = 0; i < 3; i++) {
-        float f = FO[i] + (FA[i] - FO[i]) * bright, q = 0.06f;
+        float f = FO[i] + (FA[i] - FO[i]) * clampf(bright * (0.35f + 0.65f * s->fenv), 0, 1), q = 0.06f;      /* the mouth opens with the BLOOM */
         float w = 2.0f * vd_sin(clampf(f * ISR * 0.5f, 0, 0.2f));
         s->fz[i][0] += w * s->fz[i][1]; float hp = body - s->fz[i][0] - q * 10.0f * s->fz[i][1]; s->fz[i][1] += w * hp;
         cho += s->fz[i][1] * (i == 0 ? 0.9f : i == 1 ? 0.5f : 0.25f);
@@ -470,7 +470,7 @@ void xeng2_run(int t, xstate *x, int eng, const float *xp, float hz, int gate, f
     float semi = (float)ARP[ar][s->step & 3] + s->drop * -1.0f;
     float vib = s->vage > 0.25f ? vd_sin(wrap1(s->vage * 6.0f)) * xp[XH_VIB] * 0.35f * clampf((s->vage - 0.25f) * 3.0f, 0, 1) : 0;
     float dt = hz * vd_exp2((semi + vib) / 12.0f) * ISR; if (dt > 0.45f) dt = 0.45f;
-    float pw = 0.5f - xp[XH_PW] * 0.45f + vd_sin(wrap1(s->vage * (0.3f + xp[XH_PWM] * 2.0f))) * xp[XH_PWM] * 0.2f;
+    float pw = 0.5f - xp[XH_PW] * 0.45f + vd_sin(wrap1(s->vage * (0.3f + xp[XH_PWM] * 2.0f))) * xp[XH_PWM] * 0.2f, pws = clampf(xp[XH_PW] + vd_sin(wrap1(s->vage * (0.3f + xp[XH_PWM] * 2.0f))) * xp[XH_PWM] * 0.4f, 0, 1);      /* SWEEP moves the sync and the ring too */
     pw = clampf(pw, 0.04f, 0.96f);
     float ph0 = s->ph;
     s->ph += dt; int wrapped = s->ph >= 1; if (wrapped) s->ph -= 1;
@@ -480,8 +480,8 @@ void xeng2_run(int t, xstate *x, int eng, const float *xp, float hz, int gate, f
     case 1: o = 2.0f * s->ph - 1.0f; break;
     case 2: { float tri = s->ph < 0.5f ? 4.0f * s->ph - 1.0f : 3.0f - 4.0f * s->ph; o = (float)(int)(tri * 8.0f) / 8.0f; break; }  /* 4-bit steps */
     case 3: { s->ph2 += dt * 8.0f; if (s->ph2 >= 1) { s->ph2 -= (float)(int)s->ph2; uint32_t b = ((s->lfsr ^ (s->lfsr >> 1)) & 1u); s->lfsr = (s->lfsr >> 1) | (b << 14); s->nzv = (s->lfsr & 1u) ? 1.0f : -1.0f; } o = s->nzv; break; }
-    case 4: { s->ph2 += dt * (1.0f + xp[XH_PW] * 3.0f); if (wrapped) s->ph2 = 0; s->ph2 -= (float)(int)s->ph2; o = 2.0f * s->ph2 - 1.0f; break; }
-    case 5: { s->ph2 += dt * (1.5f + xp[XH_PW] * 2.0f); s->ph2 -= (float)(int)s->ph2; float tri = s->ph < 0.5f ? 4.0f * s->ph - 1.0f : 3.0f - 4.0f * s->ph; o = tri * (s->ph2 < 0.5f ? 1.0f : -1.0f); break; }
+    case 4: { s->ph2 += dt * (1.0f + pws * 3.0f); if (wrapped) s->ph2 = 0; s->ph2 -= (float)(int)s->ph2; o = 2.0f * s->ph2 - 1.0f; break; }
+    case 5: { s->ph2 += dt * (1.5f + pws * 2.0f); s->ph2 -= (float)(int)s->ph2; float tri = s->ph < 0.5f ? 4.0f * s->ph - 1.0f : 3.0f - 4.0f * s->ph; o = tri * (s->ph2 < 0.5f ? 1.0f : -1.0f); break; }
     default: o = (s->ph < pw ? 0.6f : -0.6f) + (2.0f * s->ph - 1.0f) * 0.5f; break;
     }
     (void)ph0;

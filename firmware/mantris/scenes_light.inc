@@ -11,6 +11,7 @@ static float nsp[NSPX], nsb[NSB], ndt = 1.0f / 60, nw_[129], nrow[8], nenv, nraw
 static float nf(float k) { return vd_exp2(ndt * 60 * vd_log2(k)); }      /* "times k every sixtieth" */
 static float nb(float k) { return 1 - nf(1 - k); }                        /* "k of the way every sixtieth" */
 static float nwv(float u) { u = clampf(u, 0, 1) * 128; int i = (int)u; if (i > 127) i = 127; float m = u - (float)i; return nw_[i] * (1 - m) + nw_[i + 1] * m; }
+static float NBT[8];      /* the unison voices beat against the middle one: as fast as they do, but never faster than an eye can follow */
 static void n_time(const track_t *tr)      /* after z_begin: the state of the scene again, by time */
 {
   static uint64_t lf; static int lt = -1, le = -1; static float T[NT], lv, aw, ht, pn, op, lk; static uint32_t seen[NT], rs[NT][8]; static float rt[8], sp[NSPX]; int t = zt, e = tr->engine, fresh = t != lt || e != le; lt = t; le = e;
@@ -21,6 +22,7 @@ static void n_time(const track_t *tr)      /* after z_begin: the state of the sc
   T[t] += clampf(ev * 300.0f, 0, 1) * ndt; if (T[t] > 4000) T[t] -= 4000; zT = T[t]; zlv = lv; zaw = aw; zpn = pn; zlook = lk; zop = op;
   { float k = fresh ? 1 : nb(0.22f); for (int i = 0; i < 129; i++) nw_[i] += (ZWV[i] - nw_[i]) * k; } { float up = nb(0.35f), dn = nb(0.14f); for (int i = 0; i < NSPX; i++) sp[i] += (SPECP[i] - sp[i]) * (fresh ? 1 : SPECP[i] > sp[i] ? up : dn); for (int i = 0; i < NSPX; i++) nsp[i] = sp[i]; int w = SPEC_W > 0 ? SPEC_W : NSPX; for (int b = 0; b < NSB; b++) { int x0 = b * w / NSB, x1 = (b + 1) * w / NSB; float v = 0; for (int i = x0; i < x1; i++) v = zmax(v, sp[i]); nsb[b] = v; } }
   for (int r = 0; r < 8; r++) { if (VZ.row_hits[t][r] != rs[t][r]) { rs[t][r] = VZ.row_hits[t][r]; if (!fresh) rt[r] = 1; } rt[r] *= nf(0.87f); if (fresh) rt[r] = nrow[r] = 0; nrow[r] += (rt[r] - nrow[r]) * nb(0.5f); }
+  if (ev > 0.003f) { float hz = vd_mtof(PLIVE_ON[t] ? PNOW[t] : (float)VZ.last_note[t]), dt = PLIVE_ON[t] ? PLIVE[t][SL_DETUNE] : tr->p[SL_DETUNE]; for (int u = 0; u < 8; u++) { float bt = hz * (vd_exp2(dt * dt * 0.9f * (0.3f + 0.1f * (float)u) / 12) - 1); NBT[u] = fr1(NBT[u] + ndt * bt / (1 + bt * 1.1f)); } }
   const bank *b = cur_bank(0); static const bank *lb; int all = fresh || b != lb; lb = b; float m[4]; int sl[4]; for (int i = 0; i < 4; i++) { const ctl *c = &b->c[i]; sl[i] = !all && c->name && !c->ch && (c->fmt == F_PCT || c->fmt == F_BIP) && (c->kind == K_TP || c->kind == K_DP) ? c->slot + (c->kind == K_DP ? UI.row * DSLOTS : 0) : -1; if (sl[i] >= 0) m[i] = ZV_[sl[i]] + (tr->p[sl[i]] - ZV_[sl[i]]) * nb(0.22f); }
   for (int i = 0; i < NP; i++) ZV_[i] = tr->p[i]; for (int i = 0; i < 4; i++) if (sl[i] >= 0) ZV_[sl[i]] = vd_absf(m[i] - tr->p[sl[i]]) < 0.002f ? tr->p[sl[i]] : m[i]; zv = ZV_;      /* a knob goes in steps, its picture glides */
 }
@@ -65,4 +67,26 @@ static void n_light(void)      /* the light over the lines: its brightness once 
 }
 static void n_begin(void) { vg_rect(ZX, ZY, ZW, NH, 0x07050E); }
 static float n_amp(void) { return zaw * (0.25f + 0.75f * zlv); }
-
+/* what every instrument's pages have in common, as numbers only: each scene shows them in parts of its own. They stand at rest (0, mode -1) on the pages without that knob */
+static float vG, vV, vA, vK, vF, vR, zSu, zNo; static int vM, zOc;      /* glide, velocity, accent, key track, filter envelope -1..1, release; sub, noise; mode; octave */
+static int zk(int slot) { return KN(slot) >= 0; }
+static void n_common(const track_t *tr)
+{
+  int e = tr->engine; vG = vV = vA = vK = vF = vR = zSu = zNo = 0; vM = -1; zOc = 0; if (e == E_OBJ || e == E_DRUM) return;
+  if (zk(SL_GLIDE)) vG = zv[SL_GLIDE]; if (zk(SL_VELS)) vV = zv[SL_VELS]; if (zk(SL_ACCENT)) vA = zv[SL_ACCENT]; if (zk(SL_KEYTRK)) vK = zv[SL_KEYTRK]; if (zk(SL_FENV)) vF = zv[SL_FENV] * 2 - 1; if (zk(SL_R1)) vR = zv[SL_R1]; if (zk(SL_VMODE)) vM = choice(zv[SL_VMODE], 3);
+  if (e != E_CANVAS) { zSu = zv[SL_SUB]; zNo = zv[SL_NOISE]; } if (e == E_BASS || e == E_WAVE || e == E_SAW7 || e == E_PAD) zOc = choice(zv[SL_A_OCT], 7) - 3;
+}
+static float njt(int i) { return zh(i * 7 + (int)(zT * 18) * 131) * 2 - 1; }      /* noise: new eighteen times a second while it sounds, still in silence */
+static float n_vel(float u) { return 1 - vV * (1 - u) * 0.88f; }                  /* soft on the left, hard on the right: how much smaller soft is */
+static float n_acc(int i, int k) { return i % k == k / 2 ? vA : 0; }              /* one of k stands out */
+static int n_gap(float u, float k) { return vM == 1 && fr1(u * k) > 0.70f; }      /* MONO: every note cuts the line */
+static float n_gli(float u) { return u < 0.25f ? 0 : 1 - vd_exp2(-(u - 0.25f) / (0.004f + vG * vG * 0.30f)); }      /* from the last note to this one */
+/* the way from one wave to another: the wave itself, changing from the left one to the right one, lit where the knob stands */
+static float n_tooth(float f, float sh);
+static void n_morphf(float (*fn)(float, float), float x0, float x1, float y, float h, int N, int slot, uint32_t c, const char *a, const char *b)
+{
+  float pos = zv[slot], wa = (float)vg_text_width(a, VG_SMALL) + 6, wb = (float)vg_text_width(b, VG_SMALL) + 6, xa = x0 + wa, xb = x1 - wb, X = xa + pos * (xb - xa); vg_rect_a((int)x0 - 3, (int)(y - h) - 5, (int)(x1 - x0) + 6, (int)h + 13, 0x07050E, 0.6f); z_keep(x0 - 3, y - h - 5, x1 - x0 + 6, h + 14);
+  for (int i = 0; i <= N * 14; i++) { float u = (float)i / (float)(N * 14), x = xa + u * (xb - xa), yy = y - fn(fr1((float)i / 14.0f * 0.9999f), u) * h, on = clampf(1.25f - vd_absf(u - pos) * 5, 0, 1); if (!i) n_m(x, yy); else n_t(x, yy, 1 + 1.2f * on, zm(c, 0xFFFFFF, 0.5f * on), 0.38f + 0.62f * on, 0.10f * on); }
+  ztx(a, x0, y - h * 0.5f - 7, VG_SMALL, zm(0x7A7290, 0xFFFFFF, 1 - pos), 0); ztx(b, x1, y - h * 0.5f - 7, VG_SMALL, zm(0x7A7290, 0xFFFFFF, pos), 2); tg(slot, X, y + 5);
+}
+static void n_morph(float x0, float x1, float y, float h, int N, int slot, uint32_t c, const char *a, const char *b) { n_morphf(n_tooth, x0, x1, y, h, N, slot, c, a, b); }

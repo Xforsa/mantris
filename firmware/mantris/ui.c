@@ -75,7 +75,7 @@ typedef struct { const char *name; ctl c[4]; } bank;
 
 static const char *const OCT_C[7] = { "-3", "-2", "-1", "0", "+1", "+2", "+3" };
 static const char *const UNI_C[7] = { "1", "2", "3", "4", "5", "6", "7" };
-static const char *const RATIO_C[16] = { "0.5", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "0.25" };
+static const char *const RATIO_C[16] = { "0.5", "1", "1.5", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "14", "16" };
 static const char *const EMIT_C[4] = { "1", "2", "3", "4" };
 
 #define B_OSC_MIX { "MIX", { TC("OCTAVE", SL_A_OCT, 7, OCT_C), TP("SUB", SL_SUB), TP("NOISE", SL_NOISE), TP("GLIDE", SL_GLIDE) } }
@@ -2220,10 +2220,10 @@ static void draw_encoders(void)
     if (!nm || !nm[0]) continue;
     if (i == KP) { vg_round(x - 2, y - 2, 116, 36, 5, 0x24301A); vg_frame(x - 2, y - 2, 116, 36, 2, C_LIME); }   /* DATA turns this one */
     char v[24]; ctl_text(c, v);
-    float lk; int locked = held_lock(c, &lk); static const uint32_t KCL[4] = { 0xFFB23C, 0x4FD8FF, 0xFF6FB5, 0xB79CFF }; uint32_t kcl = UI.page == PG_SOUND ? KCL[i] : TCOL[UI.track];
+    float lk; int locked = held_lock(c, &lk); static const uint32_t KCL[4] = { 0xFFB23C, 0x4FD8FF, 0xFF6FB5, 0xB79CFF }; int kon = UI.page == PG_SOUND || (UI.page == PG_ENV && UI.bank[PG_ENV] > 0 && b->name && b->name[0] == 'R') || (UI.page == PG_MIX && UI.bank[PG_MIX] == 3) || (UI.page == PG_FX && ((UI.bank[PG_FX] & 7) == 3 || (UI.bank[PG_FX] & 7) == 4 || b == &B_SPACE2)); uint32_t kcl = kon ? KCL[i] : TCOL[UI.track];      /* where the picture above wears the colours of the knobs, the names do too */
     float in = ease((float)(UI.frame - bank_at) / 8.0f); int dy = (int)((1.0f - in) * 10.0f);
     float hot = clampf(1.0f - (float)(UI.frame - val_at[i]) / 20.0f, 0, 1);     /* a value just turned glows */
-    vg_text(nm, x + 4, y + dy, VG_SMALL, vg_mix(C_BG, locked ? C_AMBER : UI.page == PG_SOUND ? kcl : vg_mix(C_DIM, TCOL[UI.track], hot), in), 0);
+    vg_text(nm, x + 4, y + dy, VG_SMALL, vg_mix(C_BG, locked ? C_AMBER : kon ? kcl : vg_mix(C_DIM, TCOL[UI.track], hot), in), 0);
     vg_text(v, x + 4, y + 13 + dy, VG_MED, vg_mix(C_BG, locked ? C_AMBER : C_INK, in), 0);
     int al = (c->kind == K_TP || c->kind == K_DP) && !locked ? aut_lane(UI.track, ctl_aut_slot(c)) : -1;
     if (i == KP) vg_text("DATA", x + 108, y, VG_SMALL, C_LIME, 2);
@@ -2331,6 +2331,7 @@ static void spec_now(int t, int w)
     v = clampf((v - SP_TOP + SP_DB) / SP_DB, 0, 1); SPECP[i] += (v - SPECP[i]) * (v > SPECP[i] ? 0.8f : 0.35f); }
   for (int b = 0; b < NSB; b++) { int a = b * w / NSB, z = (b + 1) * w / NSB; float v = 0; for (int i = a; i < z; i++) if (SPECP[i] > v) v = SPECP[i]; SPECS[b] = v; }
 }
+static float FDRV;      /* the filter page: DRIVE heats the line */
 static void pic_spectrum(int t, int x, int y, int w, int h, int filt, int fty, float fc, float fres)   /* filt: draw this filter over it */
 {
   vg_rect_a(x, y, w, h, 0x0A0810, 0.85f); vg_frame(x, y, w, h, 1, 0x2E2838);
@@ -2341,9 +2342,9 @@ static void pic_spectrum(int t, int x, int y, int w, int h, int filt, int fty, f
   for (int i = 0; i < gw && i < NSPX; i++) { int hh = (int)(SPECP[i] * (float)gh + 0.5f); if (hh < 1) continue;
     vg_rect(x + 2 + i, gy + gh - hh, 1, hh, vg_mix(0x100E16, col, 0.45f)); vg_rect(x + 2 + i, gy + gh - hh, 1, hh < 2 ? hh : 2, col); }
   if (filt && fty != 10) { float lx = 0, ly = 0;
-    for (int i = 0; i <= 80; i++) { float f = 50.0f * vd_exp2((float)i / 80.0f * SP_OCT), db = clampf(vd_log2(filt_h2(fty, f, fc, fres) + 1e-9f) * 3.01f, SP_TOP - SP_DB, SP_TOP);
+    for (int pass = FDRV > 0.01f ? 0 : 2; pass < 3; pass++) for (int i = 0; i <= 80; i++) { float f = 50.0f * vd_exp2((float)i / 80.0f * SP_OCT), db = clampf(vd_log2(filt_h2(fty, f, fc, fres) + 1e-9f) * 3.01f, SP_TOP - SP_DB, SP_TOP);
       float px = (float)x + 2 + (float)i * (float)gw / 80.0f, py = (float)gy + (SP_TOP - db) / SP_DB * (float)gh;
-      if (i) vg_line(lx, ly, px, py, 2, on ? C_INK : 0x6A6478); lx = px; ly = py; }
+      if (i) { if (pass == 0) vg_line(lx, ly, px, py, 3 + (int)(FDRV * 13), vg_mix(0x100E16, 0xFF5A1E, 0.25f + 0.35f * FDRV)); else if (pass == 1) vg_line(lx, ly, px, py, 2 + (int)(FDRV * 5), vg_mix(0xFF5A1E, 0xFFD070, FDRV)); else vg_line(lx, ly, px, py, 2, on ? C_INK : 0x6A6478); } lx = px; ly = py; }
     char b[24]; scpy(b, FTYPE_NAMES[fty]); scat(b, " "); if (fc >= 1000) { scat(b, vg_itoa((int)(fc / 1000.0f), (char[8]){0})); scat(b, "."); scat(b, vg_itoa((int)(fc / 100.0f) % 10, (char[8]){0})); scat(b, "K"); } else scat(b, vg_itoa((int)fc, (char[8]){0}));
     vg_text(b, x + w - 4, y + 1, VG_SMALL, C_INK, 2); }
   if (small) vg_text(on ? "SPECTRUM" : "SPECTRUM: PLAY", x + 4, y + 1, VG_SMALL, C_DIM, 0);
@@ -2400,7 +2401,7 @@ static void pic_filter(const track_t *tr)
   /* bars: what the sound has right now, 50 Hz .. 16 kHz. The amber line: the filter as it is this moment, with the
      envelope, the LFOs and the matrix in it, so you see it open and close on each note. Quiet: where the knobs put it */
   float fc = on ? VFCUT[t] : 20.0f * vd_exp2(tr->p[SL_CUT] * 10.0f), r = on ? VFRES[t] : tr->p[SL_RES];
-  pic_spectrum(t, PX0 + 8, PY0 + 20, PW - 16, PH - 24, 1, on ? VFTYPE[t] : ty, fc, r);
+  FDRV = clampf(on && PLIVE_ON[t] ? PLIVE[t][SL_DRIVE] : tr->p[SL_DRIVE], 0, 1); pic_spectrum(t, PX0 + 8, PY0 + 20, PW - 16, PH - 24, 1, on ? VFTYPE[t] : ty, fc, r); FDRV = 0;
   if (ty != 10) { float gx = PX0 + 10 + clampf(vd_log2(fc / 50.0f) / SP_OCT, 0, 0.985f) * (float)(PW - 20), gy = PY0 + 36, gh = (float)(PH - 24 - 30), top = gy + (1 - r) * gh * 0.6f; vg_line(gx, gy + gh, gx, top, 1, vg_mix(0x100E16, 0xFF6FB5, 0.7f)); vg_circle(gx, top, 4, 0xFF6FB5); }      /* the stem stands at the cutoff, RESO lifts its head */
   vg_text(on ? "THE SOUND NOW, THE LINE: THE FILTER NOW" : "PLAY A NOTE: SEE WHAT THE FILTER TAKES AWAY", PX0 + PW / 2, PY0 + 3, VG_SMALL, C_DIM, 1);
 }
@@ -2530,26 +2531,6 @@ static void pic_drumbars(const track_t *tr)
     vg_text(DTYPE_NAMES[drum_type(UI.track, r)], x + 22, PY0 + PH - 22, VG_SMALL, lit ? C_INK : C_DIM, 1);
   }
 }
-/* VOICE banks: the voices as they sound, on a keyboard two octaves around the last note: each one a bar at its pitch
-   right now (a GLIDE slides it there, VELOCITY sets its height, the bar fades as it releases); MONO and LEGATO show one */
-static void pic_voices(const track_t *tr)
-{
-  int t = UI.track, n = 0; uint32_t col = TCOL[t];
-  pic_frame("VOICES NOW");
-  float lo = 1e9f, hi = -1e9f; for (int k = 0; k < 8; k++) if (VVOX[t][k][0] >= 0) { if (VVOX[t][k][0] < lo) lo = VVOX[t][k][0]; if (VVOX[t][k][0] > hi) hi = VVOX[t][k][0]; }
-  static float c0 = 48; if (lo < 1e8f) { float want = (lo + hi) * 0.5f - 12.0f; c0 += (want - c0) * 0.1f; }
-  int kx = PX0 + 10, kw = PW - 20, ky = PY0 + PH - 20; float sw = (float)kw / 24.0f;
-  for (int i = 0; i < 25; i++) { int nt = (int)(c0 + 0.5f) + i, blk = (0x54A >> ((nt % 12 + 12) % 12)) & 1; float x = (float)kx + (float)i * sw;
-    vg_rect((int)x, ky, (int)sw - 1, 16, blk ? 0x1A1722 : 0x3A3448); if (nt % 12 == 0) { char b[8], nb[8]; scpy(b, "C"); scat(b, vg_itoa(nt / 12 - 1, nb)); vg_text(b, (int)x + 2, ky + 1, VG_SMALL, C_BG, 0); } }
-  for (int k = 0; k < 8; k++) { float pch = VVOX[t][k][0]; if (pch < 0) continue; n++;
-    float x = (float)kx + (pch - (float)(int)(c0 + 0.5f)) * sw, a = clampf(VVOX[t][k][1], 0, 1), h = PH < 80 ? 3 + a * (float)(PH - 45) : 8 + a * (float)(PH - 58);
-    if (x < kx - 4 || x > kx + kw) continue;
-    vg_rect((int)x, (int)((float)ky - 2 - h), (int)sw - 1, (int)h, vg_mix(0x1A1722, col, 0.3f + 0.7f * a));
-    if (VVOX[t][k][2] > 0.5f) vg_rect((int)x, ky, (int)sw - 1, 16, col); }
-  char b[40], nb[8]; scpy(b, vg_itoa(n, nb)); scat(b, n == 1 ? " VOICE SOUNDS" : " VOICES SOUND");
-  if (n) { int ln = (int)(lo + 0.5f); scat(b, ", LOWEST "); scat(b, KEY_NAMES[((ln % 12) + 12) % 12]); scat(b, vg_itoa(ln / 12 - 1, nb)); }
-  vg_text(b, PX0 + PW - 8, PY0 + 4, VG_SMALL, n ? col : C_DIM, 2);
-}
 /* the sound pages: a scene for every engine, drawn from the sound as it plays */
 #include "scenes_kit.inc"
 #include "scenes_light.inc"
@@ -2566,17 +2547,11 @@ static void draw_pictures(void)
   if (tr->engine == E_DRUM || tr->engine == E_OBJ) return;
   const bank *b = cur_bank(0); const char *n = b->name;
   #define IS(s) (streq_(n, s))
-  if (UI.page == PG_ENV) { if (IS("RESPONSE")) { PH = 104; pic_env(tr); PH = 148; mini_row(PY0 + 106, 42, 0); } else if (IS("AMP ENV") || IS("ENV 2")) pic_env(tr); return; }
+  if (UI.page == PG_ENV) { if (IS("RESPONSE")) pic_resp(tr); else if (IS("AMP ENV") || IS("ENV 2")) pic_env(tr); return; }
   if (UI.page == PG_MOD) { if (IS("LFO 1") || IS("LFO 2")) pic_lfo(tr); else if (IS("MATRIX")) pic_matrix(tr); else if (IS("MACROS")) pic_macros(tr); return; }
   if (UI.page != PG_SOUND) return;
   if (scene_draw(tr)) return;
-  if (IS("FILTER")) { pic_filter(tr); mini_row(PY0 + 38, 40, 3); return; }
-  /* VOICE and PLAY: what each voice does on top, the sound itself under it */
-  PH = 62; pic_voices(tr); PH = 148; mini_row(PY0 + 64, 38, 0);
-  { int t = UI.track, on = SIG.env[t] > 0.003f, ty = choice(tr->p[SL_FTYPE], NFTYPE);
-    vg_rect(PX0, PY0 + PH - 46, PW, 46, C_BG);
-    pic_scope(t, PX0, PY0 + PH - 44, 200, 44, "THE WAVE NOW");
-    pic_spectrum(t, PX0 + 204, PY0 + PH - 44, PW - 204, 44, 1, on ? VFTYPE[t] : ty, on ? VFCUT[t] : 20.0f * vd_exp2(tr->p[SL_CUT] * 10.0f), on ? VFRES[t] : tr->p[SL_RES]); }
+  if (IS("FILTER")) { pic_filter(tr); return; }
   #undef IS
 }
 
@@ -2661,14 +2636,14 @@ static void draw_mix(void)
     vg_round(x + 3, y + 143, 22, 20, 4, tr->mute ? C_AMBER : 0x24202E); vg_text("M", x + 14, y + 145, VG_BOLD, tr->mute ? C_BG : C_DIM, 1);
     vg_round(x + 27, y + 143, 22, 20, 4, tr->solo ? C_LIME : 0x24202E); vg_text("S", x + 38, y + 145, VG_BOLD, tr->solo ? C_BG : C_DIM, 1);
   }
-  if (UI.bank[PG_MIX] == 3) mini_row(122, 56, 0);
+  if (UI.bank[PG_MIX] == 3) pic_master();
 }
 
 static void draw_fx(void)
 {
   track_t *tr = &SONG.trk[UI.track];
   int mst = (UI.bank[PG_FX] & 7) == 3 || (UI.bank[PG_FX] & 7) == 4 || cur_bank(0) == &B_SPACE2;      /* TRICKS, DELAY REVERB: the boxes give their lower half to what these knobs do */
-  if (mst) mini_row(106, 44, 0);
+  if (mst) { if ((UI.bank[PG_FX] & 7) == 3) pic_dropin(); else pic_space(tr, cur_bank(0) == &B_SPACE2); }
   for (int k = 0; k < NFX; k++) {
     int x = 10 + k * 156, y = 80, sel = UI.bank[PG_FX] == k;
     if (mst) { vg_round(x, y, 148, 22, 6, 0x17141F); char n[4]; vg_text(vg_itoa(k + 1, n), x + 10, y + 4, VG_SMALL, C_DIM, 0); vg_text(tr->fx[k].type ? FX_NAMES[tr->fx[k].type] : "EMPTY", x + 74, y + 3, VG_BOLD, tr->fx[k].type ? C_INK : C_DIM, 1); continue; }
@@ -2684,7 +2659,7 @@ static void draw_fx(void)
     vg_round(x, y, 54, 36, 6, on ? vg_mix(C_MAG, 0xFFFFFF, CALM ? 0 : SIG.kick * 0.35f) : clip ? vg_mix(0x0E3A44, C_CYAN, CALM ? 0.15f : SIG.kick * 0.3f) : 0x17141F);     /* the clip plays it: cyan; both pulse with the kick */
     if (clip && !on) vg_frame(x, y, 54, 36, 1, C_CYAN);
     if (UI.bank[PG_FX] == 3 && i == UI.trsel) vg_frame(x, y, 54, 36, 2, C_INK);
-    vg_text(i >= TR_GATE1 && i < TR_GATE1 + 4 ? gate_name(i - TR_GATE1) : TN[i], x + 27, y + 12, VG_SMALL, on ? C_BG : clip ? C_CYAN : C_DIM, 1);
+    vg_text(i >= TR_GATE1 && i < TR_GATE1 + 4 ? gate_name(i - TR_GATE1) : TN[i], x + 27, y + (mst ? 4 : 12), VG_SMALL, on ? C_BG : clip ? C_CYAN : C_DIM, 1); if (mst) pic_trick(i, x, y, on ? C_BG : i >= TR_GATE1 && i < TR_GATE1 + 4 ? KC[0] : i == TR_FREEZE || i == TR_FREEZE_ALL || i == TR_DIVE ? KC[1] : KC[2]);
   }
 }
 

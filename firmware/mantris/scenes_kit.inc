@@ -78,11 +78,12 @@ static void ztx(const char *s, float x, float y, int f, uint32_t c, int al) { if
 
 /* ---- what every scene reads ---- */
 static int zt; static uint32_t zcol; static float zlv, zaw, zhit, zT, zpn, zop, zlook; static const float *zv;
-static float KHOT[4]; static struct { int k, l; float x, y; } ZTG[12]; static int ztn;
+static float KHOT[4]; static struct { int k, l; float x, y; } ZTG[12]; static int ztn; static int ZKP[4][4], zkn; static void z_keep(float x, float y, float w, float h) { if (zkn < 4) { int *k = ZKP[zkn++]; k[0] = (int)x; k[1] = (int)y; k[2] = (int)w; k[3] = (int)h; } }      /* a place no label may cover: the waves of a morph, the title */
 static int KN(int slot) { const bank *b = cur_bank(0); for (int i = 0; i < 4; i++) if ((b->c[i].kind == K_TP || b->c[i].kind == K_DP) && b->c[i].slot == slot) return i; return -1; }
 static uint32_t kc(int slot, uint32_t base) { int k = KN(slot); return k < 0 ? base : zm(base, KC[k], 0.5f + 0.5f * clampf(KHOT[k], 0, 1)); }      /* the part this knob moves wears the knob's colour */
 static void tg(int slot, float x, float y) { int k = KN(slot); if (k < 0 || ztn >= 12) return; ZTG[ztn].k = k; ZTG[ztn].l = 0; ZTG[ztn].x = clampf(x, ZX + 5, ZX + ZW - 5); ZTG[ztn++].y = clampf(y, ZY + 5, ZY + ZHC - 5); }
 static void tgl(int slot, float x, float y) { int n = ztn; tg(slot, x, y); if (ztn > n) ZTG[n].l = 1; }      /* its label goes to the left, off the face */
+static void tgk(int k, float x, float y) { if (ztn >= 12) return; ZTG[ztn].k = k; ZTG[ztn].l = 0; ZTG[ztn].x = clampf(x, ZX + 5, ZX + ZW - 5); ZTG[ztn++].y = clampf(y, ZY + 5, ZY + ZHC - 5); }      /* the same by the knob, not by its slot */
 static float ZWV[129]; static int ZWON;
 static void z_wave(int t)      /* the wave now, two periods, held still: -1 .. 1 */
 {
@@ -110,16 +111,16 @@ static void z_begin(const track_t *tr)
   float fc = SIG.env[t] > 0.003f ? VFCUT[t] : 20.0f * vd_exp2(tr->p[SL_CUT] * 10.0f), o = clampf(vd_log2(fc / 60 + 0.001f) / 7.5f, 0, 1); zop += (o - zop) * 0.5f;
   z_wave(t); spec_now(t, ZW - 4 - ZWW);
 }
-static void z_title(const char *s) { ztx(s, ZX + 7, ZY + 4, VG_SMALL, 0xC8C0D8, 0); }
+static void z_title(const char *s) { static char m[32]; if (KN(SL_VMODE) >= 0 && SONG.trk[zt].engine != E_OBJ) { int n = 0; for (int k = 0; k < 8; k++) n += VVOX[zt][k][0] >= 0; scpy(m, VMODE_NAMES[choice(zv[SL_VMODE], 3)]); if (n && zaw > 0.1f) { scat(m, ", "); scat(m, vg_itoa(n, (char[8]){0})); scat(m, n > 1 ? " NOTES" : " NOTE"); } s = m; if (SONG.trk[zt].engine == E_BASS) { ztx(s, 240, ZY + 4, VG_SMALL, 0xD8D0E8, 1); return; } } z_keep(ZX + 5, ZY + 2, (float)vg_text_width(s, VG_SMALL) + 4, 16); ztx(s, ZX + 7, ZY + 4, VG_SMALL, 0xC8C0D8, 0); }
 static void z_tags(void)
 {
   int zh0 = ZHC; ZHC = 150;
   for (int i = 0; i < ztn; i++) { zc(ZTG[i].x, ZTG[i].y, 4.2f, Z_DARK); zc(ZTG[i].x, ZTG[i].y, 3, KC[ZTG[i].k]); }
-  int bx[8], by[8], bw[8], bn = 0;
+  int bx[8], by[8], bw[8], bh[8], bn = 0; for (int i = 0; i < zkn; i++) { bx[bn] = ZKP[i][0]; by[bn] = ZKP[i][1]; bw[bn] = ZKP[i][2]; bh[bn++] = ZKP[i][3]; } zkn = 0;
   for (int k = 0; k < 4; k++) { int has = 0; for (int i = 0; i < ztn; i++) has |= ZTG[i].k == k; if (!has && ztn < 12 && cur_bank(0)->c[k].name && KHOT[k] > 0.02f && cur_bank(0)->c[k].kind != 0) { ZTG[ztn].k = k; ZTG[ztn].l = 0; ZTG[ztn].x = ZX + 50 + (float)k * 115; ZTG[ztn++].y = ZY + (zh0 == ZH ? ZH + 16 : 140); } }      /* a knob with no part of its own moves the sound under the scene */
   for (int i = 0; i < ztn; i++) { int k = ZTG[i].k; float h2 = clampf(KHOT[k] * 2.0f, 0, 1); if (h2 < 0.05f) continue; const ctl *c = &cur_bank(0)->c[k]; char v[24], b2[48]; ctl_text(c, v); scpy(b2, c->name); scat(b2, "  "); scat(b2, v);
     int w = vg_text_width(b2, VG_BOLD) + 14, x = (int)ZTG[i].x + 9, yy = (int)ZTG[i].y - 22; if (x + w > ZX + ZW - 4 || (ZTG[i].l && ZTG[i].x - 9 - (float)w > ZX + 3)) x = (int)ZTG[i].x - 9 - w; if (yy < ZY + 3) yy = (int)ZTG[i].y + 6; int dup = 0; for (int j = 0; j < i; j++) dup |= ZTG[j].k == k; if (dup) continue;
-    for (int q = 0, m = 0; q < 12 && m < bn; ) { if (x < bx[m] + bw[m] + 3 && bx[m] < x + w + 3 && yy < by[m] + 22 && by[m] < yy + 22) { yy = by[m] + 22 > ZY + 128 ? by[m] - 22 : by[m] + 22; if (++q > 6 && yy < ZY) yy = ZY + 3; m = 0; } else m++; } if (bn < 8) { bx[bn] = x; by[bn] = yy; bw[bn++] = w; }
+    for (int q = 0, m = 0; q < 12 && m < bn; ) { if (x < bx[m] + bw[m] + 3 && bx[m] < x + w + 3 && yy < by[m] + bh[m] && by[m] < yy + 22) { yy = by[m] + bh[m] > ZY + 128 ? by[m] - 22 : by[m] + bh[m]; if (++q > 6 && yy < ZY) yy = ZY + 3; m = 0; } else m++; } if (bn < 8) { bx[bn] = x; by[bn] = yy; bh[bn] = 22; bw[bn++] = w; }
     zla(ZTG[i].x, ZTG[i].y, (float)x + (x < ZTG[i].x ? (float)w : 0), (float)yy + 10, 2, KC[k], h2); zrra((float)x, (float)yy, (float)w, 20, 7, KC[k], KC[k], h2); if (h2 > 0.45f) vg_text(b2, x + 7, yy + 3, VG_BOLD, Z_DARK, 0); }
 }
 static float zcurve(float a, float b, float k) { return a + (b - a) * k; }

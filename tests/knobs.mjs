@@ -24,7 +24,8 @@ if (isMainThread) {
         for (const d of [-37, 37]) { b.load(s); b.turn(k, d); b.frames(170); const p = b.pic(); val = Math.max(val, diff(base, p, 262, 280)); pic = Math.max(pic, diff(base, p, 95, 244)); if (pic >= 25) break; } }      /* 170 pictures: the value's own label has gone */
       if (val > 3) { R.seen++; if (pic < 25) R.bad.push(`${name} knob ${k + 1} (${pic} points)`); } } b.load(st); };
   parentPort.on('message', async ([t, i]) => { const R = { seen: 0, bad: [] };
-    if (t === 'e') { const b = await box(i), s0 = b.save(), hit = new Set(); for (let f = 0; f < 6; f++) for (const again of [0, 1]) { b.load(s0); b.btn(1); b.btn(0); b.btn(f); if (again) b.btn(f); b.frames(24); const cap = b.pic().subarray(247 * 480, 262 * 480).join(); if (hit.has(cap)) continue; hit.add(cap); knobs(b, `${ENG[i]} F${f + 1}${again ? ' twice' : ''}`, R); } }
+    if (t === 'e') { const b = await box(i), s0 = b.save(), hit = new Set(); for (let f = 0; f < 6; f++) for (const again of [0, 1]) { b.load(s0); b.btn(1); b.btn(0); b.btn(f); if (again) b.btn(f); b.frames(24); const cap = b.pic().subarray(247 * 480, 262 * 480).join() + (i === 4 || i === 24 ? f : '');      /* the operators of FM4 and the emitters of CANVAS share their captions */
+      if (hit.has(cap)) continue; hit.add(cap); knobs(b, `${ENG[i]} F${f + 1}${again ? ' twice' : ''}`, R); } }
     else if (t === 'f') { const b = await box(3); b.btn(14); b.btn(0); const s0 = b.save(); for (let n = i; n < i + 4; n++) { b.load(s0); b.turn(6, n); b.frames(20); knobs(b, `effect ${n}`, R); } }
     else { const b = await box(3), s0 = b.save(); for (const [n, p, f, again] of PAGES) { b.load(s0); b.btn(p); b.btn(f); if (again) b.btn(f); knobs(b, n, R); } }
     parentPort.postMessage(R); });

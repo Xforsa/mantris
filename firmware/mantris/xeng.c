@@ -100,7 +100,7 @@ static void swarm_spawn(int t, x_swarm *s, const float *xp, int note)
 const float O_RAT[NORAT][6] = {
   { 1, 2, 3, 4, 5, 6 }, { 2, 3, 4, 6, 8, 12 }, { 3, 4, 5, 7, 8, 9 }, { 2, 3, 5, 7, 11, 13 }, { 4, 5, 6, 9, 10, 12 },
   { 1, 1.618034f, 2.618034f, 4.236068f, 6.854102f, 11.09017f } };
-static const int O_DEG[NODEG][6] = {
+const int O_DEG[NODEG][6] = {
   { 0, 12, 0, 24, 12, 0 }, { 0, 2, 4, 5, 7, 9 }, { 0, 3, 7, 10, 14, 17 }, { 0, 7, 14, 19, 24, 31 }, { 0, 4, 7, 12, 16, 19 },
   { 0, -5, -12, -7, -17, -24 } };
 const float O_CYC[5] = { 2, 4, 8, 16, 32 };          /* beats per cycle: half a bar .. eight bars */
@@ -140,7 +140,7 @@ static void rain_drop(int t, x_rain *s, const float *xp, int note, float vel)
 /* INSECT                                                                                                           */
 /* ================================================================================================================ */
 static float BSTR[NT];                                       /* BOW: where the bow is: 0..1 one way, 1..2 back */
-static const float I_GRID[4] = { 2, 1, 0.5f, 0.25f };       /* beats per chirp, synced */
+const float I_GRID[4] = { 2, 1, 0.5f, 0.25f };       /* beats per chirp, synced */
 
 /* ================================================================================================================ */
 /* the calls                                                                                                        */

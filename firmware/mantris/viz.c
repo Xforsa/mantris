@@ -43,7 +43,8 @@ void viz_frame(void)
   SIG.centroid = clampf(cen / (tot + 1e-9f) / 60.0f, 0, 1);
   for (int b = 0; b < 32; b++) {                       /* 32 log bands */
     int a = (int)(vd_exp2((float)b / 32.0f * 7.9f)), z = (int)(vd_exp2((float)(b + 1) / 32.0f * 7.9f)); if (z <= a) z = a + 1; if (z > 255) z = 255;
-    float s = 0; for (int i = a; i < z; i++) s += SIG.spec[i]; s /= (float)(z - a);
+    float s = 0, pk = 1e-6f; for (int i = a; i < z; i++) { s += SIG.spec[i]; float m = re_[i] * re_[i] + im_[i] * im_[i]; if (m > pk) pk = m; } s /= (float)(z - a);
+    { float q = clampf((vd_log2(pk) * 3.01f - 20.0f * 0.30103f * vd_log2((float)FN * 0.25f) + 46.0f + (float)b * 0.9f) / 50.0f, 0, 1); SIG.mas[b] = q > SIG.mas[b] ? q : SIG.mas[b] * 0.86f + q * 0.14f; }      /* the same bands against full scale: the master page */
     SIG.band[b] = s > SIG.band[b] ? s : SIG.band[b] * 0.88f + s * 0.12f;
   }
   float bass = 0, mids = 0, high = 0;

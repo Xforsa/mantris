@@ -123,7 +123,7 @@ typedef struct {
           x_keys ky; x_organ og; x_strings st; x_chip cp; x_metal mt; x_chop qc; x_canvas cv; x_compass cp2; } u;
 } xstate;
 
-extern const float O_RAT[NORAT][6], O_CYC[5];
+extern const float O_RAT[NORAT][6], O_CYC[5], I_GRID[4]; extern const int O_DEG[NODEG][6];
 #define CNL 16
 #define NCMOVE 7
 extern const char *const CMOVE_NAMES[NCMOVE];
